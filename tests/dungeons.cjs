@@ -318,6 +318,14 @@ check(()=>{
  assert.ok(sealedCardArt(0,'').includes('seal-common'));assert.ok(sealedCardArt(1,'').includes('seal-uncommon'));
  assert.ok(sealedCardArt(7,'').includes('seal-rare'));assert.ok(sealedCardArt(28,'').includes('seal-royal'));
 });
+check(()=>{
+ startNew();const entry=forgeRecipes.find(x=>x.id==='a15');assert.equal(entry.price,105);
+ assert.equal(forgeFlags(entry),'資金・素材不足');
+ progress.gold=105;assert.equal(forgeFlags(entry),'素材不足');
+ assert.ok(!canForge(entry));
+ progress.materials[25]=2;progress.materials[24]=3;progress.gold=104;assert.equal(forgeFlags(entry),'資金不足');
+ progress.gold=105;assert.equal(forgeFlags(entry),'作成可');assert.ok(forge('a15'));assert.equal(forgeFlags(entry),'入手済み');
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

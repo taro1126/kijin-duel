@@ -888,7 +888,8 @@ function dropDetails(f){
 function dropResult(){
  return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×1')+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房に「カード枠の拡張」が解放された。</p>':'')+'</div>':'';
 }
-function canForge(entry){return Boolean(entry&&!progress.loot[entry.id]&&progress.gold>=entry.price&&entry.recipe.every(([i,n])=>(progress.materials[i]||0)>=n))}
+function hasForgeMaterials(entry){return entry.recipe.every(([i,n])=>(progress.materials[i]||0)>=n)}
+function canForge(entry){return Boolean(entry&&!progress.loot[entry.id]&&progress.gold>=entry.price&&hasForgeMaterials(entry))}
 function forge(id){
  const entry=forgeRecipes.find(x=>x.id===id);
  if(!canForge(entry))return false;
@@ -942,7 +943,11 @@ function roomButton(id,title,detail,action=id){
 }
 const forgeTabs={b:'武器',a:'防具',slots:'カード枠'};
 let forgeTab='b';
-function forgeFlags(entry){return progress.loot[entry.id]?'入手済み':canForge(entry)?'作成可':'不足'}
+function forgeFlags(entry){
+ if(progress.loot[entry.id])return '入手済み';
+ const gold=progress.gold>=entry.price,materials=hasForgeMaterials(entry);
+ return gold?(materials?'作成可':'素材不足'):(materials?'資金不足':'資金・素材不足');
+}
 function forgeList(){
  if(forgeTab==='slots')return slotsForge();
  return '<div class="forge-list">'+forgeRecipes.filter(e=>e.id.startsWith(forgeTab)).map(e=>{

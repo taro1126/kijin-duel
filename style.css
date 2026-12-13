@@ -335,3 +335,4 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .forge-tile.is-owned .forge-icon{filter:grayscale(1);opacity:.68}
 .forge-tile.is-owned [data-forge-state]{color:#cac2cd}
 .forge-tile [data-forge-price][hidden]{display:none}
+.forge-tile-text>span{display:flex;gap:1px 5px;align-items:baseline;flex-wrap:wrap}
