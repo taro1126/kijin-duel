@@ -319,3 +319,19 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .battle-gear-grid figure{min-width:0;margin:0;text-align:center;display:grid;justify-items:center;padding:5px;background:#342a36;border:1px solid #5c4b5d;border-radius:7px}
 .battle-gear-grid figcaption{font-size:.68rem;line-height:1.3;overflow-wrap:anywhere}
 .battle-detail-icon,.sealed-card.battle-detail-card{width:48px;height:58px;object-fit:contain}
+
+.boss-ticket-panel,.invasion-panel{border-color:#9a7355;background:linear-gradient(145deg,#49343c,#27262d 78%)}
+.boss-ticket-heading{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.boss-ticket-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.boss-ticket-zones button{padding:5px 3px}
+.boss-ticket-zones small{display:block;font-size:.68rem}
+.boss-ticket-panel .purse{margin:5px 0}
+.invasion-panel h3{color:#ffb8e2}
+
+.seal-common{--seal:#c1c3d1;--seal-deep:#343140;--seal-glow:#666476}
+.seal-uncommon{--seal:#88dfc2;--seal-deep:#1d433c;--seal-glow:#408576}
+
+.forge-tile.is-owned,.forge-tile.is-owned:hover:not(:disabled){background:#27262b;border-color:#49464d;color:#c7c1ca}
+.forge-tile.is-owned .forge-icon{filter:grayscale(1);opacity:.68}
+.forge-tile.is-owned [data-forge-state]{color:#cac2cd}
+.forge-tile [data-forge-price][hidden]{display:none}

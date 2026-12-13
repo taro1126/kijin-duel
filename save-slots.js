@@ -4,7 +4,7 @@ const slotCache=new Map();
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null;
 function blankProgress(){
- return {xp:0,gold:0,tutorialRead:false,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,bossTickets:0,tutorialRead:false,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function validCardEquipment(source,size,counts){
@@ -20,6 +20,7 @@ function normalProgress(v){
  const out=blankProgress();
  out.xp=Math.min(levels.at(-1),v.xp);
  out.gold=countValue(v.gold);
+ out.bossTickets=Math.min(BOSS_TICKET_MAX,countValue(v.bossTickets));
  out.tutorialRead=v.tutorialRead===true;
  for(const zone of Object.keys(out.rareMisses)){
   out.rareMisses[zone]=Math.min(zone==='roam'?ROAM_RARE_LIMIT-1:TRAIL_RARE_LIMIT-1,countValue(v.rareMisses?.[zone]));

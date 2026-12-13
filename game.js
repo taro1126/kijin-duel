@@ -317,11 +317,11 @@ function fight(focus){
  const title=g.end==='win'?'勝利'+(g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
- root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+
+ root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+'<div class="btnrow"><button '+(g.wild?(g.targeted?'data-hunt="'+g.huntIndex+'"':'data-roam'):'data-retry')+'>'+(g.wild?(g.targeted?'同じ敵を狙う':'もう一度探索'):'もう一戦')+'</button>'+(g.wild?'<button data-roam-open>遠征メニュー</button>':'<button data-arena>闘技場へ</button>')+'<button data-home>拠点へ</button></div>':'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
+ (g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):'<div class="btnrow"><button data-retry>もう一戦</button><button data-arena>闘技場へ</button><button data-home>拠点へ</button></div>'):'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
  '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow"><button data-home>拠点へ戻る</button></div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(g.end==='loss'){
   const banner=root.querySelector('.defeat-banner');
@@ -335,6 +335,9 @@ function begin(i,roam=false){run=null;g=fresh(i,progress.weapon,progress.armor,l
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
  if(b.dataset.battlePanel!==undefined){showBattlePanel(b.dataset.battlePanel);return}
+ if(b.hasAttribute('data-buy-boss-tickets')){if(buyBossTickets()){refreshBossTicketPanel();transactionNotice('討伐券を'+BOSS_TICKET_PACK+'枚購入。')}return}
+ if(b.dataset.bossTicketZone!==undefined){beginBossHunt(b.dataset.bossTicketZone);return}
+ if(b.hasAttribute('data-invasion')){acceptInvasion();return}
  if(b.hasAttribute('data-arena')){showArena(b.dataset.arena);return}
  if(b.hasAttribute('data-dungeons')){showDungeons(b.dataset.dungeons);return}
  if(b.hasAttribute('data-shop')){showShop();return}
@@ -379,6 +382,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
    g.gold+=g.drops.reduce((n,item)=>n+item.salvage,0);
    progress.gold=Math.min(1000000000,progress.gold+g.gold);
    xp+=g.perks?.reward||0;
+   g.intruder=rollInvasion(g);
    const prev=progress.xp;progress.xp=Math.min(levels.at(-1),prev+xp);g.reward=progress.xp-prev;
    if(level(progress.xp)>level(prev))g.levelUp=level(progress.xp);g.unlocked=heroes.filter((_,i)=>!before[i]&&eligibleHero(i)).map(x=>x.name);save()
  }fight(b.dataset.act)}
@@ -445,7 +449,7 @@ function catalogEntries(kind){
  if(kind==='hero')return heroes.map((x,i)=>({...x,known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
  if(kind==='weapon')return equip(blades,'b',eligibleBlade);
  if(kind==='armor')return equip(armors,'a',eligibleArmor);
- if(kind==='card')return allMonsters.map((_,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:'カード',desc:cardRows[i][3]+'。所持 '+(progress.cards[i]||0)+' 枚'}));
+ if(kind==='card')return allMonsters.map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]+'。所持 '+(progress.cards[i]||0)+' 枚'}));
  const enemy=(f,known,group,record)=>({f,name:f.name,known,group:isBoss(f)?'ボス':isRare(f)?'レア':group,
    desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
  return allMonsters.map(f=>{
@@ -546,18 +550,83 @@ function campaignHome(){
  if(n.key==='hunt')return '';
  return '<section class="card campaign-next"><div><p class="kicker">次の目標</p><h2>'+n.title+'</h2><p>'+n.desc+'</p></div><button '+n.attr+'>進む</button></section>';
 }
-function canHunt(i){
- if(!dungeonClearCount('underworld')||!Number.isInteger(i)||!allMonsters[i])return false;
- const f=allMonsters[i],duel=foes.indexOf(f),roam=wild.indexOf(f),room=trail.indexOf(f);
+const BOSS_TICKET_PRICE=180,BOSS_TICKET_PACK=3,BOSS_TICKET_MAX=99,INVASION_RATE=.06;
+function expeditionsUnlocked(){return dungeonClearCount('underworld')>0}
+function huntSeen(f){
+ const duel=foes.indexOf(f),roam=wild.indexOf(f),room=trail.indexOf(f);
  if(duel>=0)return duelKnown(duel);
  if(roam>=0)return Boolean(progress.seen[roam]||progress.wildWins[roam]);
  return room>=0&&Boolean(progress.trailSeen[room]||progress.trailWins[room]);
 }
-function beginHunt(i){
- if(!canHunt(i))return;
- run=null;g=fresh(0,progress.weapon,progress.armor,level(progress.xp),true,progress.hero,loadoutCards());
- g.targeted=true;g.huntIndex=i;g.foe=foeOf(g).hp;g.nextMove=planIntent(g);fight('attack');
+function canHunt(i){
+ const f=Number.isInteger(i)?allMonsters[i]:null;
+ return Boolean(expeditionsUnlocked()&&f&&!isBoss(f)&&!isRare(f)&&huntSeen(f));
 }
+function startSpecialRoam(i,mode,parent=null){
+ const f=allMonsters[i],a=parent||{b:progress.weapon,a:progress.armor,c:progress.hero,lv:level(progress.xp),cards:loadoutCards()};
+ run=null;g=fresh(0,a.b,a.a,a.lv,true,a.c,a.cards);
+ Object.assign(g,{targeted:true,huntIndex:i,foe:f.hp,expedition:mode});
+ if(parent)Object.assign(g,{hp:parent.hp,mp:parent.mp,max:parent.max});
+ const wildIndex=wild.indexOf(f);if(wildIndex>=0)progress.seen[wildIndex]=true;
+ g.nextMove=planIntent(g);save();fight('attack');return true;
+}
+function beginHunt(i){
+ if(!canHunt(i))return false;
+ return startSpecialRoam(i,'direct');
+}
+function bossHuntPool(zone){
+ if(!expeditionsUnlocked()||!Object.hasOwn(dungeonById,zone))return [];
+ return dungeonById[zone].bosses.map(i=>trail[i]).filter(huntSeen).map(f=>allMonsters.indexOf(f));
+}
+function canBuyBossTickets(){
+ return expeditionsUnlocked()&&progress.gold>=BOSS_TICKET_PRICE&&progress.bossTickets<=BOSS_TICKET_MAX-BOSS_TICKET_PACK;
+}
+function buyBossTickets(){
+ if(!canBuyBossTickets())return false;
+ progress.gold-=BOSS_TICKET_PRICE;progress.bossTickets+=BOSS_TICKET_PACK;save();return true;
+}
+function beginBossHunt(zone,rand=Math.random){
+ const pool=bossHuntPool(zone);
+ if(!pool.length||progress.bossTickets<=0)return false;
+ const i=pool[Math.floor(rand()*pool.length)];
+ progress.bossTickets--;
+ return startSpecialRoam(i,'boss');
+}
+function rollInvasion(state,rand=Math.random){
+ if(!state.wild||state.run||state.targeted||state.end!=='win'||state.lv<3||isRare(foeOf(state))||rand()>=INVASION_RATE)return null;
+ const pool=allMonsters.flatMap((f,i)=>isRare(f)&&(wild.includes(f)||huntSeen(f))?[i]:[]);
+ return pool.length?pool[Math.floor(rand()*pool.length)]:null;
+}
+function acceptInvasion(){
+ const i=g?.intruder;
+ if(!Number.isInteger(i)||g.end!=='win'||!g.wild||g.targeted||!isRare(allMonsters[i]))return false;
+ return startSpecialRoam(i,'invasion',g);
+}
+function expeditionResult(g){
+ if(Number.isInteger(g.intruder)){
+  const f=allMonsters[g.intruder];
+  return '<section class="roam-panel invasion-panel"><h3>レア敵が乱入！</h3><p class="enemy-option">'+art('figures',enemySprites[f.name])+f.name+
+    '</p><p>残りHPと気力を持ち越して戦う。帰っても今の報酬はそのまま。</p><div class="btnrow"><button data-invasion>戦う</button><button data-roam-open>帰る</button></div></section>';
+ }
+ const retry=g.expedition==='direct'?'<button data-hunt="'+g.huntIndex+'">同じ敵を狙う</button>':
+  g.expedition?'':'<button data-roam>もう一度探索</button>';
+ return '<div class="btnrow">'+retry+'<button data-roam-open>遠征メニュー</button><button data-home>拠点へ</button></div>';
+}
+function bossTicketPanel(){
+ if(!expeditionsUnlocked())return '';
+ const zones=dungeonData.dungeons.map(def=>{
+  const n=bossHuntPool(def.id).length;
+  return '<button type="button" data-boss-ticket-zone="'+def.id+'" '+(n&&progress.bossTickets?'':'disabled')+'>'+def.name+' <small>'+(n?n+'体から抽選':'遭遇済みなし')+'</small></button>';
+ }).join('');
+ return '<div class="roam-panel boss-ticket-panel"><div class="boss-ticket-heading"><h3>討伐券</h3><strong class="gold">所持 '+progress.bossTickets+'枚</strong></div>'+
+  '<p>1枚で、選んだ場所の遭遇済みボスからランダムに1戦。HPは満タンから。</p>'+
+  '<div class="boss-ticket-zones">'+zones+'</div><p class="purse">'+goldText()+'</p>'+
+  '<button type="button" data-buy-boss-tickets '+(canBuyBossTickets()?'':'disabled')+'>'+BOSS_TICKET_PRICE+' Gで'+BOSS_TICKET_PACK+'枚買う</button></div>';
+}
+function refreshBossTicketPanel(){
+ const box=root.querySelector('#boss-ticket-panel');if(box)box.innerHTML=bossTicketPanel();
+}
+
 function adventureHome(){
  return '<section class="adventure-home" aria-labelledby="adventure-title"><h2 id="adventure-title">冒険に出る</h2><nav class="hub-tools adventure-places" aria-label="冒険の行き先">'+
   roomButton('arena','闘技場','決闘')+roomButton('roam','遠征','探索と素材集め','roam-open')+roomButton('dungeons','連戦','森・洞窟・冥界')+'</nav></section>';
@@ -579,9 +648,10 @@ function showRoam(){
  const open=count()>0,directed=open&&dungeonClearCount('underworld')>0;
  const targets=allMonsters.flatMap((f,i)=>canHunt(i)?[{f,i}]:[]);
  root.innerHTML='<section class="card roam venue">'+venueHeader('遠征','roam')+
- '<p>1戦ごとにHPは満タンから。素材やカードを集めよう。</p>'+
- '<div class="roam-panel"><h3>探索する</h3><p>相手はランダム。Lv.3からレアな敵も現れる。</p><button data-roam '+(open?'':'disabled')+'>ランダム探索</button>'+(open?'':'<p class="muted">決闘の第一試合に勝つと解放。</p>')+'</div>'+
- (directed?'<div class="roam-panel"><h3>敵を指名する</h3><p>図鑑で発見済みなら、ボスやレア敵も選べる。</p>'+
+ '<p>探索を始めるときはHP満タン。素材やカードを集めよう。</p>'+
+ '<div class="roam-panel"><h3>探索する</h3><p>相手はランダム。Lv.3から、勝利後にレア敵が乱入することも。</p><button data-roam '+(open?'':'disabled')+'>ランダム探索</button>'+(open?'':'<p class="muted">決闘の第一試合に勝つと解放。</p>')+'</div>'+
+ '<div id="boss-ticket-panel">'+bossTicketPanel()+'</div>'+transactionStatus()+
+ (directed?'<div class="roam-panel"><h3>敵を指名する</h3><p>発見済みのコモン・アンコモンを選んで素材を集められる。</p>'+
  (targets.length?'<div class="stack">'+targets.map(({f,i})=>'<button class="challenge" data-hunt="'+i+'"><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+'</span></span><small class="gold">'+monsterDropTable(f)[0].name+' ×'+(progress.materials[i]||0)+'所持</small></button>').join('')+'</div>':'<p class="muted">指名できる敵がいない。</p>')+'</div>':'')+
  '</section>';
  root.querySelector('[data-home]')?.focus();
@@ -682,22 +752,35 @@ function trailResult(reward){
 // Monsters/cards/materials use persistent IDs; append new rivals after existing records.
 const PRE_RARE_TRAIL=19,PRE_RARE_ADDITIONS=10;
 const allMonsters=[...foes.slice(0,CORE_DUELS),...wild,...trail.slice(0,PRE_RARE_TRAIL),...foes.slice(CORE_DUELS),...trail.slice(PRE_RARE_TRAIL)];
-const cardRows=[...lootData.rows,...dungeonData.additions.slice(0,PRE_RARE_ADDITIONS).map(row=>row[2]),
+const cardSourceRows=[...lootData.rows,...dungeonData.additions.slice(0,PRE_RARE_ADDITIONS).map(row=>row[2]),
  ['霜面の欠片','start',2,'開始時の気力＋2'],
  ['蝕陽の徽章','def',2,'受けるダメージ−2'],
  ...dungeonData.additions.slice(PRE_RARE_ADDITIONS).map(row=>row[2])
 ];
+const cardRankNames={common:'コモン',uncommon:'アンコモン',rare:'レア',boss:'ボス'};
+const cardTierEffects={
+ common:  {atk:1,spell:1,hp:3,start:1,def:1,risk:1,guard:1,heal:1,reward:1,guardKi:1},
+ uncommon:{atk:2,spell:2,hp:4,start:1,def:1,risk:2,guard:2,heal:2,reward:1,guardKi:1},
+ rare:    {atk:3,spell:3,hp:5,start:2,def:1,risk:2,guard:2,heal:3,reward:2,guardKi:1},
+ boss:    {atk:4,spell:4,hp:6,start:3,def:2,risk:3,guard:3,heal:4,reward:3,guardKi:2}
+};
+const cardEffectsText={atk:'通常攻撃＋',spell:'必殺ダメージ＋',hp:'最大HP＋',start:'開始時の気力＋',def:'受けるダメージ−',
+ risk:'ため中の追加ダメージ−',guard:'まもり時の被ダメージ−',heal:'必殺時のHP回復＋',reward:'勝利時の経験値＋',guardKi:'まもりで気力＋'};
+const cardRows=cardSourceRows.map(([material,stat,,, ...drops],i)=>{
+ const value=cardTierEffects[allMonsters[i].rank][stat];
+ return [material,stat,value,cardEffectsText[stat]+value,...drops];
+});
 for(const i of [2,6])delete trail[i].loot;
 trail[7].loot='b3';
 trail[17].loot='a4';
 const materialRate=.8;
 const percent=new Intl.NumberFormat('ja-JP',{style:'percent',maximumFractionDigits:1});
 function cardDropRate(f){
- if(isBoss(f)||isRare(f))return .01;
- const zone=dungeonForEnemy(f)?.id;
- if(zone==='forest'||f===foes[0]||f===wild[0]||f===wild[1])return .02;
- if(zone==='cave')return .015;
- return .01;
+ if(isBoss(f))return .01;
+ if(isRare(f))return .013;
+ const zone=dungeonForEnemy(f)?.id||(wild.includes(f)||foes.indexOf(f)<2?'forest':'cave');
+ const rates={common:{forest:.035,cave:.03,underworld:.025},uncommon:{forest:.023,cave:.02,underworld:.017}};
+ return rates[f.rank][zone];
 }
 
 const forgeRecipes=[];
@@ -859,14 +942,14 @@ function roomButton(id,title,detail,action=id){
 }
 const forgeTabs={b:'武器',a:'防具',slots:'カード枠'};
 let forgeTab='b';
-function forgeFlags(entry){return progress.loot[entry.id]?'所持済み':canForge(entry)?'作成可':'不足'}
+function forgeFlags(entry){return progress.loot[entry.id]?'入手済み':canForge(entry)?'作成可':'不足'}
 function forgeList(){
  if(forgeTab==='slots')return slotsForge();
  return '<div class="forge-list">'+forgeRecipes.filter(e=>e.id.startsWith(forgeTab)).map(e=>{
-  const item=itemFor(e.id),status=forgeFlags(e);
-  return '<button type="button" class="forge-tile" data-forge-detail="'+e.id+'" aria-haspopup="dialog">'+
+  const item=itemFor(e.id),status=forgeFlags(e),owned=Boolean(progress.loot[e.id]);
+  return '<button type="button" class="forge-tile'+(owned?' is-owned':'')+'" data-forge-detail="'+e.id+'" aria-haspopup="dialog">'+
     gearArt(e.id[0],Number(e.id.slice(1)),'forge-icon')+
-    '<span class="forge-tile-text"><strong>'+item.name+'</strong><span><small>'+e.price+' G</small> <small data-forge-state class="'+(status==='作成可'?'ready':'')+'">'+status+'</small></span></span></button>';
+    '<span class="forge-tile-text"><strong>'+item.name+'</strong><span><small data-forge-price '+(owned?'hidden':'')+'>'+e.price+' G</small> <small data-forge-state class="'+(status==='作成可'?'ready':'')+'">'+(owned?'✓ ':'')+status+'</small></span></span></button>';
  }).join('')+'</div>';
 }
 function materialList(){
@@ -897,7 +980,9 @@ function refreshForge(){
  if(forgeTab==='slots'){pane.innerHTML=forgeList();return}
  pane.querySelectorAll('[data-forge-detail]').forEach(button=>{
   const status=forgeFlags(forgeRecipes.find(e=>e.id===button.dataset.forgeDetail)),label=button.querySelector('[data-forge-state]');
-  label.textContent=status;label.classList.toggle('ready',status==='作成可');
+  const owned=Boolean(progress.loot[button.dataset.forgeDetail]);
+  button.classList.toggle('is-owned',owned);button.querySelector('[data-forge-price]').hidden=owned;
+  label.textContent=(owned?'✓ ':'')+status;label.classList.toggle('ready',status==='作成可');
  });
 }
 function showForgeDetail(id,notice=''){
@@ -914,7 +999,7 @@ function showForgeDetail(id,notice=''){
 }
 
 function sealedCardArt(i,extra){
- const f=allMonsters[i],tone=isBoss(f)?'royal':isRare(f)?'rare':dungeonForEnemy(f)?.id||'arcane';
+ const f=allMonsters[i],tone=isBoss(f)?'royal':f.rank;
  return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'"><span class="sealed-window">'+
  art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-emblem">◆</span></span>';
 }
