@@ -274,6 +274,21 @@ check(()=>{
  assert.ok([...LEFT_FACING_ARMOR].every(i=>gearArt('a',i,'x').includes('armor-face-right')));
  assert.ok(!gearArt('a',11,'x').includes('armor-face-right'));assert.ok(!gearArt('b',7,'x').includes('armor-face-right'));
 });
+check(()=>{
+ assert.deepEqual([...REDRAWN_ARMOR],[0,1,2,4,16,17]);
+ for(const i of REDRAWN_ARMOR){assert.ok(gearArt('a',i,'x').includes('.webp?v=30'));assert.ok(!gearArt('a',i,'x').includes('armor-face-right'))}
+ assert.ok(!gearArt('a',11,'x').includes('?v=30'));assert.ok(!gearArt('b',16,'x').includes('?v=30'));
+});
+check(()=>{
+ startNew();progress.cards[0]=1;progress.openedCardSlots=1;setCard(0,0);
+ begin(0);
+ const html=rootMock.innerHTML;
+ assert.ok(html.includes('data-battle-panel="gear"')&&html.includes('data-battle-panel="tutorial"')&&html.includes('id="battle-panel"'));
+ assert.ok(!html.includes('｜旅の剣士')&&!html.includes('<p class="tutorial"')&&!html.includes(cardName(0)));
+ const detail=battleGear(g);assert.ok(detail.includes(blades[0].name)&&detail.includes(armors[0].name)&&detail.includes(cardName(0)));
+ assert.equal(normalProgress({xp:0,tutorialRead:true}).tutorialRead,true);
+ assert.equal(normalProgress({xp:0}).tutorialRead,false);
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

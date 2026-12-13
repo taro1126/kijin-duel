@@ -176,9 +176,9 @@ for(const [i,asset] of [[3,'frost-mask'],[4,'eclipse-champion']]){
 }
 const lanternKnightSprite=spriteData.figures.push('assets/characters/lantern-knight.webp')-1;
 const heroSprite=i=>i===4?lanternKnightSprite:i;
-function art(set,i,extra=''){
+function art(set,i,extra='',suffix=''){
  const asset=spriteData[set][i];
- return asset?'<img alt="" class="'+extra+'" src="'+asset+'">':'';
+ return asset?'<img alt="" class="'+extra+'" src="'+asset+suffix+'">':'';
 }
 function displayArt(set,i,label){return '<figure class="sprite-card">'+art(set,i,set==='gear'?'is-gear':'')+'<figcaption>'+label+'</figcaption></figure>'}
 function damagePop(value,kind){
@@ -285,27 +285,56 @@ function home(){
  adventureHome()+catalogHome();
 }
 function fill(cur,max){return '<div class="bar" aria-hidden="true"><span style="width:'+Math.round(cur/max*100)+'%"></span></div>'}
+const firstDuel=g=>!g.run&&!g.wild&&g.e===0;
+function battleOverview(g){
+ const held=[gearArt('b',g.b,'battle-icon'),gearArt('a',g.a,'battle-icon'),...(g.cards||[]).map(i=>sealedCardArt(i,'battle-card-icon'))];
+ return '<div class="battle-overview"><p class="meter">気力 <strong>'+g.mp+' / '+MP_MAX+'</strong></p>'+
+  '<button type="button" class="battle-loadout" data-battle-panel="gear" aria-haspopup="dialog" aria-label="装備の詳細">'+held.join('')+'</button>'+
+  (firstDuel(g)&&!g.end?'<button type="button" class="battle-help" data-battle-panel="tutorial" aria-haspopup="dialog">戦い方</button>':'')+'</div>';
+}
+function battleGear(g){
+ const tile=(image,name)=>'<figure>'+image+'<figcaption>'+name+'</figcaption></figure>';
+ return '<div class="battle-gear-grid">'+tile(gearArt('b',g.b,'battle-detail-icon'),blades[g.b].name)+tile(gearArt('a',g.a,'battle-detail-icon'),armors[g.a].name)+
+  (g.cards||[]).map(i=>tile(sealedCardArt(i,'battle-detail-card'),cardName(i))).join('')+'</div>'+
+  '<details class="battle-gear-effects"><summary>効果を見る</summary>'+gearStats('b',blades[g.b])+gearStats('a',armors[g.a])+
+   ((g.cards||[]).length?'<ul>'+[...new Set(g.cards)].map(i=>'<li>'+cardName(i)+' ×'+g.cards.filter(id=>id===i).length+'：'+cardRows[i][3]+'</li>').join('')+'</ul>':'')+'</details>';
+}
+function showBattlePanel(kind){
+ const box=root.querySelector('#battle-panel');if(!box||!g||box.open)return false;
+ const tutorial=kind==='tutorial';
+ if(!tutorial&&kind!=='gear')return false;
+ box.innerHTML=(tutorial?
+  '<p class="kicker">戦い方</p><h3 id="battle-panel-title">最初の決闘</h3><p>敵の予告を見て、一手を選ぼう。</p>'+
+   '<dl class="battle-tutorial-steps"><div><dt>盾構え</dt><dd>攻撃が来ない。ためて気力を増やす。</dd></div>'+
+   '<div><dt>盾を下ろしたら</dt><dd>こうげき。気力が足りれば必殺も使える。</dd></div>'+
+   '<div><dt>大振り</dt><dd>まもりでしのぐ。ため中に食らうと大ダメージ。</dd></div></dl>':
+  '<h3 id="battle-panel-title">戦闘中の装備</h3>'+battleGear(g))+
+  '<form method="dialog"><button type="submit" autofocus>'+(tutorial?'戦闘へ':'閉じる')+'</button></form>';
+ box.showModal();return true;
+}
 function fight(focus){
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn), armor=armors[g.a],charge=chargeGain(g),cost=spellCost(g);
  const title=g.end==='win'?'勝利'+(g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
- root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div><p class="meter">気力 '+g.mp+' / '+MP_MAX+' <span class="muted">｜'+role(g).name+'・'+blades[g.b].name+'・'+armor.name+(g.cards?.length?'・'+g.cards.map(cardName).join('・'):'')+'</span></p>'+
+ root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
- (!g.end&&!g.run&&!g.wild&&g.e===0&&!progress.best[0]?'<p class="tutorial">最初の決闘：敵が盾を構えている間は「ため」、盾を下ろしたら「こうげき」か「必殺」。大きな攻撃は「まもり」でしのごう。</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+'<div class="btnrow"><button '+(g.wild?(g.targeted?'data-hunt="'+g.huntIndex+'"':'data-roam'):'data-retry')+'>'+(g.wild?(g.targeted?'同じ敵を狙う':'もう一度探索'):'もう一戦')+'</button>'+(g.wild?'<button data-roam-open>遠征メニュー</button>':'<button data-arena>闘技場へ</button>')+'<button data-home>拠点へ</button></div>':'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="muted">ため中に攻撃されると追加で'+chargeRisk(g)+'ダメージ。'+(g.c===3&&g.mp===MP_MAX?' 今の必殺はダメージ＋8。':blades[g.b].tip)+'</p>')+
- '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow"><button data-home>拠点へ戻る</button></div>':'')+'</section>';
+ (g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+'<div class="btnrow"><button '+(g.wild?(g.targeted?'data-hunt="'+g.huntIndex+'"':'data-roam'):'data-retry')+'>'+(g.wild?(g.targeted?'同じ敵を狙う':'もう一度探索'):'もう一戦')+'</button>'+(g.wild?'<button data-roam-open>遠征メニュー</button>':'<button data-arena>闘技場へ</button>')+'<button data-home>拠点へ</button></div>':'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
+ '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow"><button data-home>拠点へ戻る</button></div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(g.end==='loss'){
   const banner=root.querySelector('.defeat-banner');
   banner?.focus({preventScroll:true});
   banner?.scrollIntoView({block:'nearest'});
  }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus()
 }
-function begin(i,roam=false){run=null;g=fresh(i,progress.weapon,progress.armor,level(progress.xp),roam,progress.hero,loadoutCards());g.nextMove=planIntent(g);if(roam)progress.seen[i]=true;else progress.duelSeen[i]=true;save();fight('attack')}
+function begin(i,roam=false){run=null;g=fresh(i,progress.weapon,progress.armor,level(progress.xp),roam,progress.hero,loadoutCards());g.nextMove=planIntent(g);if(roam)progress.seen[i]=true;else progress.duelSeen[i]=true;save();fight('attack');
+ if(firstDuel(g)&&!progress.best[0]&&!progress.tutorialRead&&showBattlePanel('tutorial')){progress.tutorialRead=true;save()}
+}
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
+ if(b.dataset.battlePanel!==undefined){showBattlePanel(b.dataset.battlePanel);return}
  if(b.hasAttribute('data-arena')){showArena(b.dataset.arena);return}
  if(b.hasAttribute('data-dungeons')){showDungeons(b.dataset.dungeons);return}
  if(b.hasAttribute('data-shop')){showShop();return}
@@ -705,10 +734,12 @@ for(const [id,armor,recipe,price] of [
 }
 // Source sprites drawn facing left are mirrored wherever armor artwork is displayed.
 const LEFT_FACING_ARMOR=new Set([7,8,10,12]);
+const REDRAWN_ARMOR=new Set([0,1,2,4,16,17]);
 function gearArt(type,i,extra=''){
  const cls=type==='a'&&LEFT_FACING_ARMOR.has(i)?(extra+' armor-face-right').trim():extra;
- if(i<5)return art('gear',i+(type==='a'?5:0),cls);
- return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp">';
+ const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=30':'';
+ if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
+ return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
 }
 function gearFigure(type,i,name){return '<figure class="sprite-card">'+gearArt(type,i,'is-gear')+'<figcaption>'+name+'</figcaption></figure>'}
 function cardName(i){return allMonsters[i].name+'のカード'}
