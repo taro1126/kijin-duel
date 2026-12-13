@@ -85,7 +85,7 @@ const dungeonData={
           "jab"
         ],
         "xp": 6,
-        "boss": true
+        "rank": "boss"
       },
       "weeping-tree",
       [
@@ -107,7 +107,8 @@ const dungeonData={
           "wall",
           "jab"
         ],
-        "xp": 4
+        "xp": 4,
+        "rank": "common"
       },
       "crystal-bat",
       [
@@ -129,7 +130,8 @@ const dungeonData={
           "wall",
           "jab"
         ],
-        "xp": 4
+        "xp": 4,
+        "rank": "uncommon"
       },
       "ore-mimic",
       [
@@ -150,7 +152,7 @@ const dungeonData={
           "jab"
         ],
         "xp": 8,
-        "boss": true
+        "rank": "boss"
       },
       "crystal-centipede",
       [
@@ -172,7 +174,8 @@ const dungeonData={
           "wall",
           "jab"
         ],
-        "xp": 5
+        "xp": 5,
+        "rank": "common"
       },
       "skeletal-sentry",
       [
@@ -194,7 +197,8 @@ const dungeonData={
           "jab",
           "jab"
         ],
-        "xp": 4
+        "xp": 4,
+        "rank": "common"
       },
       "bone-raven",
       [
@@ -218,7 +222,8 @@ const dungeonData={
           "jab",
           "wall"
         ],
-        "xp": 5
+        "xp": 5,
+        "rank": "uncommon"
       },
       "spectral-wheels",
       [
@@ -240,7 +245,8 @@ const dungeonData={
           "jab",
           "wall"
         ],
-        "xp": 5
+        "xp": 5,
+        "rank": "uncommon"
       },
       "grave-hound",
       [
@@ -264,7 +270,7 @@ const dungeonData={
           "heavy"
         ],
         "xp": 9,
-        "boss": true
+        "rank": "boss"
       },
       "ferryman",
       [
@@ -289,7 +295,7 @@ const dungeonData={
           "wall"
         ],
         "xp": 10,
-        "boss": true
+        "rank": "boss"
       },
       "bone-crown-dragon",
       [
@@ -313,13 +319,13 @@ const dungeonData={
           "heavy"
         ],
         "reactive": true,
-        "rare": true,
         "loot": "b9",
         "lootRate": 0.28,
         "jabBonus": 1,
         "heavyBonus": 2,
         "pressure": 10,
-        "xp": 10
+        "xp": 10,
+        "rank": "rare"
       },
       "prism-mole",
       [
@@ -343,13 +349,13 @@ const dungeonData={
           "heavy"
         ],
         "masked": true,
-        "rare": true,
         "loot": "a14",
         "lootRate": 0.25,
         "jabBonus": 2,
         "heavyBonus": 4,
         "pressure": 8,
-        "xp": 15
+        "xp": 15,
+        "rank": "rare"
       },
       "hollow-lantern",
       [

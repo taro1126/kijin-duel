@@ -25,7 +25,7 @@ const click=(dataset={},...attrs)=>rootMock.listeners.click({target:{closest:()=
 const startNew=()=>{progress={...progress,xp:0,gold:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:{forest:0,cave:0,underworld:0},materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};home()};
 const finish=()=>{g.foe=1;g.nextMove='jab';click({act:'attack'});assert.equal(g.end,'win')};
 check(()=>{startNew();assert.equal(dungeonOpen(dungeonById.forest),false);assert.equal(dungeonOpen(dungeonById.cave),false);assert.equal(dungeonOpen(dungeonById.underworld),false);click({},'data-roam');assert.equal(g,null);click({start:'forest'},'data-start');assert.equal(run,null);begin(0);finish();assert.equal(g.modeUnlock,'森・3連戦');assert.equal(campaignNext().key,'forest');click({},'data-roam');assert.equal(g.wild,true);finish();assert.equal(g.modeUnlock,undefined);assert.equal(dungeonOpen(dungeonById.forest),true)});
-check(()=>{for(const def of dungeonData.dungeons){const bossRound=def.rounds-1,pool=new Set();for(let j=0;j<300;j++){const opts=optionsFor(def,bossRound,[],()=>j/300);assert.equal(opts.length,1);pool.add(opts[0]);const regular=optionsFor(def,0,[],()=>j/300);assert.equal(regular.length,2);assert.notEqual(regular[0],regular[1]);assert.ok(regular.every(id=>def.normal.includes(id)));}assert.equal(pool.size,def.bosses.length);assert.ok([...pool].every(i=>trail[i].boss&&dungeonForEnemy(trail[i])===def))}});
+check(()=>{for(const def of dungeonData.dungeons){const bossRound=def.rounds-1,pool=new Set();for(let j=0;j<300;j++){const opts=optionsFor(def,bossRound,[],()=>j/300);assert.equal(opts.length,1);pool.add(opts[0]);const regular=optionsFor(def,0,[],()=>j/300);assert.equal(regular.length,2);assert.notEqual(regular[0],regular[1]);assert.ok(regular.every(id=>def.normal.includes(id)));}assert.equal(pool.size,def.bosses.length);assert.ok([...pool].every(i=>isBoss(trail[i])&&dungeonForEnemy(trail[i])===def))}});
 check(()=>{assert.deepEqual(optionsFor(dungeonById.forest,2,[],()=>.9),[9]);assert.ok(optionsFor(dungeonById.forest,1,[0],()=>0).includes(6));assert.ok(!optionsFor(dungeonById.cave,1,[3],()=>.2).includes(3));assert.ok(!optionsFor(dungeonById.underworld,5,[4,13,14,15,16],()=>.2).includes(16))});
 check(()=>{
  for(const [id,after] of [['forest','決闘2'],['cave','決闘3'],['underworld','指名遠征']]){
@@ -140,7 +140,7 @@ check(()=>{
 check(()=>{
  startNew();showForge();assert.ok(rootMock.innerHTML.includes('data-forge-tab="b"'));assert.ok(rootMock.innerHTML.includes('data-forge-tab="a"'));
  assert.equal((rootMock.innerHTML.match(/data-forge-detail="/g)||[]).length,forgeRecipes.filter(e=>e.id.startsWith('b')).length);
- assert.ok(!rootMock.innerHTML.includes(blades[5].desc));assert.ok(!rootMock.innerHTML.includes('data-forge-craft='));
+ assert.ok(!forgeList().includes('通常攻撃'));assert.ok(!rootMock.innerHTML.includes('data-forge-craft='));
  forgeTab='a';showForge();assert.ok(rootMock.innerHTML.includes('data-forge-detail="a5"'));assert.ok(!rootMock.innerHTML.includes('data-forge-detail="b5"'));
  forgeTab='b';showShop();assert.ok(rootMock.innerHTML.includes('data-stock="heal"'));assert.ok(rootMock.innerHTML.includes('transaction-notice'));
 });
@@ -171,6 +171,18 @@ check(()=>{
  for(const [id,f] of cases){assert.equal(allMonsters[id],f);assert.equal(monsterDropTable(f).at(-1).key,id)}
  assert.equal(cardDropRate(trail[19]),.01);assert.equal(cardDropRate(trail[20]),.01);
  assert.equal(normalProgress({xp:0}).rareMisses.forest,0);
+});
+check(()=>{
+ startNew();const ranks=['boss','rare','uncommon','common'];
+ assert.ok(allMonsters.every(f=>ranks.includes(f.rank)&&!Object.hasOwn(f,'boss')&&!Object.hasOwn(f,'rare')));
+ assert.ok(ranks.every(rank=>allMonsters.some(f=>f.rank===rank)));
+ assert.equal(foes[4].rank,'boss');assert.equal(wild[4].rank,'rare');assert.equal(trail[19].rank,'rare');assert.equal(trail[20].rank,'rare');
+ for(const d of dungeonData.dungeons){assert.ok(d.bosses.every(i=>trail[i].rank==='boss'));assert.ok(d.rare.every(i=>trail[i].rank==='rare'))}
+ assert.ok(eligibleBlade(0));const b=gearStats('b',blades[16]);assert.ok(b.includes('通常攻撃')&&b.includes('>10<')&&b.includes('必殺攻撃')&&b.includes('>14<')&&b.includes('気力 3')&&b.includes('敵の攻撃を止める'));assert.ok(!b.includes('半減'));
+ const a=gearStats('a',armors[5]);assert.ok(a.includes('最大HP')&&a.includes('防御力')&&a.includes('被弾')&&a.includes('毎ターン終了時 HP＋1'));
+ assert.ok(gearStats('a',armors[2]).includes('気力 <b>＋1'));
+ assert.ok(gearStats('b',blades[0]).includes('盾を貫通'));assert.ok(gearStats('b',blades[2]).includes('必殺でHP＋4'));
+ showShop();assert.ok(rootMock.innerHTML.includes('gear-stats-a'));
 });
 console.log('PASS '+passed);
 `;
