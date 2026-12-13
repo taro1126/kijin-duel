@@ -34,7 +34,7 @@ const heroes=[
  {name:'旅の剣士',hint:'最初から',desc:'クセのない標準型。'},
  {name:'盾守',hint:'決闘で1勝',desc:'最大HP＋4。「まもり」で気力＋1。'},
  {name:'火術師',desc:'最大HP−4。戦闘開始時の気力＋1、必殺ダメージ＋3。連戦では開始時のみ気力が増える。'},
- {name:'崖っぷちの剣鬼',desc:'最大HP−8。「ため」で気力がさらに＋1、ため中の被ダメージはさらに＋5。気力満タンからの必殺はダメージ＋8。'},
+ {name:'剣鬼',desc:'最大HP−8。「ため」で気力がさらに＋1、ため中の被ダメージはさらに＋5。気力満タンからの必殺はダメージ＋8。'},
  {name:'冥灯の騎士',desc:'最大HP＋4。気力6以上なら盾構え以外への通常攻撃＋3。ターン開始時にHPが半分以下なら被ダメージ−1。'}
 ];
 const role=g=>heroes[g.c]||heroes[0];
@@ -86,8 +86,11 @@ function step(g,a,rand=Math.random){
  }
  if(a==='guard'){
   hurt=Math.ceil(d/armor.block)-(perks.guard||0);msg='まもり：被ダメージを抑えた。';
-  const gained=addKi((g.c===1?1:0)+(perks.guardKi||0)+(d?(blade.guardKi||0):0));if(gained)msg+=' 気力＋'+gained+'。';
-  if(d&&blade.riposte){hit=blade.riposte;msg+=' 反撃：'+hit+'ダメージ。'}
+  const gained=addKi((g.c===1?1:0)+(perks.guardKi||0)+(d?((blade.guardKi||0)+(armor.guardKi||0)):0));if(gained)msg+=' 気力＋'+gained+'。';
+  if(d){
+   hit=(blade.riposte||0)+(armor.riposte||0);
+   if(hit)msg+=' 反撃：'+hit+'ダメージ。';
+  }
  }
  if(a==='spell'){
   n.mp-=spellCost(g);
@@ -123,7 +126,7 @@ const trail=[
  {name:'霞の獣',rank:'uncommon',symbol:'霞',hp:19,style:'ときどき予告不能',script:['wall','jab','wall','jab'],xp:4,tier:1,loot:'b3',masked:true},
  {name:'岩尾のサソリ',rank:'uncommon',symbol:'尾',hp:21,style:'毎ターン行動を抽選',randomMoves:true,script:['jab'],xp:4,tier:1,loot:'b3'},
  {name:'幻灯の狐',rank:'rare',symbol:'幻',hp:20,style:'レア・ときどき予告不能',script:['wall','jab','wall','jab'],xp:6,tier:1,loot:'b4',masked:true},
- {name:'門番ゴーレム',rank:'boss',symbol:'門',hp:25,style:'ためを連続すると反撃',reactive:true,script:['wall','jab','wall','jab','heavy'],xp:6,tier:2,loot:'a4'},
+ {name:'鉱脈ゴーレム',rank:'boss',symbol:'鉱',hp:25,style:'ためを見て鉱石の腕で反撃',reactive:true,script:['wall','jab','wall','jab','heavy'],xp:6,tier:2,loot:'a4'},
  {name:'影喰いの王',rank:'boss',symbol:'王',hp:24,style:'ときどき予告不能',script:['wall','jab','wall','heavy'],xp:6,tier:2,loot:'b4',masked:true}
 ];
 for(const [monster] of dungeonData.additions)trail.push(monster);
@@ -152,7 +155,9 @@ function gearStats(type,x){
   x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,
   x.riposte&&'攻撃をまもると反撃 '+x.riposte,x.chip&&'盾にも通常攻撃 '+(1+x.chip)
  ]:[
-  x.mp>1&&'開始気力 '+x.mp,x.block!==4&&'まもりで被ダメ約1/'+x.block,x.regen&&'毎ターン終了時 HP＋'+x.regen
+  x.mp>1&&'開始気力 '+x.mp,x.block!==4&&'まもりで被ダメ約1/'+x.block,x.regen&&'毎ターン終了時 HP＋'+x.regen,
+  x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,
+  x.riposte&&'攻撃をまもると反撃 '+x.riposte
  ];
  const chips=effects.filter(Boolean);
  return '<span class="gear-stats gear-stats-'+type+'"><span class="gear-metrics">'+metrics.map(([label,value,note])=>
@@ -163,8 +168,8 @@ function gearStats(type,x){
 }
 
 
-const spriteData={"figures":["assets/characters/traveler.webp","assets/characters/shield-warden.webp","assets/characters/fire-mage.webp","assets/characters/edgeblade.webp","assets/enemies/gate-golem.webp","assets/enemies/shadow-king.webp","assets/enemies/ghost-fox.webp","assets/enemies/golden-shadow.webp","assets/enemies/ash-guard.webp","assets/enemies/whitehorn.webp","assets/enemies/mirror-knight.webp","assets/enemies/moss-sentinel.webp","assets/enemies/wind-weasel.webp","assets/enemies/howling-wolf.webp","assets/enemies/stone-guardian.webp","assets/enemies/swamp-slime.webp","assets/enemies/grassland-charger.webp","assets/enemies/forest-veteran.webp","assets/enemies/armored-beetle.webp","assets/enemies/mist-beast.webp","assets/enemies/rocktail-scorpion.webp"],"gear":["assets/weapons/fire-rune-sword.webp","assets/weapons/frost-sword.webp","assets/weapons/moon-eater-sword.webp","assets/weapons/thunder-sword.webp","assets/weapons/twilight-sword.webp","assets/armor/traveler-clothes.webp","assets/armor/leather-breastplate.webp","assets/armor/iron-armor.webp","assets/armor/fur-mantle.webp","assets/armor/obsidian-armor.webp"]};
-const enemySprites={'門番ゴーレム':4,'影喰いの王':5,'幻灯の狐':6,'金色の影':7,'灰盾の番兵':8,'白角の魔獣':9,'鏡の剣士':10,'苔むす番人':11,'風切りイタチ':12,'遠吠えの狼':13,'石の守護者':14,'沼地のスライム':15,'草原の突進獣':16,'森の古兵':17,'洞窟の鎧虫':18,'霞の獣':19,'岩尾のサソリ':20};
+const spriteData={"figures":["assets/characters/traveler.webp","assets/characters/shield-warden.webp","assets/characters/fire-mage.webp","assets/characters/edgeblade.webp","assets/enemies/gate-golem.webp?v=24","assets/enemies/shadow-king.webp","assets/enemies/ghost-fox.webp","assets/enemies/golden-shadow.webp","assets/enemies/ash-guard.webp","assets/enemies/whitehorn.webp","assets/enemies/mirror-knight.webp","assets/enemies/moss-sentinel.webp","assets/enemies/wind-weasel.webp","assets/enemies/howling-wolf.webp","assets/enemies/stone-guardian.webp","assets/enemies/swamp-slime.webp","assets/enemies/grassland-charger.webp","assets/enemies/forest-veteran.webp","assets/enemies/armored-beetle.webp","assets/enemies/mist-beast.webp","assets/enemies/rocktail-scorpion.webp"],"gear":["assets/weapons/fire-rune-sword.webp","assets/weapons/frost-sword.webp","assets/weapons/moon-eater-sword.webp","assets/weapons/thunder-sword.webp","assets/weapons/twilight-sword.webp","assets/armor/traveler-clothes.webp","assets/armor/leather-breastplate.webp","assets/armor/iron-armor.webp","assets/armor/fur-mantle.webp","assets/armor/obsidian-armor.webp"]};
+const enemySprites={'鉱脈ゴーレム':4,'影喰いの王':5,'幻灯の狐':6,'金色の影':7,'灰盾の番兵':8,'白角の魔獣':9,'鏡の剣士':10,'苔むす番人':11,'風切りイタチ':12,'遠吠えの狼':13,'石の守護者':14,'沼地のスライム':15,'草原の突進獣':16,'森の古兵':17,'洞窟の鎧虫':18,'霞の獣':19,'岩尾のサソリ':20};
 for(const [monster,asset] of dungeonData.additions){enemySprites[monster.name]=spriteData.figures.length;spriteData.figures.push('assets/enemies/'+asset+'.webp');}
 for(const [i,asset] of [[3,'frost-mask'],[4,'eclipse-champion']]){
  enemySprites[foes[i].name]=spriteData.figures.push('assets/enemies/'+asset+'.webp')-1;
@@ -370,8 +375,10 @@ function moveCatalogTab(dir){
 function moveCatalogDetail(dir){
  const box=root.querySelector('#catalog-detail[open]');
  if(!box)return;
- const next=adjacentCatalogEntry(catalogEntries(catalogTab),Number(box.dataset.entry),dir);
- if(next>=0)showCatalogDetail(next);
+ const order=catalogDisplay(catalogTab).flatMap(s=>s.items),position=order.findIndex(x=>x.id===Number(box.dataset.entry));
+ if(position<0)return;
+ const next=adjacentCatalogEntry(order,position,dir);
+ if(next>=0)showCatalogDetail(order[next].id);
 }
 let catalogIgnoreClick=false;
 root.addEventListener('pointerdown',e=>{
@@ -419,6 +426,39 @@ function catalogEntries(kind){
  });
 }
 const catalogNumber=i=>String(i+1).padStart(3,'0');
+// These are display positions only. Saves, drops, gear and encounter IDs are unchanged.
+const monsterSections=[
+ ['闘技場',[0,1,2]],['遠征',[3,4,5,6,7]],['森',[8,9,10,14,17]],
+ ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]],
+ ['闘技場・追加試合',[27,28]]
+];
+const catalogSections={
+ weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],['闘技場・中盤',[11]],
+  ['洞窟',[3,8,9,14,2,12]],['闘技場・後半',[7]],['冥界',[4,10,15]],['闘技場・追加試合',[16]]],
+ armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
+  ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]]],
+ enemy:monsterSections,card:monsterSections
+};
+function catalogDisplay(kind,entries=catalogEntries(kind)){
+ const used=new Set(),result=[];let cursor=0;
+ const add=(label,ids)=>{
+  const items=ids.filter(id=>entries[id]&&!used.has(id)).map(id=>{
+   used.add(id);return {...entries[id],id,number:catalogNumber(cursor++)};
+  });
+  if(items.length)result.push({label,items});
+ };
+ (catalogSections[kind]||[]).forEach(([label,ids])=>add(label,ids));
+ add(catalogSections[kind]?'その他':'',entries.map((_,i)=>i));
+ return result;
+}
+function catalogGrids(kind,entries){
+ return catalogDisplay(kind,entries).map(({label,items})=>
+   (label?'<h3 class="catalog-section">'+label+'</h3>':'')+
+   '<ul class="catalog-grid" aria-label="'+(label||catalogTabs[kind])+'">'+items.map(x=>
+    '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+x.id+'"><span class="catalog-id">'+x.number+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+x.name+'</span></button>':
+      '<div class="catalog-tile is-locked" aria-label="番号 '+x.number+'、未登録">'+x.number+'</div>')+'</li>').join('')+'</ul>'
+ ).join('');
+}
 function catalogHome(){
  const counts=Object.keys(catalogTabs).map(k=>catalogEntries(k));
  const have=counts.reduce((n,items)=>n+items.filter(x=>x.known).length,0);
@@ -432,22 +472,19 @@ function showCatalog(kind=catalogTab,focus=true){
  const entering=!root.querySelector('.catalog');
  root.innerHTML='<section class="card catalog"><div class="catalog-top"><button type="button" data-home>← 拠点</button><h2>図鑑</h2><span class="gold" role="status">'+known+' / '+entries.length+'</span></div>'+roomArt('archive','room-banner')+
   '<nav class="catalog-tabs" aria-label="図鑑カテゴリ">'+Object.entries(catalogTabs).map(([k,text])=>'<button type="button" data-catalog-tab="'+k+'" aria-pressed="'+(k===kind)+'">'+text+'</button>').join('')+'</nav>'+
-  '<p class="catalog-swipe-hint">‹　左右にスワイプでカテゴリ切替　›</p><ul class="catalog-grid" aria-label="'+catalogTabs[kind]+'図鑑">'+entries.map((x,i)=>{
-    const n=catalogNumber(i);
-    return '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+i+'"><span class="catalog-id">'+n+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+x.name+'</span></button>'
-       :'<div class="catalog-tile is-locked" aria-label="番号 '+n+'、未登録">'+n+'</div>')+'</li>';
-  }).join('')+'</ul><dialog id="catalog-detail" class="catalog-detail" aria-labelledby="catalog-detail-title"></dialog></section>';
+  '<p class="catalog-swipe-hint">‹　左右にスワイプでカテゴリ切替　›</p>'+catalogGrids(kind,entries)+
+  '<dialog id="catalog-detail" class="catalog-detail" aria-labelledby="catalog-detail-title"></dialog></section>';
  if(focus)(root.querySelector(entering?'[data-home]':'[data-catalog-tab="'+kind+'"]'))?.focus();
 }
 function showCatalogDetail(i){
- const entries=catalogEntries(catalogTab),entry=entries[i],box=root.querySelector('#catalog-detail');
+ const entries=catalogDisplay(catalogTab).flatMap(s=>s.items),position=entries.findIndex(x=>x.id===i),entry=entries[position],box=root.querySelector('#catalog-detail');
  if(!entry?.known||!box)return;
  box.dataset.entry=i;
- box.innerHTML='<p class="kicker">No. '+catalogNumber(i)+(entry.group?' ・'+entry.group:'')+'</p>'+
+ box.innerHTML='<p class="kicker">No. '+entry.number+(entry.group?' ・'+entry.group:'')+'</p>'+
  '<h2 id="catalog-detail-title">'+entry.name+'</h2>'+catalogArt(entry,'catalog-large-art')+(entry.gear?gearStats(entry.gear,itemFor(entry.gear+entry.sprite)):'<p>'+entry.desc+'</p>')+dropDetails(entry.f)+
- '<div class="catalog-page-nav"><button type="button" data-catalog-step="-1" '+(adjacentCatalogEntry(entries,i,-1)<0?'disabled':'')+' aria-label="前の登録済み項目">← 前へ</button>'+
+ '<div class="catalog-page-nav"><button type="button" data-catalog-step="-1" '+(adjacentCatalogEntry(entries,position,-1)<0?'disabled':'')+' aria-label="前の登録済み項目">← 前へ</button>'+
  '<form method="dialog"><button type="submit" autofocus>閉じる</button></form>'+
- '<button type="button" data-catalog-step="1" '+(adjacentCatalogEntry(entries,i,1)<0?'disabled':'')+' aria-label="次の登録済み項目">次へ →</button></div>';
+ '<button type="button" data-catalog-step="1" '+(adjacentCatalogEntry(entries,position,1)<0?'disabled':'')+' aria-label="次の登録済み項目">次へ →</button></div>';
  if(!box.open)box.showModal();
  else box.querySelector('form button')?.focus({preventScroll:true});
  box.scrollTop=0;
@@ -475,6 +512,7 @@ function campaignNext(){
 }
 function campaignHome(){
  const n=campaignNext();
+ if(n.key==='hunt')return '';
  return '<section class="card campaign-next"><div><p class="kicker">次の目標</p><h2>'+n.title+'</h2><p>'+n.desc+'</p></div><button '+n.attr+'>進む</button></section>';
 }
 function canHunt(i){
@@ -647,6 +685,13 @@ Object.assign(blades[14],{pierce:true,tip:'盾構えにも必殺がそのまま�
 Object.assign(blades[15],{cost:8,spell:23,pierce:true,tip:'気力8を消費する大技。盾構えにも必殺がそのまま通る。'});
 Object.assign(armors[5],{regen:1});
 Object.assign(armors[15],{regen:2,flat:0});
+for(const [id,armor,recipe,price] of [
+ ['a16',{name:'返し棘の外套',mp:1,flat:0,charge:3,block:4,max:3,riposte:2},[[10,2],[8,2]],28],
+ ['a17',{name:'晶鳴の胴鎧',mp:1,flat:1,charge:3,block:4,max:4,guardKi:1},[[18,2],[11,2]],42]
+]){
+ armors.push({...armor,recipe,drop:true});
+ forgeRecipes.push({id,recipe,price});
+}
 function gearArt(type,i,extra=''){
  if(i<5)return art('gear',i+(type==='a'?5:0),extra);
  return '<img alt="" class="'+extra+'" src="assets/forge/'+type+i+'.webp">';

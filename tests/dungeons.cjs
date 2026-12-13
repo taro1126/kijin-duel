@@ -7,7 +7,7 @@ const context=vm.createContext({rootMock:root,document:{getElementById:()=>root}
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
-check(()=>{assert.equal(blades.length,17);assert.equal(armors.length,16);assert.equal(forgeRecipes.length,18)});
+check(()=>{assert.equal(blades.length,17);assert.equal(armors.length,18);assert.equal(forgeRecipes.length,20)});
 check(()=>{assert.equal(allMonsters.length,31);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
 check(()=>{assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);assert.equal(collectMonsterDrops(foes[0],()=>.02).some(x=>x.kind==='card'),false);assert.equal(progress.materials[0],1)});
@@ -43,7 +43,7 @@ check(()=>{
   if(id!=='underworld'){const i=id==='forest'?1:2;assert.ok(duelOpen(i));assert.equal(g.gearReward,itemFor(id==='forest'?'b13':'b14').name);progress.best[i]=1;}
  }
 });
-check(()=>{assert.equal(cardRows[26][0],'骸冠竜の角');assert.equal(allMonsters[15].name,'門番ゴーレム');assert.equal(allMonsters[16].name,'影喰いの王');for(const [f] of dungeonData.additions){assert.ok(art('figures',enemySprites[f.name]).endsWith('.webp">'));assert.equal(monsterDropTable(f).at(-1).rate,cardDropRate(f))}});
+check(()=>{assert.equal(cardRows[26][0],'骸冠竜の角');assert.equal(allMonsters[15].name,'鉱脈ゴーレム');assert.equal(allMonsters[16].name,'影喰いの王');for(const [f] of dungeonData.additions){assert.ok(art('figures',enemySprites[f.name]).endsWith('.webp">'));assert.equal(monsterDropTable(f).at(-1).rate,cardDropRate(f))}});
 check(()=>{progress.materials[17]=2;progress.materials[8]=2;delete progress.loot.b13;progress.gold=34;assert.ok(!forge('b13'));assert.equal(progress.materials[17],2);progress.gold=35;assert.ok(forge('b13'));assert.equal(progress.gold,0);assert.ok(eligibleBlade(13));assert.equal(progress.materials[17],0);assert.ok(itemFor('b13').name.includes('巨樹'));});
 
 check(()=>{const forest=trail[0],cave=trail[10],underworld=trail[14],boss=trail[9],rare=trail[6];
@@ -191,6 +191,35 @@ check(()=>{
  assert.equal(adjacentCatalogEntry(entries,0,1),2);assert.equal(adjacentCatalogEntry(entries,2,-1),0);assert.equal(adjacentCatalogEntry(entries,2,1),-1);
  assert.equal(catalogSwipeDirection(-85,12),1);assert.equal(catalogSwipeDirection(85,-14),-1);
  assert.equal(catalogSwipeDirection(20,3),0);assert.equal(catalogSwipeDirection(65,75),0);assert.equal(catalogSwipeDirection(60,44),0);
+});
+check(()=>{
+ startNew();assert.equal(heroes[3].name,'剣鬼');
+ for(const kind of ['hero','weapon','armor','enemy','card']){
+  const flat=catalogDisplay(kind).flatMap(s=>s.items);
+  assert.equal(flat.length,catalogEntries(kind).length);assert.equal(new Set(flat.map(x=>x.id)).size,flat.length);
+  assert.ok(flat.every((x,i)=>x.number===catalogNumber(i)));
+ }
+ const by=(kind,id)=>catalogDisplay(kind).flatMap(s=>s.items).find(e=>e.id===id);
+ assert.equal(by('weapon',5).number,'002');assert.equal(by('weapon',16).number,'017');
+ assert.equal(by('enemy',25).number,by('card',25).number);assert.equal(by('enemy',25).name,'冥府の渡し守');
+ assert.equal(catalogDisplay('enemy').find(s=>s.label==='洞窟').items.at(-1).id,20);
+ assert.ok(!showLockedEnemy());
+ assert.ok(campaignHome().includes('次の目標'));progress.best={0:1,1:1,2:1};progress.dungeonClears={forest:1,cave:1,underworld:1};assert.equal(campaignHome(),'');assert.equal(campaignNext().key,'hunt');
+ function showLockedEnemy(){showCatalog('enemy',false);return rootMock.innerHTML.includes('冥府の渡し守')}
+});
+check(()=>{
+ startNew();const fightGuard=(a,b=0,mode='jab',mp=1)=>step({...fresh(0,b,a),nextMove:mode,foe:40,mp},'guard',()=>.5);
+ assert.equal(fightGuard(16).turnDamage.dealt,2);assert.equal(fightGuard(16,7).turnDamage.dealt,5);
+ assert.equal(fightGuard(16,0,'wall').turnDamage.dealt,0);assert.equal(fightGuard(17).mp,2);
+ assert.equal(fightGuard(17,0,'wall').mp,1);assert.equal(fightGuard(17,9,'jab',11).mp,12);
+ assert.ok(gearStats('a',armors[16]).includes('反撃 2'));assert.ok(gearStats('a',armors[17]).includes('気力＋1'));
+ progress.materials[10]=2;progress.materials[8]=2;progress.gold=28;assert.ok(forge('a16'));assert.ok(eligibleArmor(16));
+});
+check(()=>{
+ assert.deepEqual(dungeonById.cave.bosses.map(i=>trail[i].name),['鉱脈ゴーレム','晶洞の大百足']);
+ assert.deepEqual(dungeonById.underworld.bosses.map(i=>trail[i].name),['影喰いの王','冥府の渡し守','骸冠の竜']);
+ assert.ok(!dungeonById.cave.bosses.some(i=>dungeonById.underworld.bosses.includes(i)));
+ assert.equal(allMonsters[15].name,'鉱脈ゴーレム');assert.equal(cardRows[15][0],'ゴーレムの核');
 });
 console.log('PASS '+passed);
 `;
