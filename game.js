@@ -37,7 +37,18 @@ const heroes=[
 const role=g=>heroes[g.c]||heroes[0];
 const chargeRisk=g=>Math.max(0,armors[g.a].charge+(g.c===3?5:0)-(g.perks?.risk||0));
 function level(xp){return levels.filter(n=>n<=xp).length}
-function encounter(lv,rand=Math.random){const rareChance=lv>=3?.15:0;const roll=rand();if(roll<rareChance)return 4;const count=lv>=2?4:3;return Math.min(count-1,Math.floor((roll-rareChance)/(1-rareChance)*count))}
+const ROAM_RARE_CHANCE=.15,ROAM_RARE_LIMIT=7,TRAIL_RARE_LIMIT=5;
+function encounter(lv,rand=Math.random,force=false){
+ const n=lv>=2?4:3,rareChance=lv>=3?ROAM_RARE_CHANCE:0,roll=rand();
+ if(lv>=3&&(force||roll<rareChance))return 4;
+ return Math.min(n-1,Math.floor((roll-rareChance)/(1-rareChance)*n));
+}
+function roamEncounter(rand=Math.random){
+ const lv=level(progress.xp),misses=progress.rareMisses.roam;
+ const i=encounter(lv,rand,misses>=ROAM_RARE_LIMIT-1);
+ if(lv>=3)progress.rareMisses.roam=wild[i].rare?0:misses+1;
+ return i;
+}
 function foeOf(g){return g.targeted?allMonsters[g.huntIndex]:(g.run?trail:g.wild?wild:foes)[g.e]}
 function rollDamage(base,rand){return base>0?Math.max(1,base+Math.floor(rand()*3)-1):0}
 function fresh(e,b=0,a=0,lv=1,isWild=false,c=0,cards=[]){
@@ -287,11 +298,11 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.dataset.catalogItem!==undefined){showCatalogDetail(Number(b.dataset.catalogItem));return}
  if(b.hasAttribute('data-start')){startTrail(b.dataset.start);return}
  if(b.dataset.trail!==undefined){beginTrail(Number(b.dataset.trail));return}
- if(b.hasAttribute('data-next')){if(!g||g.end!=='win'||!run||run.round>=run.def.rounds-1)return;run.round++;run.supplyUsed=false;run.options=optionsFor(run.def,run.round,run.history);pickTrail();return}
+ if(b.hasAttribute('data-next')){if(!g||g.end!=='win'||!run||run.round>=run.def.rounds-1)return;run.round++;run.supplyUsed=false;run.options=trailOptionsFor(run);pickTrail();return}
  if(b.dataset.enemy!==undefined){const i=Number(b.dataset.enemy);if(!duelOpen(i))return;begin(i)}
  else if(b.hasAttribute('data-roam-open'))showRoam();
  else if(b.dataset.hunt!==undefined)beginHunt(Number(b.dataset.hunt));
- else if(b.hasAttribute('data-roam')&&count()>0)begin(encounter(level(progress.xp)),true);
+ else if(b.hasAttribute('data-roam')&&count()>0)begin(roamEncounter(),true);
  else if(b.hasAttribute('data-home')){home();root.querySelector('[data-equip-open]')?.focus()}
  else if(b.hasAttribute('data-retry'))begin(g.e);
  else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;if(g.end==='win'){
@@ -441,13 +452,25 @@ function shuffleChoices(list,rand){
  for(let j=bag.length-1;j>0;j--){const k=Math.floor(rand()*(j+1));[bag[j],bag[k]]=[bag[k],bag[j]]}
  return bag;
 }
-function optionsFor(def,round,history=[],rand=Math.random){
+function optionsFor(def,round,history=[],rand=Math.random,rareOffer=null){
  if(round===def.rounds-1)return [def.bosses.length===1?def.bosses[0]:def.bosses[Math.floor(rand()*def.bosses.length)]];
  const times=i=>history.filter(j=>i===j).length, last=history.at(-1);
  const pool=shuffleChoices(def.normal.filter(i=>i!==last),rand).sort((a,b)=>times(a)-times(b));
  const rares=def.rare.filter(i=>i!==last&&times(i)===0);
- if(round>0&&rares.length&&rand()<.18)return [pool[0],rares[Math.floor(rand()*rares.length)]];
+ if(round>0&&rares.length&&(rareOffer??rand()<def.rareRate))return [pool[0],rares[Math.floor(rand()*rares.length)]];
  return pool.slice(0,2);
+}
+function rareRoom(def,rand=Math.random){
+ return def.rare.length?1+Math.floor(rand()*(def.rounds-2)):-1;
+}
+function trailOptionsFor(state,rand=Math.random){
+ const {def,round,history}=state;
+ if(round!==state.rareRoom||round===def.rounds-1)return optionsFor(def,round,history,rand,false);
+ const misses=progress.rareMisses[def.id];
+ const offered=misses>=TRAIL_RARE_LIMIT-1||rand()<def.rareRate;
+ const choices=optionsFor(def,round,history,rand,offered);
+ progress.rareMisses[def.id]=choices.some(i=>def.rare.includes(i))?0:Math.min(TRAIL_RARE_LIMIT-1,misses+1);
+ save();return choices;
 }
 function dungeonForEnemy(f){
  const i=trail.indexOf(f);
@@ -466,7 +489,7 @@ function startTrail(id='forest'){
  const def=dungeonById[id];
  if(!dungeonOpen(def))return;
  const start=fresh(0,progress.weapon,progress.armor,level(progress.xp),false,progress.hero,loadoutCards());
- run={def,round:0,history:[],options:optionsFor(def,0),hp:start.hp,max:start.max,mp:start.mp,b:start.b,a:start.a,c:start.c,lv:start.lv,cards:start.cards,perks:start.perks};pickTrail()
+ run={def,round:0,rareRoom:rareRoom(def),history:[],options:optionsFor(def,0,[],Math.random,false),hp:start.hp,max:start.max,mp:start.mp,b:start.b,a:start.a,c:start.c,lv:start.lv,cards:start.cards,perks:start.perks};pickTrail()
 }
 function pickTrail(notice=''){
  g=null;
@@ -502,10 +525,12 @@ function trailResult(reward){
 }
 
 // Monsters/cards/materials use persistent IDs; append new rivals after existing records.
-const allMonsters=[...foes.slice(0,CORE_DUELS),...wild,...trail,...foes.slice(CORE_DUELS)];
-const cardRows=[...lootData.rows,...dungeonData.additions.map(row=>row[2]),
+const PRE_RARE_TRAIL=19,PRE_RARE_ADDITIONS=10;
+const allMonsters=[...foes.slice(0,CORE_DUELS),...wild,...trail.slice(0,PRE_RARE_TRAIL),...foes.slice(CORE_DUELS),...trail.slice(PRE_RARE_TRAIL)];
+const cardRows=[...lootData.rows,...dungeonData.additions.slice(0,PRE_RARE_ADDITIONS).map(row=>row[2]),
  ['霜面の欠片','start',2,'開始時の気力＋2'],
- ['蝕陽の徽章','def',2,'受けるダメージ−2']
+ ['蝕陽の徽章','def',2,'受けるダメージ−2'],
+ ...dungeonData.additions.slice(PRE_RARE_ADDITIONS).map(row=>row[2])
 ];
 for(const i of [2,6])delete trail[i].loot;
 trail[7].loot='b3';
@@ -570,7 +595,7 @@ function monsterDropTable(f){
  const i=allMonsters.indexOf(f),row=cardRows[i];
  return [
  {kind:'material',key:i,name:row[0],rate:materialRate},
- ...(f.loot?[{kind:'gear',key:f.loot,name:itemFor(f.loot).name,rate:f.rare?.7:f.boss?.5:.25}]:[]),
+ ...(f.loot?[{kind:'gear',key:f.loot,name:itemFor(f.loot).name,rate:f.lootRate??(f.rare?.7:f.boss?.5:.25)}]:[]),
  ...(row[4]?[{kind:'gear',key:row[4],name:itemFor(row[4]).name,rate:row[5],locked:row[4]==='b12'&&!dungeonClearCount('cave')}]:[]),
  {kind:'card',key:i,name:cardName(i),rate:cardDropRate(f)}
  ];

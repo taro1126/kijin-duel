@@ -18,7 +18,8 @@ const dungeonData={
       "bosses": [
         9
       ],
-      "text": "沼地や獣道を抜け、森を守る巨樹へ。"
+      "text": "沼地や獣道を抜け、森を守る巨樹へ。",
+      "rareRate": 0.25
     },
     {
       "id": "cave",
@@ -33,12 +34,15 @@ const dungeonData={
         10,
         11
       ],
-      "rare": [],
+      "rare": [
+        19
+      ],
       "bosses": [
         7,
         12
       ],
-      "text": "鎧虫や毒針をくぐり抜ける。最奥には2体のうち1体が現れる。"
+      "text": "鎧虫や毒針をくぐり抜ける。最奥には2体のうち1体が現れる。",
+      "rareRate": 0.22
     },
     {
       "id": "underworld",
@@ -54,13 +58,16 @@ const dungeonData={
         15,
         16
       ],
-      "rare": [],
+      "rare": [
+        20
+      ],
       "bosses": [
         8,
         17,
         18
       ],
-      "text": "亡者たちの道を10戦。最奥には3体のうち1体が現れる。"
+      "text": "亡者たちの道を10戦。最奥には3体のうち1体が現れる。",
+      "rareRate": 0.18
     }
   ],
   "additions": [
@@ -290,6 +297,66 @@ const dungeonData={
         "spell",
         4,
         "必殺ダメージ＋4"
+      ]
+    ],
+    [
+      {
+        "name": "晶角モグラ",
+        "symbol": "晶",
+        "hp": 31,
+        "style": "ためを連続すると掘り返して反撃",
+        "script": [
+          "jab",
+          "wall",
+          "heavy",
+          "jab",
+          "heavy"
+        ],
+        "reactive": true,
+        "rare": true,
+        "loot": "b9",
+        "lootRate": 0.28,
+        "jabBonus": 1,
+        "heavyBonus": 2,
+        "pressure": 10,
+        "xp": 10
+      },
+      "prism-mole",
+      [
+        "晶角の原石",
+        "risk",
+        2,
+        "ため中の追加ダメージ−2"
+      ]
+    ],
+    [
+      {
+        "name": "虚ろ灯",
+        "symbol": "灯",
+        "hp": 41,
+        "style": "ときどき予告不能",
+        "script": [
+          "wall",
+          "heavy",
+          "jab",
+          "jab",
+          "heavy"
+        ],
+        "masked": true,
+        "rare": true,
+        "loot": "a14",
+        "lootRate": 0.25,
+        "jabBonus": 2,
+        "heavyBonus": 4,
+        "pressure": 8,
+        "xp": 15
+      },
+      "hollow-lantern",
+      [
+        "虚ろ灯の残り火",
+        "heal",
+        3,
+        "必殺時にHPを3回復"
       ]
     ]
   ],
