@@ -4,13 +4,15 @@ const slotCache=new Map();
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null;
 function blankProgress(){
- return {xp:0,best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function normalProgress(v){
  if(!v||typeof v!=='object'||!Number.isSafeInteger(v.xp)||v.xp<0)return null;
  const out=blankProgress();
  out.xp=Math.min(levels.at(-1),v.xp);
+ out.gold=countValue(v.gold);
+ for(const item of goods.filter(x=>x.stat))out.supplies[item.id]=Math.min(item.max,countValue(v.supplies?.[item.id]));
  const ints=(source,n,limit=1000000000)=>
   Object.fromEntries(Array.from({length:n},(_,i)=>[i,Math.min(limit,countValue(source?.[i]))]).filter(([,x])=>x>0));
  const flags=(source,keys)=>Object.fromEntries(keys.filter(i=>source?.[i]===true).map(i=>[i,true]));
@@ -71,7 +73,7 @@ function prettySaveDate(at){
  return Number.isNaN(value.getTime())?'':new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(value);
 }
 function homeNavigation(){
- return '<div class="save-bar"><span>セーブ '+(activeSlot===null?'—':activeSlot+1)+'</span><button type="button" data-title>タイトルへ</button></div>';
+ return '<div class="save-bar"><span>セーブ '+(activeSlot===null?'—':activeSlot+1)+' ・ '+goldText()+'</span><button type="button" data-title>タイトルへ</button></div>';
 }
 function showTitle(notice=''){
  activeSlot=null;g=null;run=null;importSlot=null;
