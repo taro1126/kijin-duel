@@ -444,9 +444,9 @@ check(()=>{
 });
 console.log('PASS '+passed);
 `;
-vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
+vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v38.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
 
 const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null},assert});
-vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
+vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v38.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
 console.log('PASS old temporary saves ignored');
