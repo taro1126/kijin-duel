@@ -253,7 +253,9 @@ check(()=>{
 check(()=>{
  startNew();const def=dungeonById.underworld,state={def,round:9,rareRoom:3,history:[]};
  progress.trailSeen[8]=true;progress.trailWins[18]=1;
- for(const u of [0,.4,.8,.999])assert.deepEqual(trailOptionsFor(state,()=>u),[17]);
+ assert.deepEqual([0,.4,.8,.999].map(u=>trailOptionsFor(state,()=>u)[0]),[8,17,17,18]);
+ const bins=[0,0,0];for(let i=0;i<600;i++)bins[[8,17,18].indexOf(trailOptionsFor(state,()=>((i+.5)/600))[0])]++;
+ assert.deepEqual(bins,[100,400,100]);
  progress.trailSeen[17]=true;
  assert.deepEqual([0,.4,.8].map(u=>trailOptionsFor(state,()=>u)[0]),[8,17,18]);
 });

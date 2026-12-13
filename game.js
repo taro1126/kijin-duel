@@ -586,8 +586,10 @@ function rareRoom(def,rand=Math.random){
 function trailOptionsFor(state,rand=Math.random){
  const {def,round,history}=state;
  if(def.id==='underworld'&&round===def.rounds-1){
-  const unseen=def.bosses.filter(i=>!progress.trailSeen[i]&&!progress.trailWins[i]);
-  if(unseen.length)return [unseen[Math.floor(rand()*unseen.length)]];
+  const weighted=def.bosses.map(i=>[i,progress.trailSeen[i]||progress.trailWins[i]?1:4]);
+  let roll=rand()*weighted.reduce((n,[,weight])=>n+weight,0);
+  for(const [i,weight] of weighted){if(roll<weight)return [i];roll-=weight}
+  return [def.bosses.at(-1)];
  }
  if(round!==state.rareRoom||round===def.rounds-1)return optionsFor(def,round,history,rand,false);
  const misses=progress.rareMisses[def.id];
