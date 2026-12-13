@@ -275,9 +275,9 @@ check(()=>{
  assert.ok(!gearArt('a',11,'x').includes('armor-face-right'));assert.ok(!gearArt('b',7,'x').includes('armor-face-right'));
 });
 check(()=>{
- assert.deepEqual([...REDRAWN_ARMOR],[0,1,2,4,16,17]);
- for(const i of REDRAWN_ARMOR){assert.ok(gearArt('a',i,'x').includes('.webp?v=30'));assert.ok(!gearArt('a',i,'x').includes('armor-face-right'))}
- assert.ok(!gearArt('a',11,'x').includes('?v=30'));assert.ok(!gearArt('b',16,'x').includes('?v=30'));
+ assert.equal(REDRAWN_ARMOR.size,armors.length-1);assert.ok(!REDRAWN_ARMOR.has(12));assert.deepEqual([...LEFT_FACING_ARMOR],[12]);
+ for(const i of REDRAWN_ARMOR){assert.ok(gearArt('a',i,'x').includes('.webp?v=31'));assert.ok(!gearArt('a',i,'x').includes('armor-face-right'))}
+ assert.ok(!gearArt('a',12,'x').includes('?v=31'));assert.ok(!gearArt('b',16,'x').includes('?v=31'));
 });
 check(()=>{
  startNew();progress.cards[0]=1;progress.openedCardSlots=1;setCard(0,0);

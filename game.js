@@ -732,12 +732,12 @@ for(const [id,armor,recipe,price] of [
  armors.push({...armor,recipe,drop:true});
  forgeRecipes.push({id,recipe,price});
 }
-// Source sprites drawn facing left are mirrored wherever armor artwork is displayed.
-const LEFT_FACING_ARMOR=new Set([7,8,10,12]);
-const REDRAWN_ARMOR=new Set([0,1,2,4,16,17]);
+// The original Gatekeeper Armor sets the reference angle; all other portraits match it.
+const LEFT_FACING_ARMOR=new Set([12]);
+const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17]);
 function gearArt(type,i,extra=''){
  const cls=type==='a'&&LEFT_FACING_ARMOR.has(i)?(extra+' armor-face-right').trim():extra;
- const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=30':'';
+ const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
  if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
  return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
 }
