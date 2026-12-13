@@ -4,7 +4,7 @@ const slotCache=new Map();
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null;
 function blankProgress(){
- return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function validCardEquipment(source,size,counts){
@@ -41,6 +41,11 @@ function normalProgress(v){
  out.wildWins=ints(v.wildWins,wild.length);out.trailWins=ints(v.trailWins,trail.length);
  out.seen=flags(v.seen,range(wild.length));out.trailSeen=flags(v.trailSeen,range(trail.length));out.duelSeen=flags(v.duelSeen,range(foes.length));
  out.loot=flags(v.loot,gearKeys);
+ if(out.best[ODD_DUEL]){
+  out.breakthroughs=flags(v.breakthroughs,range(blades.length));
+  out.oddWins=Math.max(1,countValue(v.oddWins));
+  out.breakSeals=v.oddWins===undefined?1:countValue(v.breakSeals);
+ }
  out.weapon=countValue(v.weapon)<blades.length?countValue(v.weapon):0;
  out.armor=countValue(v.armor)<armors.length?countValue(v.armor):0;
  out.hero=countValue(v.hero)<heroes.length?countValue(v.hero):0;

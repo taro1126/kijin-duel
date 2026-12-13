@@ -231,6 +231,8 @@ body:has(.equip-sheet[open]){overflow:hidden}
  width:70px;height:88px;min-width:0;min-height:0;padding:4px;border-radius:7px;border:1px solid var(--seal);overflow:hidden;vertical-align:middle;
  background:linear-gradient(145deg,var(--seal),var(--seal-deep) 24% 72%,var(--seal-glow));box-shadow:inset 0 0 0 2px #181025,0 2px 6px #130c18aa}
 .seal-royal{--seal:#ffdc85;--seal-deep:#51351c;--seal-glow:#8b6743}
+.seal-legend{--seal:#dfbaff;--seal-deep:#39264e;--seal-glow:#916fc0}
+.legend-badge{display:inline-block;color:#e4c8fa;border:1px solid #8f6ca9;border-radius:8px;padding:.14rem .5rem;font-size:.75rem;letter-spacing:.05em}
 .seal-rare{--seal:#ff98b4;--seal-deep:#4c263b;--seal-glow:#7d4866}
 .seal-forest{--seal:#acebbe;--seal-deep:#1d4336;--seal-glow:#448865}
 .seal-cave{--seal:#b0dfeb;--seal-deep:#233b51;--seal-glow:#55839d}
@@ -341,3 +343,10 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .endless-ranks li{display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;align-items:center;gap:.5rem;background:#302832;border:1px solid #5e4c60;border-radius:10px;padding:.55rem .7rem}
 .endless-ranks li:first-child{background:#3b2f28;border-color:#9f845d}
 .endless-ranks strong,.endless-rank{color:var(--gold,#f1cc87);font-variant-numeric:tabular-nums}
+.endless-pressure{margin:.45rem 0;color:#f0bbf0;font-size:.9rem}
+.rift-door{display:block;width:100%;min-height:48px;margin:.75rem 0;background:#302348;border-color:#8f72ad;color:#eed8ff}
+.rift-battle{background:radial-gradient(ellipse at 50% 16%,#39274f,#211d2b 52%,#17151d);border-color:#8668a2}
+.rift-page{text-align:center;padding:1rem;margin:.5rem 0 1rem;border:1px solid #755c93;border-radius:12px;background:#1c1727}
+.rift-number{color:#e6baff;font-variant-numeric:tabular-nums;letter-spacing:.13em}
+.rift-mark{display:block;color:#c7a3df;font-size:3rem;line-height:1.4}
+.forge-tabs{grid-template-columns:repeat(auto-fit,minmax(75px,1fr))}
