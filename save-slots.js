@@ -4,15 +4,15 @@ const slotCache=new Map();
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null;
 function blankProgress(){
- return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function validCardEquipment(source,size,counts){
- const used=new Map();
+ const used=new Set();
  return Array.from({length:size},(_,i)=>{
-  const id=source?.[i],n=used.get(id)||0;
-  if(!Number.isInteger(id)||id<0||n>=(counts[id]||0))return -1;
-  used.set(id,n+1);return id;
+  const id=source?.[i];
+  if(!Number.isInteger(id)||id<0||!counts[id]||used.has(id))return -1;
+  used.add(id);return id;
  });
 }
 function rankEndlessRecords(records){
@@ -60,7 +60,10 @@ function normalProgress(v){
  out.dungeonClears=ds&&typeof ds==='object'&&!Array.isArray(ds)?
   {forest:countValue(ds.forest),cave:countValue(ds.cave),underworld:countValue(ds.underworld)}
   :{forest:0,cave:0,underworld:0};
- out.materials=ints(v.materials,allMonsters.length);out.cards=ints(v.cards,allMonsters.length);
+ out.materials=ints(v.materials,allMonsters.length);
+ const copies=ints(v.cards,allMonsters.length);
+ out.cards=Object.fromEntries(Object.keys(copies).map(id=>[id,1]));
+ out.cardShards=Math.min(1000000000,countValue(v.cardShards)+Object.values(copies).reduce((n,c)=>n+c-1,0));
  out.openedCardSlots=Math.min(3,countValue(v.openedCardSlots));
  out.cardEquip=validCardEquipment(v.cardEquip,out.openedCardSlots,out.cards);
  const monsterKeys=range(allMonsters.length);

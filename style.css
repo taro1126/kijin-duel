@@ -349,4 +349,6 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .rift-page{text-align:center;padding:1rem;margin:.5rem 0 1rem;border:1px solid #755c93;border-radius:12px;background:#1c1727}
 .rift-number{color:#e6baff;font-variant-numeric:tabular-nums;letter-spacing:.13em}
 .rift-mark{display:block;color:#c7a3df;font-size:3rem;line-height:1.4}
-.forge-tabs{grid-template-columns:repeat(auto-fit,minmax(75px,1fr))}
+.forge-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(59px,1fr))}
+.forge-tabs button{min-width:0;white-space:nowrap;font-size:clamp(.71rem,3vw,.91rem)}
+.catalog-section small{font-weight:normal;color:#cdc0cc}

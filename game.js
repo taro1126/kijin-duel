@@ -244,7 +244,7 @@ function equipEntry(key,i){
  const group=equipmentGroups[key], item=group?.items[i];
  if(item)return {name:item.name,desc:item.desc,stats:key==='weapon'?gearStats('b',effectiveWeapon(i)):key==='armor'?gearStats('a',item):'',image:group.draw(i)};
  return i<0?{name:'なし',desc:'この枠からカードを外す。',image:'<span class="equip-empty" aria-hidden="true">＋</span>'}:
-  {name:cardName(i),desc:cardRows[i][3]+' ・ 所持 '+progress.cards[i]+'枚',image:sealedCardArt(i,'equip-art')};
+  {name:cardName(i),desc:cardRows[i][3],image:sealedCardArt(i,'equip-art')};
 }
 function equipmentChoices(key){
  const group=equipmentGroups[key];
@@ -372,6 +372,8 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.hasAttribute('data-forge')){showForge();return}
  if(b.hasAttribute('data-slot-expand')){if(openSlot()){refreshForge();transactionNotice('カード装備の第'+cardSlots()+'枠が開いた！')}return}
  if(b.dataset.forgeTab!==undefined){switchForge(b.dataset.forgeTab);return}
+ if(b.dataset.cardExchangePreview!==undefined){showCardExchange(Number(b.dataset.cardExchangePreview));return}
+ if(b.dataset.cardExchange!==undefined){const i=Number(b.dataset.cardExchange);if(exchangeCard(i)){refreshForge();showCardExchange(i,'カードを交換した！')}return}
  if(b.dataset.breakPreview!==undefined){showBreakDetail(Number(b.dataset.breakPreview));return}
  if(b.dataset.breakWeapon!==undefined){const i=Number(b.dataset.breakWeapon);if(breakWeapon(i)){refreshForge();showBreakDetail(i,'限界突破した！')}return}
  if(b.dataset.forgeDetail!==undefined){showForgeDetail(b.dataset.forgeDetail);return}
@@ -491,7 +493,7 @@ function catalogEntries(kind){
  if(kind==='hero')return heroes.map((x,i)=>({...x,known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
  if(kind==='weapon')return equip(blades,'b',eligibleBlade);
  if(kind==='armor')return equip(armors,'a',eligibleArmor);
- if(kind==='card')return bookMonsters().map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]+'。所持 '+(progress.cards[i]||0)+' 枚'}));
+ if(kind==='card')return bookMonsters().map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]}));
  const enemy=(f,known,group,record)=>({f,name:f.name,known,group:isLegend(f)?'レジェンド':isBoss(f)?'ボス':isRare(f)?'レア':group,
    desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
  return bookMonsters().map(f=>{
@@ -951,10 +953,9 @@ function cardOwned(i){return Number.isInteger(i)&&Boolean(allMonsters[i])&&(prog
 function loadoutCards(){return validCardEquipment(progress.cardEquip,cardSlots(),progress.cards).filter(i=>i>=0)}
 function canEquipCard(slot,i){
  if(!cardOwned(i))return false;
- const used=validCardEquipment(progress.cardEquip,cardSlots(),progress.cards).filter((id,j)=>id===i&&slot!==j).length;
- return used<progress.cards[i];
+ return !validCardEquipment(progress.cardEquip,cardSlots(),progress.cards).some((id,j)=>id===i&&slot!==j);
 }
-function cardBoost(ids=[]){const x={};for(const i of ids){const [,stat,value]=cardRows[i];x[stat]=(x[stat]||0)+value}return x}
+function cardBoost(ids=[]){const x={};for(const i of new Set(ids)){const [,stat,value]=cardRows[i];x[stat]=(x[stat]||0)+value}return x}
 function setCard(slot,i){
  if(!Number.isInteger(slot)||slot<0||slot>=cardSlots()||(i!==-1&&!canEquipCard(slot,i)))return false;
  progress.cardEquip[slot]=i;save();return true;
@@ -966,7 +967,7 @@ function cardsHome(){
 
  return '<div class="card-slots"><h3>カード装備 <small>'+equipped.length+' / '+cardSlots()+' 枠装備</small></h3>'+
  '<div class="equip-row">'+Array.from({length:cardSlots()},(_,i)=>equipButton('c'+i)).join('')+'</div>'+
- '<p class="muted">同じカードは所持枚数まで装備でき、効果は重なる。</p>'+
+ '<p class="muted">同じカードは1枠だけ装備できる。ダブりは欠片になり、工房で交換できる。</p>'+
  (cardSlots()<3?'<p class="muted">次の枠は工房で拡張できる。</p>':'')+'</div>';
 }
 function cardRateMultiplier(state){return (blades[state.b]?.cardRate||1)*(armors[state.a]?.cardRate||1)}
@@ -991,11 +992,13 @@ function collectMonsterDrops(f,rand=Math.random,state={b:progress.weapon,a:progr
   if(item.locked||rand()>=item.rate)continue;
   const {kind,key}=item;
   if(kind==='material')progress.materials[key]=(progress.materials[key]||0)+1;
-  if(kind==='card')progress.cards[key]=(progress.cards[key]||0)+1;
-  const duplicate=kind==='gear'&&Boolean(progress.loot[key]);
+  const duplicate=kind==='gear'?Boolean(progress.loot[key]):kind==='card'&&cardOwned(key);
+  const shards=kind==='card'&&duplicate?1:0;
+  if(shards)progress.cardShards=Math.min(1000000000,progress.cardShards+shards);
+  if(kind==='card')progress.cards[key]=1;
   if(kind==='gear')progress.loot[key]=true;
   const record=kind+':'+key;progress.dropSeen[record]=true;
-  items.push({...item,duplicate,salvage:duplicate?gearSalvage(key):0});
+  items.push({...item,duplicate,shards,salvage:duplicate&&kind==='gear'?gearSalvage(key):0});
  }
  return items;
 }
@@ -1007,7 +1010,7 @@ function dropDetails(f){
  return f?'<div class="drop-panel"><h3>ドロップアイテム</h3><ul>' +monsterDropTable(f,cardRateMultiplier({b:progress.weapon,a:progress.armor})).map(item=>'<li><span>'+item.name+'</span> <small>'+({material:'素材',gear:'装備',card:'カード'}[item.kind])+' ・ '+(item.locked?'洞窟クリア後に解放':percent.format(item.rate))+' ・ '+(dropWasSeen(item)?'入手済み':'未入手')+'</small></li>').join('')+'</ul></div>':'';
 }
 function dropResult(){
- return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×1')+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房に「カード枠の拡張」が解放された。</p>':'')+'</div>':'';
+ return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.shards?'（重複 → カードの欠片 ＋'+x.shards+'）':x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×1')+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房にカード枠の拡張とカード交換が解放された。</p>':'')+'</div>':'';
 }
 function hasForgeMaterials(entry){return entry.recipe.every(([i,n])=>(progress.materials[i]||0)>=n)}
 function canForge(entry){return Boolean(entry&&!progress.loot[entry.id]&&progress.gold>=entry.price&&hasForgeMaterials(entry))}
@@ -1062,8 +1065,8 @@ function roomArt(id,cls){
 function roomButton(id,title,detail,action=id){
  return '<button type="button" data-'+action+'>'+roomArt(id,'room-thumb')+'<span class="room-caption"><strong>'+title+'</strong><small>'+detail+'</small></span></button>';
 }
-const forgeTabs={b:'武器',a:'防具',slots:'カード枠',limit:'限界突破'};
-const forgeTabOpen=tab=>tab==='slots'?Boolean(ownedCardCount()):tab==='limit'?Boolean(progress.best[ODD_DUEL]):true;
+const forgeTabs={b:'武器',a:'防具',slots:'カード枠',exchange:'カード交換',limit:'限界突破'};
+const forgeTabOpen=tab=>tab==='slots'?Boolean(ownedCardCount()):tab==='exchange'?Boolean(ownedCardCount()||progress.cardShards):tab==='limit'?Boolean(progress.best[ODD_DUEL]):true;
 let forgeTab='b';
 function forgeFlags(entry){
  if(progress.loot[entry.id])return '入手済み';
@@ -1095,7 +1098,37 @@ function showBreakDetail(i,notice=''){
  '<p class="gold" role="status">'+notice+'</p>'+(done?'<p>限界突破済み</p>':'<p>通常攻撃 '+weaponAttack(weapon)+' → '+(weaponAttack(weapon)+BREAK_ATTACK)+'<br>必殺攻撃 '+weapon.spell+' → '+(weapon.spell+BREAK_SPELL)+'</p><button data-break-weapon="'+i+'" '+(progress.breakSeals?'':'disabled')+'>'+(progress.breakSeals?'印を1個使って限界突破':'限界突破の印が必要')+'</button>');
  if(!dialog.open)dialog.showModal();else dialog.querySelector('[data-forge-close]')?.focus({preventScroll:true});
 }
+const cardShardCosts={common:5,uncommon:8,rare:12,boss:18,legend:25};
+const exchangeCardVisible=i=>Number.isInteger(i)&&Boolean(allMonsters[i])&&(i!==ODD_CATALOG_ID||duelKnown(ODD_DUEL));
+const exchangeCost=i=>cardShardCosts[allMonsters[i].rank];
+const canExchangeCard=i=>forgeTabOpen('exchange')&&exchangeCardVisible(i)&&!cardOwned(i)&&progress.cardShards>=exchangeCost(i);
+function exchangeCard(i){
+ if(!canExchangeCard(i))return false;
+ progress.cardShards-=exchangeCost(i);
+ progress.cards[i]=1;save();return true;
+}
+const exchangeLabel=i=>cardOwned(i)?'✓ 入手済み':'欠片 '+exchangeCost(i)+'個';
+function cardExchangeList(){
+ return '<p class="muted">重複カード1枚が欠片1個になる。未所持のカードと交換できる。</p><p class="gold" data-shard-stock>カードの欠片 '+progress.cardShards+' 個</p>'+
+ Object.entries(cardRankNames).map(([rank,label])=>{
+  const ids=allMonsters.flatMap((f,i)=>f.rank===rank&&exchangeCardVisible(i)?[i]:[]);
+  return '<h3 class="catalog-section">'+label+' <small>欠片 '+cardShardCosts[rank]+'個</small></h3><div class="forge-list">'+ids.map(i=>
+   '<button type="button" class="forge-tile'+(cardOwned(i)?' is-owned':'')+'" data-card-exchange-preview="'+i+'" aria-haspopup="dialog">'+sealedCardArt(i,'forge-icon')+
+   '<span class="forge-tile-text"><strong>'+cardName(i)+'</strong><small data-exchange-state class="'+(canExchangeCard(i)?'ready':'')+'">'+exchangeLabel(i)+'</small></span></button>').join('')+'</div>';
+ }).join('');
+}
+function showCardExchange(i,notice=''){
+ const box=root.querySelector('#forge-detail');
+ if(!box||!forgeTabOpen('exchange')||!exchangeCardVisible(i))return;
+ const owned=cardOwned(i),cost=exchangeCost(i);
+ box.innerHTML='<button type="button" data-forge-close aria-label="閉じる" autofocus>✕</button>'+
+ sealedCardArt(i,'catalog-large-art')+'<p class="kicker">'+cardRankNames[allMonsters[i].rank]+'</p><h3 id="forge-detail-title">'+cardName(i)+'</h3><p>'+cardRows[i][3]+'</p>'+
+ '<p>カードの欠片：所持 '+progress.cardShards+'個'+(owned?'':' ／ 必要 '+cost+'個')+'</p><p class="gold" role="status">'+notice+'</p>'+
+ (owned?'<p>入手済み</p>':'<button type="button" data-card-exchange="'+i+'" '+(canExchangeCard(i)?'':'disabled')+'>'+(canExchangeCard(i)?'欠片 '+cost+'個で交換':'欠片が足りない')+'</button>');
+ if(!box.open)box.showModal();else box.querySelector('[data-forge-close]')?.focus({preventScroll:true});
+}
 function forgeList(){
+ if(forgeTab==='exchange')return cardExchangeList();
  if(forgeTab==='slots')return slotsForge();
  if(forgeTab==='limit')return breakList();
  return '<div class="forge-list">'+forgeRecipes.filter(e=>e.id.startsWith(forgeTab)).map(e=>{
@@ -1130,6 +1163,14 @@ function refreshForge(){
  if(purse)purse.innerHTML=goldText();
  if(materials)materials.innerHTML=materialList();
  if(!pane)return;
+ if(forgeTab==='exchange'){
+  pane.querySelector('[data-shard-stock]').textContent='カードの欠片 '+progress.cardShards+' 個';
+  for(const b of pane.querySelectorAll('[data-card-exchange-preview]')){
+   const i=Number(b.dataset.cardExchangePreview),label=b.querySelector('[data-exchange-state]');
+   b.classList.toggle('is-owned',cardOwned(i));label.textContent=exchangeLabel(i);label.classList.toggle('ready',canExchangeCard(i));
+  }
+  return;
+ }
  if(forgeTab==='slots'||forgeTab==='limit'){
   if(forgeTab==='limit'){
    pane.querySelector('[data-break-stock]').textContent='限界突破の印 '+progress.breakSeals+' 個';
