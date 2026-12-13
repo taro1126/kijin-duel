@@ -5,7 +5,9 @@ const foes=[
 {name:'白角の魔獣',rank:'uncommon',symbol:'角',hp:23,quote:'身を低くした。踏ん張った脚が床を削る。',script:['heavy','jab','jab','wall']},
 {name:'鏡の剣士',rank:'uncommon',symbol:'鏡',hp:26,quote:'こちらの構えを、鏡写しに真似ている。',script:['wall','heavy','jab','wall','jab']},
  {name:'霜面の剣客',rank:'uncommon',symbol:'霜',hp:48,masked:true,reactive:true,jabBonus:2,heavyBonus:4,pressure:9,xp:12,repeatXp:5,script:['jab','wall','heavy','jab','wall']},
- {name:'蝕陽の闘王',rank:'boss',symbol:'蝕',hp:65,jabBonus:3,heavyBonus:6,pressure:7,xp:18,repeatXp:8,script:['heavy','wall','jab','heavy','wall','jab']}];
+ {name:'蝕陽の闘王',rank:'boss',symbol:'蝕',hp:65,jabBonus:3,heavyBonus:6,pressure:7,xp:18,repeatXp:8,script:['heavy','wall','jab','heavy','wall','jab']},
+ {name:'鬼神',rank:'boss',symbol:'鬼',hp:108,quote:'「気は刃に。迷いは隙になる。来い、これが気刃決闘だ」',reactive:true,jabBonus:5,heavyBonus:9,pressure:8,xp:28,repeatXp:10,script:['wall','heavy','jab','wall','heavy','jab']},
+ {name:'奇人',rank:'boss',symbol:'奇',hp:126,quote:'「鬼神は倒したそうだね。では、奇人の一手は読めるかな？」',masked:true,randomMoves:true,reactive:true,jabBonus:6,heavyBonus:11,pressure:7,xp:36,repeatXp:14,script:['jab','wall','heavy']}];
 const CORE_DUELS=3;
 const moves={jab:{label:'牽制',detail:'軽い攻撃 · 3ダメージ',damage:3},wall:{label:'盾構え',detail:'普通の斬撃を軽減する。攻撃は来ない。',damage:0},heavy:{label:'大振り',detail:'強い攻撃 · 8ダメージ',damage:8}};
 const armors=[
@@ -171,7 +173,7 @@ function gearStats(type,x){
 const spriteData={"figures":["assets/characters/traveler.webp","assets/characters/shield-warden.webp","assets/characters/fire-mage.webp","assets/characters/edgeblade.webp","assets/enemies/gate-golem.webp?v=24","assets/enemies/shadow-king.webp","assets/enemies/ghost-fox.webp","assets/enemies/golden-shadow.webp","assets/enemies/ash-guard.webp","assets/enemies/whitehorn.webp","assets/enemies/mirror-knight.webp","assets/enemies/moss-sentinel.webp","assets/enemies/wind-weasel.webp","assets/enemies/howling-wolf.webp","assets/enemies/stone-guardian.webp","assets/enemies/swamp-slime.webp","assets/enemies/grassland-charger.webp","assets/enemies/forest-veteran.webp","assets/enemies/armored-beetle.webp","assets/enemies/mist-beast.webp","assets/enemies/rocktail-scorpion.webp"],"gear":["assets/weapons/fire-rune-sword.webp","assets/weapons/frost-sword.webp","assets/weapons/moon-eater-sword.webp","assets/weapons/thunder-sword.webp","assets/weapons/twilight-sword.webp","assets/armor/traveler-clothes.webp","assets/armor/leather-breastplate.webp","assets/armor/iron-armor.webp","assets/armor/fur-mantle.webp","assets/armor/obsidian-armor.webp"]};
 const enemySprites={'鉱脈ゴーレム':4,'影喰いの王':5,'幻灯の狐':6,'金色の影':7,'灰盾の番兵':8,'白角の魔獣':9,'鏡の剣士':10,'苔むす番人':11,'風切りイタチ':12,'遠吠えの狼':13,'石の守護者':14,'沼地のスライム':15,'草原の突進獣':16,'森の古兵':17,'洞窟の鎧虫':18,'霞の獣':19,'岩尾のサソリ':20};
 for(const [monster,asset] of dungeonData.additions){enemySprites[monster.name]=spriteData.figures.length;spriteData.figures.push('assets/enemies/'+asset+'.webp');}
-for(const [i,asset] of [[3,'frost-mask'],[4,'eclipse-champion']]){
+for(const [i,asset] of [[3,'frost-mask'],[4,'eclipse-champion'],[5,'kijin-god'],[6,'kijin-odd']]){
  enemySprites[foes[i].name]=spriteData.figures.push('assets/enemies/'+asset+'.webp')-1;
 }
 const lanternKnightSprite=spriteData.figures.push('assets/characters/lantern-knight.webp')-1;
@@ -318,6 +320,7 @@ function fight(focus){
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
  root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+
+ (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
@@ -376,6 +379,9 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
      progress.loot.b16=true;g.gearReward=blades[16].name;
     }
     if(!rematchWin&&g.e===3)g.modeUnlock='闘技場・第五試合';
+    if(!rematchWin&&g.e===4)g.modeUnlock='闘技場・最終試合';
+    if(!rematchWin&&g.e===5)g.finale='鬼神を倒した。だが、もう一人の「きじん」が闘技場で待っている。';
+    if(!rematchWin&&g.e===6)g.finale='鬼神を越え、奇人の一手を読み切った。気刃決闘、完全制覇！';
    }
    const next=campaignNext();if(next.key!==beforeStep)g.modeUnlock=next.title;
    const firstCard=ownedCardCount()===0;g.drops=collectMonsterDrops(foeOf(g));g.firstCard=firstCard&&ownedCardCount()>0;
@@ -464,7 +470,7 @@ function catalogEntries(kind){
 const catalogNumber=i=>String(i+1).padStart(3,'0');
 // These are display positions only. Saves, drops, gear and encounter IDs are unchanged.
 const monsterSections=[
- ['闘技場',[0,1,2,27,28]],['遠征',[3,4,5,6,7]],['森',[8,9,10,14,17]],
+ ['闘技場',[0,1,2,27,28,31,32]],['遠征',[3,4,5,6,7]],['森',[8,9,10,14,17]],
  ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]]
 ];
 const catalogSections={
@@ -526,15 +532,15 @@ function showCatalogDetail(i){
 }
 
 
-const duelLabels=['第一試合','第二試合','第三試合','第四試合','第五試合'];
+const duelLabels=['第一試合','第二試合','第三試合','第四試合','第五試合','最終試合','隠し試合'];
 const duelKnown=i=>Boolean(progress.duelSeen[i]||progress.best[i]);
-function duelRequirement(i){return ['','森クリアで解放','洞窟クリアで解放','冥界クリアで解放','第四試合の勝利で解放'][i]||''}
+function duelRequirement(i){return ['','森クリアで解放','洞窟クリアで解放','冥界クリアで解放','第四試合の勝利で解放','第五試合の勝利で解放','最終試合の勝利で解放'][i]||''}
 function duelOpen(i){
  if(!foes[i])return false;
  if(i===0)return true;
  if(i===1)return Boolean(progress.best[0]&&dungeonClearCount('forest'));
  if(i===2)return Boolean(progress.best[1]&&dungeonClearCount('cave'));
- return Boolean(dungeonClearCount('underworld')&&(i===3||progress.best[3]));
+ return Boolean(dungeonClearCount('underworld')&&(i===3||progress.best[i-1]));
 }
 function campaignNext(){
  if(!progress.best[0])return {key:'duel1',title:'決闘1',attr:'data-arena="0"',desc:'闘技場の第一試合で基本を覚える。'};
@@ -637,6 +643,7 @@ function venueHeader(title,id){
 function showArena(goal){
  g=null;run=null;
  root.innerHTML='<section class="card venue arena">'+venueHeader('闘技場','arena')+'<p>初めての対戦相手は、試合が始まるまでわからない。</p><div class="stack">'+foes.map((f,i)=>{
+  if(i===6&&!duelOpen(i))return '';
   const opponent=duelKnown(i)?'<span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span><small>'+duelLabels[i]+'</small><strong>'+f.name+'</strong></span></span>':'<strong>'+duelLabels[i]+'</strong>';
   return '<button data-enemy="'+i+'" class="challenge venue-choice" '+(duelOpen(i)?'':'disabled')+'>'+opponent+
   '<span class="gold">'+(duelOpen(i)?stars(progress.best[i]||0):duelRequirement(i))+'</span></button>';
@@ -751,11 +758,13 @@ function trailResult(reward){
 
 // Monsters/cards/materials use persistent IDs; append new rivals after existing records.
 const PRE_RARE_TRAIL=19,PRE_RARE_ADDITIONS=10;
-const allMonsters=[...foes.slice(0,CORE_DUELS),...wild,...trail.slice(0,PRE_RARE_TRAIL),...foes.slice(CORE_DUELS),...trail.slice(PRE_RARE_TRAIL)];
+const allMonsters=[...foes.slice(0,CORE_DUELS),...wild,...trail.slice(0,PRE_RARE_TRAIL),...foes.slice(CORE_DUELS,5),...trail.slice(PRE_RARE_TRAIL),...foes.slice(5)];
 const cardSourceRows=[...lootData.rows,...dungeonData.additions.slice(0,PRE_RARE_ADDITIONS).map(row=>row[2]),
  ['霜面の欠片','start',2,'開始時の気力＋2'],
  ['蝕陽の徽章','def',2,'受けるダメージ−2'],
- ...dungeonData.additions.slice(PRE_RARE_ADDITIONS).map(row=>row[2])
+ ...dungeonData.additions.slice(PRE_RARE_ADDITIONS).map(row=>row[2]),
+ ['鬼神の角片','spell'],
+ ['奇人の仮面片','guardKi']
 ];
 const cardRankNames={common:'コモン',uncommon:'アンコモン',rare:'レア',boss:'ボス'};
 const cardTierEffects={
@@ -1021,7 +1030,7 @@ const goods=[
 const goldText=()=>'<strong>'+progress.gold.toLocaleString('ja-JP')+' G</strong>';
 function earnGold(state){
  const f=foeOf(state);
- if(!state.run&&!state.wild)return progress.best[state.e]?([4,4,4,12,20][state.e]||4):([16,24,36,70,110][state.e]||16);
+ if(!state.run&&!state.wild)return progress.best[state.e]?([4,4,4,12,20,24,32][state.e]||4):([16,24,36,70,110,160,220][state.e]||16);
  const zone=(state.run?run.def:dungeonForEnemy(f))?.id;
  if(!zone)return isRare(f)?18:6+(f.xp||0);
  const rates={forest:[8,20],cave:[13,35],underworld:[18,55]}[zone];

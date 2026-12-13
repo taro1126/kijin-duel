@@ -8,7 +8,7 @@ const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
 check(()=>{assert.equal(blades.length,18);assert.equal(armors.length,18);assert.equal(forgeRecipes.length,21)});
-check(()=>{assert.equal(allMonsters.length,31);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
+check(()=>{assert.equal(allMonsters.length,33);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
 check(()=>{assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);assert.equal(collectMonsterDrops(foes[0],()=>.035).some(x=>x.kind==='card'),false);assert.equal(progress.materials[0],1)});
 check(()=>{const drops=collectMonsterDrops(foes[0],()=>0);assert.equal(drops.length,3);assert.ok(cardOwned(0));assert.ok(eligibleArmor(11));assert.ok(dropDetails(foes[0]).includes('3.5%'));assert.ok(dropDetails(foes[0]).includes('入手済み'));assert.equal(cardSlots(),0)});
@@ -18,7 +18,7 @@ check(()=>{const lo=step({...fresh(0,0,0,1,false,0,[]),nextMove:'jab'},'attack',
 check(()=>{progress.cards[1]=1;progress.materials[3]=30;progress.clears=2;assert.equal(openSlot(),false);progress.clears=3;assert.equal(openSlot(),true);assert.equal(cardSlots(),2);assert.equal(progress.materials[3],0);assert.equal(setCard(1,0),false);assert.equal(setCard(1,1),true);assert.equal(openSlot(),false)});
 check(()=>{progress.cards[2]=progress.cards[3]=progress.cards[4]=1;progress.clears=15;progress.materials[3]=99;progress.materials[0]=0;progress.materials[15]=progress.materials[16]=3;assert.equal(openSlot(),false);progress.materials[3]=100;assert.equal(openSlot(),true);assert.equal(cardSlots(),3);assert.equal(progress.materials[15],0);assert.equal(progress.materials[16],0);assert.equal(progress.materials[3],0);assert.ok(setCard(2,2));assert.equal(openSlot(),false)});
 check(()=>{progress.wildWins[0]=1;startTrail();beginTrail(run.options[0]);assert.equal(g.cards.length,3);assert.equal(g.perks.guard,1);assert.equal(g.perks.spell,2);assert.ok(rootMock.innerHTML.includes('data-act="spell"'))});
-check(()=>{assert.equal(catalogEntries('card').filter(x=>x.known).length,5);assert.equal(catalogEntries('enemy').length,31);assert.ok(catalogArt(catalogEntries('weapon')[5],'x').includes('assets/forge/b5.webp'));assert.ok(catalogArt(catalogEntries('armor')[0],'x').includes('traveler-clothes.webp'))});
+check(()=>{assert.equal(catalogEntries('card').filter(x=>x.known).length,5);assert.equal(catalogEntries('enemy').length,33);assert.ok(catalogArt(catalogEntries('weapon')[5],'x').includes('assets/forge/b5.webp'));assert.ok(catalogArt(catalogEntries('armor')[0],'x').includes('traveler-clothes.webp'))});
 check(()=>{progress.hero=0;progress.weapon=5;progress.armor=3;begin(0);g.foe=1;g.nextMove='jab';rootMock.listeners.click({target:{closest:()=>({dataset:{act:'attack'},hasAttribute:()=>false})}});assert.equal(g.end,'win');assert.ok(Array.isArray(g.drops));assert.ok(rootMock.innerHTML.includes('勝利'));assert.equal(g.reward,2)});
 
 const click=(dataset={},...attrs)=>rootMock.listeners.click({target:{closest:()=>({dataset,hasAttribute:k=>attrs.includes(k)})}});
@@ -131,7 +131,7 @@ check(()=>{
  begin(0);g.hp=1;g.nextMove='jab';click({act:'charge'});assert.equal(g.end,'loss');showArena();assert.ok(rootMock.innerHTML.includes(foes[0].name));assert.ok(rootMock.innerHTML.includes('ash-guard.webp'));assert.ok(!rootMock.innerHTML.includes(foes[1].name));
  progress.dungeonClears.underworld=1;assert.ok(duelOpen(3));assert.ok(!duelOpen(4));begin(3);assert.equal(foeOf(g).hp,48);finish();assert.equal(g.gold,70);assert.equal(g.gearReward,'絶霜の剣');assert.ok(eligibleBlade(16));assert.ok(duelOpen(4));assert.ok(canHunt(27));assert.ok(!canHunt(28));assert.ok(slotRead(activeSlot).progress.duelSeen[3]);
  begin(4);assert.ok(rootMock.innerHTML.includes('eclipse-champion.webp'));assert.equal(foeOf(g).hp,65);assert.equal(allMonsters[27],foes[3]);assert.equal(allMonsters[28],foes[4]);
- assert.deepEqual(catalogEntries('enemy').slice(27,29).map(x=>x.name),foes.slice(3).map(f=>f.name));assert.equal(monsterDropTable(foes[4]).at(-1).key,28);
+ assert.deepEqual(catalogEntries('enemy').slice(27,29).map(x=>x.name),foes.slice(3,5).map(f=>f.name));assert.equal(monsterDropTable(foes[4]).at(-1).key,28);
  assert.equal(cardRows[15][0],'ゴーレムの核');assert.equal(cardRows[26][0],'骸冠竜の角');
  progress.cards[15]=1;progress.openedCardSlots=1;progress.cardEquip=[15];showCatalog('card');
  assert.ok(rootMock.innerHTML.includes('assets/locations/archive.webp'));assert.ok(rootMock.innerHTML.includes('sealed-card'));assert.ok(rootMock.innerHTML.includes('gate-golem.webp'));
@@ -239,8 +239,8 @@ check(()=>{
  assert.ok(equipmentChoices('c1').includes(0));assert.ok(!equipmentChoices('c2').includes(0));
  assert.ok(setCard(0,-1));assert.ok(setCard(2,0));assert.deepEqual(slotRead(activeSlot).progress.cardEquip,[-1,0,0]);
  assert.deepEqual(normalProgress({xp:0,cards:{0:1},openedCardSlots:3,cardEquip:[0,0,0]}).cardEquip,[0,-1,-1]);
- const all=catalogDisplay('enemy');assert.deepEqual(all[0].items.map(x=>x.id),[0,1,2,27,28]);assert.ok(!all.some(x=>x.label==='闘技場・追加試合'));
- assert.equal(all.flatMap(s=>s.items).find(x=>x.id===25).number,'030');
+ const all=catalogDisplay('enemy');assert.deepEqual(all[0].items.map(x=>x.id),[0,1,2,27,28,31,32]);assert.ok(!all.some(x=>x.label==='闘技場・追加試合'));
+ assert.equal(all.flatMap(s=>s.items).find(x=>x.id===25).number,'032');
 });
 check(()=>{
  startNew();progress.cards[0]=1;progress.loot.a11=true;begin(0);g.foe=1;g.nextMove='wall';
@@ -325,6 +325,24 @@ check(()=>{
  assert.ok(!canForge(entry));
  progress.materials[25]=2;progress.materials[24]=3;progress.gold=104;assert.equal(forgeFlags(entry),'資金不足');
  progress.gold=105;assert.equal(forgeFlags(entry),'作成可');assert.ok(forge('a15'));assert.equal(forgeFlags(entry),'入手済み');
+});
+
+check(()=>{
+ startNew(); progress.dungeonClears.underworld=1;progress.best[3]=3; showArena();
+ assert.ok(duelOpen(4));assert.ok(!duelOpen(5)&&!duelOpen(6));
+ assert.ok(rootMock.innerHTML.includes('第五試合の勝利で解放')&&!rootMock.innerHTML.includes('data-enemy="6"'));
+ progress.best[4]=1;showArena();assert.ok(duelOpen(5)&&!duelOpen(6));
+ click({enemy:'6'});assert.equal(g,null);
+ click({enemy:'5'});assert.equal(foeOf(g).name,'鬼神');assert.equal(g.nextMove,'wall');
+ assert.ok(rootMock.innerHTML.includes('kijin-god.webp')&&rootMock.innerHTML.includes('気刃決闘'));
+ finish();assert.ok(rootMock.innerHTML.includes('もう一人の「きじん」'));assert.ok(duelOpen(6));
+ showArena();assert.ok(rootMock.innerHTML.includes('隠し試合')&&!rootMock.innerHTML.includes('奇人'));
+ click({enemy:'6'});assert.equal(foeOf(g).name,'奇人');assert.ok(rootMock.innerHTML.includes('kijin-odd.webp'));
+ assert.equal(planIntent({...g,chargeStreak:0},()=>.8),'heavy');
+ assert.equal(isHidden({...g,turn:1}),true);
+ finish();assert.ok(rootMock.innerHTML.includes('気刃決闘、完全制覇'));assert.ok(normalProgress(progress).best[6]);
+ assert.equal(monsterDropTable(foes[5]).at(-1).key,31);assert.equal(monsterDropTable(foes[6]).at(-1).key,32);
+ for(const id of [29,30]) assert.ok(trail.slice(19).includes(allMonsters[id]));
 });
 console.log('PASS '+passed);
 `;
