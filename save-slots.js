@@ -1,0 +1,123 @@
+
+const slotStorageKeys=[1,2,3].map(n=>'tame-no-itte-slot-'+n);
+const slotCache=new Map();
+const slotFormat='tame-no-itte-save';
+let activeSlot=null, importSlot=null;
+function blankProgress(){
+ return {xp:0,best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
+}
+const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
+function normalProgress(v){
+ if(!v||typeof v!=='object'||!Number.isSafeInteger(v.xp)||v.xp<0)return null;
+ const out=blankProgress();
+ out.xp=Math.min(levels.at(-1),v.xp);
+ const ints=(source,n,limit=1000000000)=>
+  Object.fromEntries(Array.from({length:n},(_,i)=>[i,Math.min(limit,countValue(source?.[i]))]).filter(([,x])=>x>0));
+ const flags=(source,keys)=>Object.fromEntries(keys.filter(i=>source?.[i]===true).map(i=>[i,true]));
+ const range=n=>Array.from({length:n},(_,i)=>i);
+ const gearKeys=blades.map((_,i)=>'b'+i).concat(armors.map((_,i)=>'a'+i));
+ out.best=ints(v.best,foes.length,3);
+ out.wildWins=ints(v.wildWins,wild.length);out.trailWins=ints(v.trailWins,trail.length);
+ out.seen=flags(v.seen,range(wild.length));out.trailSeen=flags(v.trailSeen,range(trail.length));out.duelSeen=flags(v.duelSeen,range(foes.length));
+ out.loot=flags(v.loot,gearKeys);
+ out.weapon=countValue(v.weapon)<blades.length?countValue(v.weapon):0;
+ out.armor=countValue(v.armor)<armors.length?countValue(v.armor):0;
+ out.hero=countValue(v.hero)<heroes.length?countValue(v.hero):0;
+ out.clears=countValue(v.clears);
+ const ds=v.dungeonClears;
+ out.dungeonClears=ds&&typeof ds==='object'&&!Array.isArray(ds)?
+  {forest:countValue(ds.forest),cave:countValue(ds.cave),underworld:countValue(ds.underworld)}
+  :{forest:0,cave:0,underworld:0};
+ out.materials=ints(v.materials,allMonsters.length);out.cards=ints(v.cards,allMonsters.length);
+ out.openedCardSlots=Math.min(3,countValue(v.openedCardSlots));
+ const used=new Set();
+ out.cardEquip=Array.from({length:out.openedCardSlots},(_,i)=>{
+  const n=v.cardEquip?.[i];if(!Number.isInteger(n)||!out.cards[n]||used.has(n))return -1;used.add(n);return n;
+ });
+ const monsterKeys=range(allMonsters.length);
+ out.dropSeen=flags(v.dropSeen,gearKeys.map(k=>'gear:'+k).concat(monsterKeys.flatMap(i=>['material:'+i,'card:'+i])));
+ return out;
+}
+function parseStored(key){
+ try{const raw=localStorage.getItem(key);return raw===null?null:JSON.parse(raw)}catch{return null}
+}
+function slotRead(i){
+ if(!slotStorageKeys[i])return null;
+ if(slotCache.has(i))return slotCache.get(i);
+ const rec=parseStored(slotStorageKeys[i]),p=normalProgress(rec?.progress);
+ if(!p)return null;
+ return {progress:p,at:typeof rec.at==='string'?rec.at:null};
+}
+function slotWrite(i,p,at=new Date().toISOString()){
+ if(!slotStorageKeys[i])return false;
+ const rec={progress:p,at};
+ slotCache.set(i,{progress:normalProgress(p),at});
+ try{localStorage.setItem(slotStorageKeys[i],JSON.stringify(rec));return true}catch{return false}
+}
+function save(){
+ if(activeSlot!==null)saved=slotWrite(activeSlot,progress);
+}
+function openSlotAtTitle(i){
+ if(!slotStorageKeys[i])return false;
+ const original=slotRead(i);
+ progress=normalProgress(original?.progress||blankProgress());
+ activeSlot=i;
+ if(!original)save();
+ home();return true;
+}
+function prettySaveDate(at){
+ if(!at)return '';
+ const value=new Date(at);
+ return Number.isNaN(value.getTime())?'':new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(value);
+}
+function homeNavigation(){
+ return '<div class="save-bar"><span>セーブ '+(activeSlot===null?'—':activeSlot+1)+'</span><button type="button" data-title>タイトルへ</button></div>';
+}
+function showTitle(notice=''){
+ activeSlot=null;g=null;run=null;importSlot=null;
+ root.innerHTML='<section class="card title-screen"><p class="kicker">冒険の記録</p><h2>セーブデータを選ぶ</h2><p>3つの枠はそれぞれ独立。遊んでいる枠に自動保存される。</p>'+
+ (notice?'<p role="status" class="gold">'+notice+'</p>':'')+(!saved?'<p role="status" class="gold">ブラウザに保存できなかった。ページを閉じる前にセーブを書き出してね。</p>':'')+
+ '<div class="save-grid">'+slotStorageKeys.map((_,i)=>{
+  const data=slotRead(i),d=data?.progress,date=prettySaveDate(data?.at);
+  const summary=d?'Lv.'+level(d.xp)+' ・ 連戦クリア '+d.clears+'回':'まだデータがない';
+  return '<article class="save-tile"><div class="save-heading"><h3>セーブ '+(i+1)+'</h3>'+(date?'<small>'+date+'</small>':'')+'</div>'+
+   '<p>'+summary+'</p><div class="save-actions"><button type="button" data-save-slot="'+i+'">'+(d?'つづきから':'はじめから')+'</button>'+
+   (d?'<button type="button" class="save-secondary" data-save-export="'+i+'">書き出す</button>':'<button type="button" class="save-secondary" data-save-import="'+i+'">読み込む</button>')+
+   '</div></article>';
+ }).join('')+'</div><p class="muted">別のブラウザや機種へ移すときは、セーブを書き出して空き枠に読み込む。</p>'+
+ '<input type="file" id="save-import-file" accept=".json,application/json" hidden></section>';
+}
+function exportSlot(i){
+ const rec=slotRead(i);if(!rec)return;
+ const blob=new Blob([JSON.stringify({format:slotFormat,version:1,progress:rec.progress},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='tame-no-itte-save-'+(i+1)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function importedProgress(raw){
+ try{
+  const obj=JSON.parse(raw);
+  return obj?.format===slotFormat&&obj.version===1?normalProgress(obj.progress):null;
+ }catch{return null}
+}
+async function importToSlot(i,file){
+ if(!file||!slotStorageKeys[i]||slotRead(i))return;
+ try{
+  const p=file.size<=2000000?importedProgress(await file.text()):null;
+  if(!p){showTitle('セーブファイルを読み込めなかった。');return}
+  if(slotRead(i)){showTitle('この枠は使用中。空き枠を選んでね。');return}
+  saved=slotWrite(i,p);showTitle(saved?'セーブ '+(i+1)+' に読み込んだ。':'ブラウザに保存できなかった。このページを開いている間は遊べる。');
+ }catch{showTitle('セーブファイルを読み込めなかった。')}
+}
+function initSaveSlots(){
+ root.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.hasAttribute('data-title')){showTitle();return}
+  if(b.dataset.saveSlot!==undefined){openSlotAtTitle(Number(b.dataset.saveSlot));return}
+  if(b.dataset.saveExport!==undefined){exportSlot(Number(b.dataset.saveExport));return}
+  if(b.dataset.saveImport!==undefined){importSlot=Number(b.dataset.saveImport);root.querySelector('#save-import-file')?.click()}
+ });
+ root.addEventListener('change',e=>{
+  if(e.target.id==='save-import-file'&&importSlot!==null){const i=importSlot;importSlot=null;importToSlot(i,e.target.files?.[0])}
+ });
+ showTitle();
+}
