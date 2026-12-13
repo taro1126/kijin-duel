@@ -54,7 +54,7 @@ function roamEncounter(rand=Math.random){
  if(lv>=3)progress.rareMisses.roam=isRare(wild[i])?0:misses+1;
  return i;
 }
-function foeOf(g){return g.targeted?allMonsters[g.huntIndex]:(g.run?trail:g.wild?wild:foes)[g.e]}
+function foeOf(g){return g.endless?g.endless.foe:g.targeted?allMonsters[g.huntIndex]:(g.run?trail:g.wild?wild:foes)[g.e]}
 function rollDamage(base,rand){return base>0?Math.max(1,base+Math.floor(rand()*3)-1):0}
 function fresh(e,b=0,a=0,lv=1,isWild=false,c=0,cards=[]){
  const armor=armors[a], foe=(isWild?wild:foes)[e];const perks=cardBoost(cards),max=23+hpGrowth(lv)+armor.max+([0,4,-4,-8,4][c]||0)+(perks.hp||0);
@@ -287,7 +287,7 @@ function home(){
  adventureHome()+catalogHome();
 }
 function fill(cur,max){return '<div class="bar" aria-hidden="true"><span style="width:'+Math.round(cur/max*100)+'%"></span></div>'}
-const firstDuel=g=>!g.run&&!g.wild&&g.e===0;
+const firstDuel=g=>!g.endless&&!g.run&&!g.wild&&g.e===0;
 function battleOverview(g){
  const held=[gearArt('b',g.b,'battle-icon'),gearArt('a',g.a,'battle-icon'),...(g.cards||[]).map(i=>sealedCardArt(i,'battle-card-icon'))];
  return '<div class="battle-overview"><p class="meter">気力 <strong>'+g.mp+' / '+MP_MAX+'</strong></p>'+
@@ -316,21 +316,21 @@ function showBattlePanel(kind){
 }
 function fight(focus){
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn), armor=armors[g.a],charge=chargeGain(g),cost=spellCost(g);
- const title=g.end==='win'?'勝利'+(g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
+ const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
- root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+
+ root.innerHTML='<section class="card '+(g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+
  (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):'<div class="btnrow"><button data-retry>もう一戦</button><button data-arena>闘技場へ</button><button data-home>拠点へ</button></div>'):'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
- '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow"><button data-home>拠点へ戻る</button></div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
+ (g.end&&g.endless?endlessResult(g):g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):'<div class="btnrow"><button data-retry>もう一戦</button><button data-arena>闘技場へ</button>'+(g.e===6&&g.end==='win'?'<button data-endless>無限連戦へ</button>':'')+'<button data-home>拠点へ</button></div>'):'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
+ '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow">'+(g.endless?'<button data-endless>中断する（記録なし）</button>':'<button data-home>拠点へ戻る</button>')+'</div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(g.end==='loss'){
   const banner=root.querySelector('.defeat-banner');
   banner?.focus({preventScroll:true});
   banner?.scrollIntoView({block:'nearest'});
- }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus()
+ }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-endless-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus()
 }
 function begin(i,roam=false){run=null;g=fresh(i,progress.weapon,progress.armor,level(progress.xp),roam,progress.hero,loadoutCards());g.nextMove=planIntent(g);if(roam)progress.seen[i]=true;else progress.duelSeen[i]=true;save();fight('attack');
  if(firstDuel(g)&&!progress.best[0]&&!progress.tutorialRead&&showBattlePanel('tutorial')){progress.tutorialRead=true;save()}
@@ -342,6 +342,9 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.dataset.bossTicketZone!==undefined){beginBossHunt(b.dataset.bossTicketZone);return}
  if(b.hasAttribute('data-invasion')){acceptInvasion();return}
  if(b.hasAttribute('data-arena')){showArena(b.dataset.arena);return}
+ if(b.hasAttribute('data-endless')){showEndless();return}
+ if(b.hasAttribute('data-endless-start')){startEndless();return}
+ if(b.hasAttribute('data-endless-next')){nextEndless();return}
  if(b.hasAttribute('data-dungeons')){showDungeons(b.dataset.dungeons);return}
  if(b.hasAttribute('data-shop')){showShop();return}
  if(b.dataset.buy!==undefined){const item=buyFromShop(b.dataset.buy);if(item){refreshShop();transactionNotice(item+'を購入。')}return}
@@ -369,7 +372,11 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  else if(b.hasAttribute('data-roam')&&count()>0)begin(roamEncounter(),true);
  else if(b.hasAttribute('data-home')){home();root.querySelector('[data-equip-open]')?.focus()}
  else if(b.hasAttribute('data-retry'))begin(g.e);
- else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;if(g.end==='win'){
+ else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;if(g.endless){
+   if(g.end==='win')g.endless.wins++;
+   if(g.end==='loss')finishEndless(g);
+   fight(b.dataset.act);return;
+ }if(g.end==='win'){
    g.gold=earnGold(g);
    const before=heroes.map((_,i)=>eligibleHero(i));const beforeStep=campaignNext().key;let xp;if(g.run){xp=winTrail()}else if(g.targeted){xp=foeOf(g).xp||2}else if(g.wild){progress.wildWins[g.e]=(progress.wildWins[g.e]||0)+1;xp=wild[g.e].xp}
    else {
@@ -381,7 +388,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
     if(!rematchWin&&g.e===3)g.modeUnlock='闘技場・第五試合';
     if(!rematchWin&&g.e===4)g.modeUnlock='闘技場・最終試合';
     if(!rematchWin&&g.e===5)g.finale='鬼神を倒した。だが、もう一人の「きじん」が闘技場で待っている。';
-    if(!rematchWin&&g.e===6)g.finale='鬼神を越え、奇人の一手を読み切った。気刃決闘、完全制覇！';
+    if(!rematchWin&&g.e===6){g.finale='鬼神を越え、奇人の一手を読み切った。気刃決闘、完全制覇！';g.modeUnlock='無限連戦';}
    }
    const next=campaignNext();if(next.key!==beforeStep)g.modeUnlock=next.title;
    const firstCard=ownedCardCount()===0;g.drops=collectMonsterDrops(foeOf(g));g.firstCard=firstCard&&ownedCardCount()>0;
@@ -714,7 +721,7 @@ function showDungeons(goal){
  const opened=dungeonOpen(d), clear=dungeonClearCount(d.id);
  const key='決闘'+({forest:1,cave:2,underworld:3}[d.id])+'に勝つと解放';
  return '<article class="dungeon-tile theme-'+d.id+'"><div class="dungeon-heading"><h3>'+d.title+'</h3><strong>'+d.rounds+'連戦</strong></div><p>'+d.text+'</p><small>'+(opened?'目安 Lv.'+d.level+' ・ クリア '+clear+'回':key)+'</small><button data-start="'+d.id+'" '+(opened?'':'disabled')+'>'+(opened?d.name+'へ':'未解放')+'</button></article>';
- }).join('')+'</div></section>';
+ }).join('')+(endlessOpen()?endlessTile():'')+'</div></section>';
  (root.querySelector('[data-start="'+(goal??'')+'"]:not(:disabled)')||root.querySelector('[data-home]'))?.focus();
 }
 function startTrail(id='forest'){
@@ -754,6 +761,57 @@ function trailResult(reward){
  (won?'<p class="gold">'+reward+'</p>':'')+
  dropResult()+
  '<div class="btnrow">'+(won&&!clear?'<button data-next>次の戦いへ</button>':'<button data-start="'+run.def.id+'">もう一度挑む</button><button data-dungeons>連戦の入口へ</button>')+'<button data-home>拠点へ</button></div>';
+}
+
+// Endless scores are isolated from campaign wins, drops, XP and inventory.
+const endlessOpen=()=>duelOpen(6)&&Boolean(progress.best[6]);
+function endlessTile(){
+ const best=progress.endlessRecords[0]?.wins||0;
+ return '<article class="dungeon-tile theme-underworld"><div class="dungeon-heading"><h3>無限連戦</h3><strong>自己ベスト '+best+'体</strong></div><p>倒れるまで終わらない、最後の腕試し。</p><button data-endless>無限連戦へ</button></article>';
+}
+function showEndless(){
+ if(!endlessOpen())return;
+ g=null;run=null;
+ const records=progress.endlessRecords;
+ const rankings=records.length?'<ol class="endless-ranks">'+records.map((x,i)=>'<li><span class="endless-rank" aria-label="'+(i+1)+'位">'+String(i+1).padStart(2,'0')+'</span><span>'+heroes[x.hero].name+'</span><strong>'+x.wins+' 体</strong></li>').join('')+'</ol>':'<p class="muted">まだ記録がない。最初の挑戦へ。</p>';
+ root.innerHTML='<section class="card venue">'+venueHeader('無限連戦','dungeons')+'<p>HPと気力を引き継ぎ、戦闘不能まで戦う。5戦ごとにボスが現れ、先に進むほど敵が強くなる。</p><p class="muted">装備の回復効果は有効。道具・戦利品・経験値はなし。中断は記録されない。</p><div class="btnrow"><button data-endless-start>無限連戦に挑む</button><button data-dungeons>連戦の入口へ</button></div><h3>歴代ベスト 5</h3>'+rankings+'</section>';
+ root.querySelector('[data-endless-start]')?.focus();
+}
+function endlessFoe(round,previous,previousBoss,rand=Math.random){
+ const boss=round%5===0;
+ const pool=allMonsters.filter(f=>isBoss(f)===boss&&f!==(boss?previousBoss:previous));
+ const f=pool[Math.floor(rand()*pool.length)];
+ const hp=Math.max(f.hp,(boss?66+6*round:30+4*round));
+ const jab=Math.max(f.jabBonus||0,3+Math.floor(round*.8)+(boss?2:0));
+ const heavy=Math.max(f.heavyBonus||0,3+round+(boss?3:0));
+ return {base:f,foe:{...f,hp,jabBonus:jab,heavyBonus:heavy,pressure:Math.min(f.pressure||8,8)}};
+}
+function playEndless(player,state){
+ const n=state.wins+1;
+ const {base,foe}=endlessFoe(n,state.previous,state.previousBoss);
+ state.previous=base;if(isBoss(base))state.previousBoss=base;state.foe=foe;
+ g={...player,endless:state,e:-1,turn:0,foe:foe.hp,logs:[],end:null,turnDamage:null,chargeStreak:0};
+ g.nextMove=planIntent(g);fight('attack');
+}
+function startEndless(){
+ if(!endlessOpen())return;
+ run=null;
+ playEndless(fresh(0,progress.weapon,progress.armor,level(progress.xp),false,progress.hero,loadoutCards()),{wins:0});
+}
+function nextEndless(){
+ if(g?.endless&&g.end==='win')playEndless(g,g.endless);
+}
+function finishEndless(state){
+ const wins=state.endless.wins;
+ if(!wins)return;
+ state.newEndlessBest=wins>(progress.endlessRecords[0]?.wins||0);
+ progress.endlessRecords=rankEndlessRecords([...progress.endlessRecords,{wins,hero:state.c}]);
+ save();
+}
+function endlessResult(state){
+ const wins=state.endless.wins,best=progress.endlessRecords[0]?.wins||0;
+ return '<p class="gold" role="status">'+(state.newEndlessBest?'自己ベスト更新！ ・ ':'')+'撃破 '+wins+'体'+(state.end==='loss'?' ・ 自己ベスト '+best+'体':'')+'</p>'+
+  '<div class="btnrow">'+(state.end==='win'?'<button data-endless-next>次の戦いへ</button><button data-endless>中断する（記録なし）</button>':'<button data-endless>記録を見る</button><button data-endless-start>もう一度挑む</button>')+'</div>';
 }
 
 // Monsters/cards/materials use persistent IDs; append new rivals after existing records.

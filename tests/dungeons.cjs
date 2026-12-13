@@ -344,6 +344,41 @@ check(()=>{
  assert.equal(monsterDropTable(foes[5]).at(-1).key,31);assert.equal(monsterDropTable(foes[6]).at(-1).key,32);
  for(const id of [29,30]) assert.ok(trail.slice(19).includes(allMonsters[id]));
 });
+
+check(()=>{
+ startNew();progress.endlessRecords=[];showDungeons();assert.ok(!rootMock.innerHTML.includes('無限連戦'));
+ click({},'data-endless-start');assert.equal(g,null);
+ Object.assign(progress.best,{4:1,5:1,6:1});progress.dungeonClears.underworld=1;
+ showDungeons();assert.ok(rootMock.innerHTML.includes('無限連戦'));
+ click({},'data-endless');assert.ok(rootMock.innerHTML.includes('歴代ベスト 5'));
+ const before=JSON.stringify(progress);click({},'data-endless-start');
+ assert.ok(g.endless&&!g.run);assert.ok(!isBoss(foeOf(g)));
+ let boss;
+ for(let i=1;i<=5;i++){
+  assert.equal(isBoss(foeOf(g)),i===5);
+  assert.ok(rootMock.innerHTML.includes('第'+i+'戦'));
+  g.hp=11;g.mp=7;finish();assert.equal(g.endless.wins,i);
+  click({act:'attack'});assert.equal(g.endless.wins,i);
+  if(i===5)boss=g.endless.previousBoss;
+  click({},'data-endless-next');assert.equal(g.hp,11);assert.equal(g.mp,7);assert.equal(g.turn,0);
+ }
+ assert.equal(JSON.stringify(progress),before);
+ assert.ok(!isBoss(foeOf(g)));
+ assert.notEqual(endlessFoe(10,null,boss,()=>0).base,boss);
+ const low=endlessFoe(1,null,null,()=>0).foe,high=endlessFoe(21,null,null,()=>0).foe;
+ assert.ok(high.hp>low.hp&&foeDamage(high,'jab')>foeDamage(low,'jab'));
+ g.hp=1;g.nextMove='heavy';click({act:'charge'});assert.equal(g.end,'loss');
+ assert.ok(rootMock.innerHTML.includes('自己ベスト更新！'));assert.equal(progress.endlessRecords[0].wins,5);
+ assert.equal(normalProgress(progress).endlessRecords[0].wins,5);
+ click({act:'attack'});assert.equal(progress.endlessRecords.length,1);
+ click({},'data-endless');assert.ok(rootMock.innerHTML.includes('5 体'));
+ click({},'data-endless-start');finish();click({},'data-endless');assert.equal(progress.endlessRecords.length,1);
+ click({},'data-endless-start');g.hp=1;g.nextMove='heavy';click({act:'charge'});assert.equal(g.end,'loss');assert.equal(progress.endlessRecords.length,1);
+ assert.ok(!rootMock.innerHTML.includes('自己ベスト更新！'));
+ const normal=normalProgress({xp:0,endlessRecords:[null,{wins:-2,hero:0},{wins:90,hero:99},...[2,7,4,5,3,1].map(wins=>({wins,hero:1}))]});
+ assert.equal(normal.endlessRecords.map(x=>x.wins).join(','),'7,5,4,3,2');
+ assert.equal(normalProgress({xp:7}).endlessRecords.length,0);
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
