@@ -20,13 +20,13 @@ const wild=[
 {name:'金色の影',rank:'rare',symbol:'金',hp:29,quote:'森の奥から、金色の瞳がこちらを見ている。',script:['heavy','wall','jab','heavy','wall'],xp:8}];
 const levels=[0,3,7,12,19,28,39,52,67,84,103,124];
 // Preserve the original XP thresholds through Lv.12.
-const LEVEL_MAX=40;
+const LEVEL_MAX=60;
 for(let lv=13;lv<=LEVEL_MAX;lv++)levels.push(levels.at(-1)+24+(lv-13)*3);
 const MP_MAX=12, weaponCost=b=>b.cost||3, spellCost=g=>weaponCost(blades[g.b]);
 const weaponAttack=b=>5+(b.attack||0);
 const armorGain=a=>a.gain??2;
 const isBoss=f=>f.rank==='boss', isRare=f=>f.rank==='rare';
-const attackGrowth=lv=>Math.floor(Math.min(12,lv)/2)+Math.floor(Math.max(0,lv-12)/4);
+const attackGrowth=lv=>Math.floor(Math.min(12,lv)/2)+Math.floor(Math.max(0,Math.min(lv,40)-12)/4)+Math.floor(Math.max(0,lv-40)/6);
 const hpGrowth=lv=>2*(Math.min(20,lv)-1)+Math.max(0,lv-20);
 const rageBoost=(f,turn)=>f.pressure&&turn>=f.pressure?2+2*Math.floor((turn-f.pressure)/3):0;
 const foeDamage=(f,m,turn=0)=>m==='wall'?0:moves[m].damage+(m==='jab'?(f.jabBonus||0):(f.heavyBonus||0))+rageBoost(f,turn);

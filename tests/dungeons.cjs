@@ -57,7 +57,7 @@ check(()=>{click({},'data-title');assert.equal(activeSlot,null);assert.equal(slo
 check(()=>{assert.equal(importedProgress('invalid'),null);assert.equal(importedProgress(JSON.stringify({format:slotFormat,version:2,progress:{xp:16}})),null);const p=importedProgress(JSON.stringify({format:slotFormat,version:1,progress:{xp:140,best:{0:5},cards:{2:3},cardEquip:[2,2,9],openedCardSlots:3,dungeonClears:{forest:2}}}));assert.equal(p.xp,140);assert.equal(p.gold,0);assert.equal(p.supplies.heal,0);assert.equal(p.best[0],3);assert.equal(p.cards[2],3);assert.equal(p.cardEquip.join(','),'2,2,-1');assert.equal(p.dungeonClears.forest,2)});
 
 check(()=>{startNew();home();const html=rootMock.innerHTML;assert.ok(!html.includes('<select'));for(const kind of ['hero','weapon','armor']){assert.deepEqual(equipmentChoices(kind),[0]);assert.ok(html.includes('data-equip-open="'+kind+'"'));}assert.ok(html.includes('assets/characters/traveler.webp'));assert.ok(!html.includes('card-slots'));assert.equal(slotsForge(),'');assert.equal(cardsHome(),'');progress.cards[3]=1;assert.ok(cardsHome().includes('カード装備'));assert.ok(slotsForge().includes('第1枠'));progress.xp=12;progress.best[0]=1;assert.deepEqual(equipmentChoices('hero'),[0,1]);assert.ok(!equipmentChoices('hero').includes(2));});
-check(()=>{assert.equal(level(124),12);assert.equal(level(148),13);assert.equal(level(levels.at(-1)),40);assert.equal(attackGrowth(12),6);assert.equal(attackGrowth(40),13);assert.equal(MP_MAX,12);const start=fresh(0);const charged=step({...start,mp:11,nextMove:'wall'},'charge',()=>.5);assert.equal(charged.mp,12);assert.equal(spellCost(fresh(0,15)),8);assert.ok(trail[0].hp===13&&foeDamage(trail[0],'heavy')===8);assert.equal(foeDamage(trail[12],'heavy'),11);assert.equal(foeDamage(trail[18],'heavy'),12);});
+check(()=>{assert.equal(level(124),12);assert.equal(level(148),13);assert.equal(level(levels.at(-1)),60);assert.equal(attackGrowth(12),6);assert.equal(attackGrowth(40),13);assert.equal(MP_MAX,12);const start=fresh(0);const charged=step({...start,mp:11,nextMove:'wall'},'charge',()=>.5);assert.equal(charged.mp,12);assert.equal(spellCost(fresh(0,15)),8);assert.ok(trail[0].hp===13&&foeDamage(trail[0],'heavy')===8);assert.equal(foeDamage(trail[12],'heavy'),11);assert.equal(foeDamage(trail[18],'heavy'),12);});
 check(()=>{const S=(b,a,action,opts={})=>step({...fresh(0,b,a),foe:50,nextMove:'jab',...opts},action,()=>.5);
  assert.equal(S(6,0,'attack').mp,3);assert.equal(S(6,0,'attack',{nextMove:'wall'}).mp,2);assert.equal(S(7,0,'guard').foe,47);assert.equal(S(8,0,'attack',{nextMove:'wall'}).foe,45);assert.equal(S(9,0,'guard').mp,4);assert.equal(S(9,0,'guard',{nextMove:'wall'}).mp,2);
  assert.equal(S(3,0,'spell',{mp:9}).foe,30);assert.equal(S(3,0,'spell',{mp:8}).foe,35);
@@ -258,6 +258,15 @@ check(()=>{
  assert.deepEqual(bins,[100,400,100]);
  progress.trailSeen[17]=true;
  assert.deepEqual([0,.4,.8].map(u=>trailOptionsFor(state,()=>u)[0]),[8,17,18]);
+});
+check(()=>{
+ startNew();assert.equal(levels[39],1930);assert.equal(levels[40],2038);assert.equal(levels[59],4660);
+ assert.equal(attackGrowth(40),13);assert.equal(attackGrowth(45),13);assert.equal(attackGrowth(46),14);assert.equal(attackGrowth(60),16);
+ assert.equal(fresh(0,0,0,60).max-fresh(0,0,0,40).max,20);
+ for(let lv=1;lv<=40;lv++)assert.equal(attackGrowth(lv),Math.floor(Math.min(12,lv)/2)+Math.floor(Math.max(0,lv-12)/4));
+ progress.xp=1930;save();assert.equal(slotRead(activeSlot).progress.xp,1930);assert.ok(loadoutContent().includes('次のレベルまで 108 XP'));
+ progress.xp=levels[40]-3;begin(0);finish();assert.equal(g.levelUp,41);assert.equal(slotRead(activeSlot).progress.xp,2038);
+ assert.equal(normalProgress({xp:99999}).xp,4660);
 });
 console.log('PASS '+passed);
 `;
