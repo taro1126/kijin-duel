@@ -75,6 +75,20 @@ check(()=>{startNew();assert.equal(buyFromShop('heal'),null);begin(0);finish();a
 
 check(()=>{startNew();assert.ok(!canHunt(0));beginHunt(0);assert.equal(g,null);progress.best[0]=1;showRoam();assert.ok(!rootMock.innerHTML.includes('data-hunt'));assert.ok(rootMock.innerHTML.includes('ランダム探索'));begin(0,true);assert.ok(!canHunt(foes.length));progress.seen[4]=true;showRoam();assert.ok(!rootMock.innerHTML.includes('data-hunt'));progress.dungeonClears.underworld=1;progress.trailSeen[9]=true;showRoam();assert.ok(rootMock.innerHTML.includes('苔むす番人'));assert.ok(rootMock.innerHTML.includes('古苔の繊維'));assert.ok(canHunt(foes.length+4));assert.ok(canHunt(foes.length+wild.length+9));click({hunt:String(foes.length+wild.length+9)});assert.equal(g.wild,true);assert.equal(g.targeted,true);assert.equal(g.hp,g.max);assert.equal(foeOf(g).name,'森哭きの巨樹');finish();assert.ok(rootMock.innerHTML.includes('同じ敵を狙う'));assert.ok(rootMock.innerHTML.includes('遠征メニュー'));g.hp=1;click({hunt:String(foes.length+wild.length+9)});assert.equal(g.hp,g.max);assert.equal(foeOf(g).name,'森哭きの巨樹');assert.ok(catalogEntries('enemy')[3].desc.includes('出現：遠征'))});
 check(()=>{startNew();progress.best[0]=1;assert.ok(!duelOpen(1)&&!dungeonOpen(dungeonById.cave));progress.dungeonClears.forest=1;assert.ok(duelOpen(1)&&!dungeonOpen(dungeonById.cave));progress.best[1]=1;assert.ok(dungeonOpen(dungeonById.cave)&&!duelOpen(2));progress.dungeonClears.cave=1;assert.ok(duelOpen(2)&&!dungeonOpen(dungeonById.underworld));progress.best[2]=1;assert.ok(dungeonOpen(dungeonById.underworld));assert.equal(campaignNext().key,'underworld')});
+check(()=>{
+ startNew();begin(0);const start={...g,nextMove:'jab'};
+ const exchange=step(start,'attack',()=>.5);
+ assert.equal(exchange.turnDamage.dealt,5);assert.equal(exchange.turnDamage.received,3);
+ const html=faceoff(exchange,foeOf(exchange));assert.ok(html.includes('damage-received">−3'));assert.ok(html.includes('damage-dealt">−5'));
+ assert.ok(!faceoff(start,foeOf(start)).includes('damage-pop'));
+ const heal=step({...fresh(0,0,5),hp:15,nextMove:'jab'},'attack',()=>.5);assert.equal(heal.hp,13);assert.equal(heal.turnDamage.received,3);
+ const finish=step({...start,foe:1,nextMove:'heavy'},'attack',()=>.5);assert.equal(finish.turnDamage.received,0);
+ assert.equal(step({...start,nextMove:'wall'},'charge',()=>.5).turnDamage.received,0);
+ g=step({...start,hp:1},'charge',()=>.5);assert.equal(g.end,'loss');fight();
+ assert.ok(rootMock.innerHTML.includes('GAME OVER'));assert.ok(rootMock.innerHTML.includes('data-retry'));assert.ok(!rootMock.innerHTML.includes('𝒈'));
+ progress.best[0]=1;startTrail();beginTrail(run.options[0]);g=step({...g,hp:1,nextMove:'heavy'},'charge',()=>.5);fight();
+ assert.ok(rootMock.innerHTML.includes('森の連戦はここまで'));assert.ok(rootMock.innerHTML.includes('data-start="forest"'));
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

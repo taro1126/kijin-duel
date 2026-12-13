@@ -175,3 +175,24 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .hub-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hub-tools button{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;text-align:left;background:#312933;border-color:#655160;touch-action:manipulation}
 .hub-tools button span{font-weight:740;color:#ffe3b2}.hub-tools button small{font-size:.7rem}
+
+/* Damage numbers stay readable until the next move. */
+.faceoff .duelist{position:relative}
+.damage-pop{position:absolute;z-index:1;top:4%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+ font-size:clamp(2.1rem,9vw,3.3rem);line-height:1;font-weight:900;font-variant-numeric:tabular-nums;
+ -webkit-text-stroke:1px #191724;paint-order:stroke fill;
+ text-shadow:0 2px 0 #191724,1px 2px 0 #191724,-1px 2px 0 #191724,0 0 10px #191724}
+.damage-dealt{color:#86d9ff}
+.damage-received{color:#ff818f}
+.faceoff .is-defeated img{filter:saturate(.45) brightness(.75)}
+.defeat-banner{display:grid;gap:4px;justify-items:center;text-align:center;padding:14px 8px 12px;margin:10px 0;border:1px solid #a55c69;
+ border-radius:12px;background:radial-gradient(ellipse at 50% 15%,#653541,#2d2028 77%);color:#ffe4e2}
+.defeat-banner h3,.defeat-banner p{margin:0}
+.defeat-banner h3{font-family:inherit;font-size:clamp(1.65rem,7.8vw,2.6rem);line-height:1.2;font-weight:900;letter-spacing:.09em}
+.defeat-banner p{font-size:.88rem;color:#efc0c0}
+@media(prefers-reduced-motion:no-preference){
+ .damage-pop{animation:damage-rise .42s cubic-bezier(.2,.68,.3,1) both}
+ .defeat-banner{animation:defeat-enter .4s ease-out both}
+ @keyframes damage-rise{0%{opacity:0;transform:translate(-50%,12px) scale(.65)}40%{opacity:1;transform:translate(-50%,-5px) scale(1.13)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+ @keyframes defeat-enter{from{opacity:.2;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+}

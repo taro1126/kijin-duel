@@ -80,7 +80,10 @@ function step(g,a,rand=Math.random){
   msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(g.b===1&&d?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
  }
  hurt=Math.max((a==='charge'&&d&&chargeRisk(g)>0)?1:0,hurt-armor.flat-(perks.def||0));
- n.foe=Math.max(0,g.foe-hit);if(n.foe&&hurt){n.hp=Math.max(0,n.hp-hurt);msg+=' '+hurt+'ダメージを受けた。'}
+ n.foe=Math.max(0,g.foe-hit);
+ const received=n.foe?hurt:0;
+ if(received){n.hp=Math.max(0,n.hp-received);msg+=' '+received+'ダメージを受けた。'}
+ n.turnDamage={dealt:hit,received};
  if(armor.regen&&n.hp>0){const healed=healHp(armor.regen);if(healed)msg+=' '+armor.name+'でHP＋'+healed+'。'}
  n.turn++;n.chargeStreak=a==='charge'?(g.chargeStreak||0)+1:0;n.end=n.foe===0?'win':n.hp===0?'loss':null;n.nextMove=n.end?null:planIntent(n,rand);n.logs.unshift(msg);return n;
 }
@@ -129,9 +132,19 @@ function art(set,i,extra=''){
  return asset?'<img alt="" class="'+extra+'" src="'+asset+'">':'';
 }
 function displayArt(set,i,label){return '<figure class="sprite-card">'+art(set,i,set==='gear'?'is-gear':'')+'<figcaption>'+label+'</figcaption></figure>'}
+function damagePop(value,kind){
+ return value>0?'<span class="damage-pop damage-'+kind+'">−'+value+'</span>':'';
+}
 function faceoff(g,f){
  const sprite=art('figures',enemySprites[f.name])||'<span class="badge" aria-hidden="true">'+f.symbol+'</span>';
- return '<div class="faceoff" aria-hidden="true"><figure>'+art('figures',g.c??0)+'<figcaption>'+role(g).name+'</figcaption></figure><figure>'+sprite+'<figcaption>'+f.name+'</figcaption></figure></div>';
+ return '<div class="faceoff" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+art('figures',g.c??0)+
+ damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist">'+sprite+
+ damagePop(g.turnDamage?.dealt,'dealt')+'<figcaption>'+f.name+'</figcaption></figure></div>';
+}
+function defeatBanner(g){
+ if(g.end!=='loss')return '';
+ const detail=g.run?run.def.name+'の連戦はここまで。':g.wild?'遠征はここまで。':'決闘に敗れた。';
+ return '<div class="defeat-banner" tabindex="-1" aria-labelledby="defeat-title"><h3 id="defeat-title">GAME OVER</h3><p>'+detail+'</p></div>';
 }
 const root=document.getElementById('screen');
 let progress=blankProgress(),saved=true,g=null,run=null;
@@ -213,14 +226,18 @@ function fight(focus){
  const title=g.end==='win'?'勝利'+(g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
- root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2><p class="muted">'+(f.quote||f.style||'')+'</p>'+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div><p class="meter">気力 '+g.mp+' / '+MP_MAX+' <span class="muted">｜'+role(g).name+'・'+blades[g.b].name+'・'+armor.name+(g.cards?.length?'・'+g.cards.map(cardName).join('・'):'')+'</span></p>'+
+ root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2><p class="muted">'+(f.quote||f.style||'')+'</p>'+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div><p class="meter">気力 '+g.mp+' / '+MP_MAX+' <span class="muted">｜'+role(g).name+'・'+blades[g.b].name+'・'+armor.name+(g.cards?.length?'・'+g.cards.map(cardName).join('・'):'')+'</span></p>'+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (!g.end&&!g.run&&!g.wild&&g.e===0&&!progress.best[0]?'<p class="tutorial">最初の決闘：敵が盾を構えている間は「ため」、盾を下ろしたら「こうげき」か「必殺」。大きな攻撃は「まもり」でしのごう。</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
  (g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+'<div class="btnrow"><button '+(g.wild?(g.targeted?'data-hunt="'+g.huntIndex+'"':'data-roam'):'data-retry')+'>'+(g.wild?(g.targeted?'同じ敵を狙う':'もう一度探索'):'もう一戦')+'</button>'+(g.wild?'<button data-roam-open>遠征メニュー</button>':'')+'<button data-home>拠点へ</button></div>':'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="muted">ため中に攻撃されると追加で'+chargeRisk(g)+'ダメージ。'+(g.c===3&&g.mp===MP_MAX?' 今の必殺はダメージ＋8。':blades[g.b].tip)+'</p>')+
  '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow"><button data-home>拠点へ戻る</button></div>':'')+'</section>';
- if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus()
+ if(g.end==='loss'){
+  const banner=root.querySelector('.defeat-banner');
+  banner?.focus({preventScroll:true});
+  banner?.scrollIntoView({block:'nearest'});
+ }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus()
 }
 function begin(i,roam=false){run=null;g=fresh(i,progress.weapon,progress.armor,level(progress.xp),roam,progress.hero,loadoutCards());if(roam)progress.seen[i]=true;else progress.duelSeen[i]=true;save();fight('attack')}
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
