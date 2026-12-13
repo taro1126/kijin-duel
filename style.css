@@ -219,3 +219,51 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .recruit-rumors{margin-top:12px;padding:9px 7px 0;border-top:1px solid #685548;color:var(--quiet);font-size:.8rem}
 .recruit-rumors summary{min-height:36px;cursor:pointer;color:var(--gold);font-weight:650}
 .recruit-rumors ul{margin:2px 0 0;padding-left:17px}.recruit-rumors li+li{margin-top:7px}
+
+.catalog-door{grid-template-columns:1fr;margin:10px 0}
+.catalog-door .room-thumb{height:clamp(104px,30vw,157px);object-position:center 56%}
+.catalog-door .room-caption{padding-inline:12px}
+.catalog .room-banner{max-height:138px;object-position:center 56%}
+.venue-choice .enemy-option span small,.venue-choice .enemy-option span strong{display:block;text-align:left}
+.venue-choice .enemy-option span small{font-size:.69rem}
+
+.sealed-card{--seal:#d2a9ff;--seal-deep:#372748;--seal-glow:#705683;isolation:isolate;position:relative;display:inline-grid;place-items:stretch;box-sizing:border-box;
+ width:70px;height:88px;min-width:0;min-height:0;padding:4px;border-radius:7px;border:1px solid var(--seal);overflow:hidden;vertical-align:middle;
+ background:linear-gradient(145deg,var(--seal),var(--seal-deep) 24% 72%,var(--seal-glow));box-shadow:inset 0 0 0 2px #181025,0 2px 6px #130c18aa}
+.seal-royal{--seal:#ffdc85;--seal-deep:#51351c;--seal-glow:#8b6743}
+.seal-rare{--seal:#ff98b4;--seal-deep:#4c263b;--seal-glow:#7d4866}
+.seal-forest{--seal:#acebbe;--seal-deep:#1d4336;--seal-glow:#448865}
+.seal-cave{--seal:#b0dfeb;--seal-deep:#233b51;--seal-glow:#55839d}
+.seal-underworld{--seal:#c3a4f5;--seal-deep:#392344;--seal-glow:#80619d}
+.sealed-window{position:relative;display:grid;min-height:0;place-items:center;overflow:hidden;border:1px solid var(--seal);border-radius:4px;background:
+ radial-gradient(ellipse at 50% 64%,var(--seal-glow),var(--seal-deep) 78%)}
+.sealed-window:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(138deg,transparent 20%,#fff4 30%,transparent 36% 60%,#fff3 67%,transparent 75%);box-shadow:inset 0 0 7px #06020aa0}
+.sealed-creature{display:block;width:100%;height:100%;min-height:0;object-fit:contain;padding:2px;filter:drop-shadow(0 2px 2px #140d23)}
+.seal-emblem{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);line-height:1;color:var(--seal);font-size:.76em;text-shadow:0 1px #100d19,-1px 0 #100d19,1px 0 #100d19}
+.sealed-card.equip-art{width:min(58%,66px);height:76px}
+.equip-choice-image .sealed-card.equip-art{margin:4px auto;width:65px;height:86px}
+.sealed-card.catalog-art{width:85%;height:95%;margin:auto;min-height:0;padding:3px}
+.sealed-card.catalog-large-art{width:118px;height:152px;margin:0 auto 10px;padding:6px;font-size:1.4rem}
+
+.forge .room-banner{max-height:116px;margin-bottom:8px;object-position:center 56%}
+.forge-tabs{display:flex;gap:6px;margin-bottom:6px}
+.forge-tabs button{flex:1;min-height:42px;padding:4px}
+.forge-tabs [aria-pressed=true]{border-color:#edc984;background:#55402e;color:#fff0d1}
+.forge-materials{margin:0 0 6px;font-size:.81rem;color:var(--quiet)}
+.forge-materials summary{min-height:34px;padding:6px 1px;cursor:pointer}
+.forge-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:3px}
+.forge-tile{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:63px;padding:4px;text-align:left;border-radius:8px;border-color:#63504b;background:#302731}
+.forge-tile .forge-icon{width:36px;height:43px}
+.forge-tile-text{display:grid;min-width:0;gap:2px;line-height:1.25}
+.forge-tile-text strong{font-size:clamp(.74rem,3.4vw,.91rem);overflow-wrap:anywhere}
+.forge-tile-text small{font-size:.65rem;white-space:nowrap}
+.forge-tile-text .ready{color:#a9e5b8}
+.forge-detail{position:fixed}
+.forge-detail [data-forge-close]{position:absolute;top:9px;right:9px;min-width:44px;min-height:44px}
+.forge-detail li{text-align:left}
+.forge-detail li small{color:var(--gold)}
+.transaction-notice:empty{display:none}
+.transaction-notice{position:fixed;z-index:4;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);margin:0;padding:8px 15px;max-width:85vw;width:max-content;
+ color:#fff0d1;background:#34272d;border:1px solid #aa8658;border-radius:8px;box-shadow:0 6px 24px #0007;pointer-events:none}
+@media(min-width:560px){.forge-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:349px){.forge{padding:11px}.forge .room-banner{max-height:84px}.forge-tile{min-height:61px}.forge-tile .forge-icon{width:34px}}
