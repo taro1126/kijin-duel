@@ -204,3 +204,18 @@ body:has(.equip-sheet[open]){overflow:hidden}
 
 .hub-tools [data-shop] .room-thumb{object-position:76% center}
 .hub-tools [data-forge] .room-thumb{object-position:66% center}
+
+.adventure-home{margin:14px 0 10px}
+.adventure-home h2{margin:0 0 6px;font-size:1.12rem;color:#efdab8}
+.adventure-places{grid-template-columns:repeat(3,minmax(0,1fr))}
+.adventure-places button{min-height:108px}
+.adventure-places .room-thumb{height:clamp(110px,30vw,151px)}
+.adventure-places .room-caption{display:grid;gap:0;line-height:1.35}
+.adventure-places small{font-size:.66rem}
+.venue .room-banner{margin-top:6px}
+.venue-choice{align-items:center;flex-wrap:nowrap}
+@media(max-width:359px){.adventure-places{gap:5px}.adventure-places .room-caption{padding-inline:5px}.adventure-places small{font-size:.61rem}}
+
+.recruit-rumors{margin-top:12px;padding:9px 7px 0;border-top:1px solid #685548;color:var(--quiet);font-size:.8rem}
+.recruit-rumors summary{min-height:36px;cursor:pointer;color:var(--gold);font-weight:650}
+.recruit-rumors ul{margin:2px 0 0;padding-left:17px}.recruit-rumors li+li{margin-top:7px}

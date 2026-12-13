@@ -4,7 +4,7 @@ const slotCache=new Map();
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null;
 function blankProgress(){
- return {xp:0,gold:0,supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function normalProgress(v){
@@ -26,6 +26,12 @@ function normalProgress(v){
  out.armor=countValue(v.armor)<armors.length?countValue(v.armor):0;
  out.hero=countValue(v.hero)<heroes.length?countValue(v.hero):0;
  out.clears=countValue(v.clears);
+ out.heroUnlocks=flags(v.heroUnlocks,[2,3,4]);
+ // Earlier releases derived unlocks from clear counts; keep earned heroes in the same save slots.
+ if(v.heroUnlocks===undefined){
+  if(out.clears>=1)out.heroUnlocks[2]=true;
+  if(out.clears>=3)out.heroUnlocks[3]=true;
+ }
  const ds=v.dungeonClears;
  out.dungeonClears=ds&&typeof ds==='object'&&!Array.isArray(ds)?
   {forest:countValue(ds.forest),cave:countValue(ds.cave),underworld:countValue(ds.underworld)}

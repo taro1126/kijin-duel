@@ -22,7 +22,7 @@ check(()=>{assert.equal(catalogEntries('card').filter(x=>x.known).length,5);asse
 check(()=>{progress.hero=0;progress.weapon=5;progress.armor=3;begin(0);g.foe=1;g.nextMove='jab';rootMock.listeners.click({target:{closest:()=>({dataset:{act:'attack'},hasAttribute:()=>false})}});assert.equal(g.end,'win');assert.ok(Array.isArray(g.drops));assert.ok(rootMock.innerHTML.includes('勝利'));assert.equal(g.reward,2+2*g.drops.filter(x=>x.duplicate).length)});
 
 const click=(dataset={},...attrs)=>rootMock.listeners.click({target:{closest:()=>({dataset,hasAttribute:k=>attrs.includes(k)})}});
-const startNew=()=>{progress={...progress,xp:0,gold:0,supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:{forest:0,cave:0,underworld:0},materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};home()};
+const startNew=()=>{progress={...progress,xp:0,gold:0,supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:{forest:0,cave:0,underworld:0},materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};home()};
 const finish=()=>{g.foe=1;g.nextMove='jab';click({act:'attack'});assert.equal(g.end,'win')};
 check(()=>{startNew();assert.equal(dungeonOpen(dungeonById.forest),false);assert.equal(dungeonOpen(dungeonById.cave),false);assert.equal(dungeonOpen(dungeonById.underworld),false);click({},'data-roam');assert.equal(g,null);click({start:'forest'},'data-start');assert.equal(run,null);begin(0);finish();assert.equal(g.modeUnlock,'森・3連戦');assert.equal(campaignNext().key,'forest');click({},'data-roam');assert.equal(g.wild,true);finish();assert.equal(g.modeUnlock,undefined);assert.equal(dungeonOpen(dungeonById.forest),true)});
 check(()=>{for(const def of dungeonData.dungeons){const bossRound=def.rounds-1,pool=new Set();for(let j=0;j<300;j++){const opts=optionsFor(def,bossRound,[],()=>j/300);assert.equal(opts.length,1);pool.add(opts[0]);const regular=optionsFor(def,0,[],()=>j/300);assert.equal(regular.length,2);assert.notEqual(regular[0],regular[1]);assert.ok(regular.every(id=>def.normal.includes(id)));}assert.equal(pool.size,def.bosses.length);assert.ok([...pool].every(i=>trail[i].boss&&dungeonForEnemy(trail[i])===def))}});
@@ -98,6 +98,33 @@ check(()=>{
  beginTrail(5);assert.ok(rootMock.innerHTML.includes('敵の予告'));assert.ok(!rootMock.innerHTML.includes(trail[5].style));
  let entry=catalogEntries('enemy').find(x=>x.f===trail[5]);assert.ok(entry.known);assert.ok(!entry.desc.includes(trail[5].style));
  finish();entry=catalogEntries('enemy').find(x=>x.f===trail[5]);assert.ok(entry.desc.includes(trail[5].style));
+});
+check(()=>{
+ startNew();assert.ok(rootMock.innerHTML.includes('data-arena'));assert.ok(rootMock.innerHTML.includes('data-roam-open'));assert.ok(rootMock.innerHTML.includes('data-dungeons'));assert.ok(!rootMock.innerHTML.includes('data-enemy'));assert.ok(!rootMock.innerHTML.includes('data-start'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));
+ click({},'data-arena');assert.ok(rootMock.innerHTML.includes('第一試合'));assert.ok(rootMock.innerHTML.includes('assets/locations/arena.webp'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));assert.ok(rootMock.innerHTML.includes('data-enemy="1" class="challenge venue-choice" disabled'));
+ click({enemy:'0'});assert.ok(rootMock.innerHTML.includes(foes[0].name));finish();assert.ok(rootMock.innerHTML.includes('闘技場へ'));
+ click({},'data-roam-open');assert.ok(rootMock.innerHTML.includes('assets/locations/roam.webp'));assert.ok(rootMock.innerHTML.includes('ランダム探索'));
+ click({},'data-dungeons');assert.ok(rootMock.innerHTML.includes('assets/locations/dungeons.webp'));assert.ok(rootMock.innerHTML.includes('晶石の洞窟'));assert.ok(!rootMock.innerHTML.includes(trail[0].name));
+ click({start:'forest'},'data-start');assert.equal(run.def.id,'forest');assert.ok(rootMock.innerHTML.includes('どっちと戦う？'));
+});
+check(()=>{
+ startNew();assert.equal(heroes.length,5);assert.deepEqual(equipmentChoices('hero'),[0]);assert.ok(recruitHints().includes('苔をまとった'));assert.ok(!recruitHints().includes(heroes[2].name));
+ progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);progress.clears=99;assert.equal(eligibleHero(2),false);
+ const boss=(id,c,b,a)=>{startTrail(id);run.c=c;run.b=b;run.a=a;run.round=run.def.rounds-1;run.options=optionsFor(run.def,run.round,[]);beginTrail(run.options[0]);finish();};
+ boss('forest',1,0,0);assert.equal(eligibleHero(2),false);
+ boss('forest',1,0,5);assert.ok(eligibleHero(2));assert.ok(rootMock.innerHTML.includes('仲間になった：火術師'));
+ progress.best[1]=3;
+ boss('cave',2,0,5);assert.ok(!eligibleHero(3));boss('cave',2,13,5);assert.ok(eligibleHero(3));
+ progress.best[2]=3;
+ boss('underworld',3,0,5);assert.ok(!eligibleHero(4));boss('underworld',3,14,5);assert.ok(eligibleHero(4));assert.ok(rootMock.innerHTML.includes(heroes[4].name));
+ assert.equal(slotRead(activeSlot).progress.heroUnlocks[4],true);assert.ok(!recruitHints().includes('冥界の灯'));
+ assert.equal(normalProgress({xp:0,clears:3}).heroUnlocks[3],true);assert.equal(normalProgress({xp:0,clears:100,heroUnlocks:{}}).heroUnlocks[3],undefined);
+ assert.ok(catalogArt(catalogEntries('hero')[4],'x').includes('lantern-knight.webp'));
+ const knight={...fresh(0,0,0,1,false,4),nextMove:'jab',foe:50,mp:6,hp:12};
+ const powered=step(knight,'attack',()=>.5),plain=step({...knight,mp:5},'attack',()=>.5);
+ assert.equal(knight.max,27);assert.equal(powered.turnDamage.dealt-plain.turnDamage.dealt,3);assert.equal(powered.turnDamage.received,2);
+ assert.equal(step({...knight,hp:14},'attack',()=>.5).turnDamage.received,3);
+ assert.equal(step({...knight,nextMove:'wall'},'attack',()=>.5).turnDamage.dealt,1);
 });
 console.log('PASS '+passed);
 `;
