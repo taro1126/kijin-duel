@@ -7,7 +7,7 @@ const context=vm.createContext({rootMock:root,document:{getElementById:()=>root}
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
-check(()=>{assert.equal(blades.length,17);assert.equal(armors.length,18);assert.equal(forgeRecipes.length,20)});
+check(()=>{assert.equal(blades.length,18);assert.equal(armors.length,18);assert.equal(forgeRecipes.length,21)});
 check(()=>{assert.equal(allMonsters.length,31);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
 check(()=>{assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);assert.equal(collectMonsterDrops(foes[0],()=>.02).some(x=>x.kind==='card'),false);assert.equal(progress.materials[0],1)});
@@ -200,7 +200,7 @@ check(()=>{
   assert.ok(flat.every((x,i)=>x.number===catalogNumber(i)));
  }
  const by=(kind,id)=>catalogDisplay(kind).flatMap(s=>s.items).find(e=>e.id===id);
- assert.equal(by('weapon',5).number,'002');assert.equal(by('weapon',16).number,'017');
+ assert.equal(by('weapon',5).number,'002');assert.equal(by('weapon',16).number,'018');
  assert.equal(by('enemy',25).number,by('card',25).number);assert.equal(by('enemy',25).name,'冥府の渡し守');
  assert.equal(catalogDisplay('enemy').find(s=>s.label==='洞窟').items.at(-1).id,20);
  assert.ok(!showLockedEnemy());
@@ -220,6 +220,17 @@ check(()=>{
  assert.deepEqual(dungeonById.underworld.bosses.map(i=>trail[i].name),['影喰いの王','冥府の渡し守','骸冠の竜']);
  assert.ok(!dungeonById.cave.bosses.some(i=>dungeonById.underworld.bosses.includes(i)));
  assert.equal(allMonsters[15].name,'鉱脈ゴーレム');assert.equal(cardRows[15][0],'ゴーレムの核');
+});
+check(()=>{
+ startNew();const rapier={...fresh(0,17),foe:40,mp:3};
+ const hit=m=>step({...rapier,nextMove:m},'attack',()=>.5).turnDamage.dealt;
+ assert.equal(hit('wall'),7);assert.equal(hit('jab'),7);
+ assert.equal(step({...rapier,nextMove:'wall'},'spell',()=>.5).turnDamage.dealt,4);
+ assert.equal(step({...rapier,nextMove:'jab'},'spell',()=>.5).turnDamage.dealt,8);
+ assert.ok(gearStats('b',blades[17]).includes('通常攻撃が盾を貫通'));
+ assert.equal(forge('b17'),false);progress.gold=48;progress.materials[11]=3;progress.materials[19]=2;
+ assert.ok(forge('b17'));assert.ok(eligibleBlade(17));assert.ok(slotRead(activeSlot).progress.loot.b17);
+ assert.ok(catalogDisplay('weapon').find(g=>g.label==='洞窟').items.some(x=>x.id===17));
 });
 console.log('PASS '+passed);
 `;

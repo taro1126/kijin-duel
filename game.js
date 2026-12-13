@@ -76,7 +76,7 @@ function step(g,a,rand=Math.random){
  const healHp=(amount)=>{const before=n.hp;n.hp=Math.min(g.max,before+amount);return n.hp-before};
  if(a==='attack'){
   const lanternPower=g.c===4&&g.mp>=6&&m!=='wall'?3:0;
-  hit=m==='wall'?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower,rand);
+  hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower,rand);
   msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'');
   if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained)msg+=' 気力＋'+gained+'。'}
  }
@@ -149,7 +149,7 @@ function gearStats(type,x){
   [['通常攻撃',weaponAttack(x)],['必殺攻撃',x.spell,'気力 '+weaponCost(x)]] :
   [['最大HP','＋'+x.max],['防御力',x.flat]];
  const effects=weapon?[
-  x.pierce&&'必殺が盾を貫通',x.interrupt&&'必殺で敵の攻撃を止める',x.heal&&'必殺でHP＋'+x.heal,
+  x.attackPierce&&'通常攻撃が盾を貫通',x.pierce&&'必殺が盾を貫通',x.interrupt&&'必殺で敵の攻撃を止める',x.heal&&'必殺でHP＋'+x.heal,
   x.drain&&'必殺で与ダメの半分を吸収',x.surge&&'気力'+x.surge.at+'以上で必殺＋'+x.surge.bonus,
   x.attackKi&&'通常攻撃が盾に当たらなければ気力＋'+x.attackKi,
   x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,
@@ -434,7 +434,7 @@ const monsterSections=[
 ];
 const catalogSections={
  weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],['闘技場・中盤',[11]],
-  ['洞窟',[3,8,9,14,2,12]],['闘技場・後半',[7]],['冥界',[4,10,15]],['闘技場・追加試合',[16]]],
+  ['洞窟',[3,17,8,9,14,2,12]],['闘技場・後半',[7]],['冥界',[4,10,15]],['闘技場・追加試合',[16]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
   ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]]],
  enemy:monsterSections,card:monsterSections
@@ -674,6 +674,9 @@ Object.entries(addedGear).forEach(([type,rows])=>rows.forEach(([name,power,bonus
 }));
 // A guaranteed first-win reward from the fourth duel; append without changing weapon IDs.
 blades.push({name:'絶霜の剣',attack:5,spell:14,cost:3,interrupt:true,drop:true,tip:'必殺の気力消費は3。敵の大振りを止めよう。'});
+// The rapier's damage is unchanged by a shield on normal attacks only.
+blades.push({name:'穿盾の細剣',attack:2,spell:8,cost:3,attackPierce:true,drop:true,tip:'敵の盾構えにも、通常攻撃がそのまま通る。'});
+forgeRecipes.push({id:'b17',recipe:[[11,3],[19,2]],price:48});
 // Existing IDs are stable, so these effects apply to existing saves as well.
 Object.assign(blades[3],{surge:{at:9,bonus:5},tip:'気力9以上からの必殺は過充電で＋5。消費は5のまま。'});
 Object.assign(blades[6],{attackKi:1,tip:'攻撃が盾に当たらなければ気力＋1。'});
