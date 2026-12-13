@@ -435,8 +435,8 @@ const monsterSections=[
  ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]]
 ];
 const catalogSections={
- weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],['闘技場・中盤',[11]],
-  ['洞窟',[3,17,8,9,14,2,12]],['闘技場・後半',[7]],['冥界',[4,10,15]],['闘技場・追加試合',[16]]],
+ weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],
+  ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
   ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]]],
  enemy:monsterSections,card:monsterSections
@@ -703,9 +703,12 @@ for(const [id,armor,recipe,price] of [
  armors.push({...armor,recipe,drop:true});
  forgeRecipes.push({id,recipe,price});
 }
+// Source sprites drawn facing left are mirrored wherever armor artwork is displayed.
+const LEFT_FACING_ARMOR=new Set([7,8,10,12]);
 function gearArt(type,i,extra=''){
- if(i<5)return art('gear',i+(type==='a'?5:0),extra);
- return '<img alt="" class="'+extra+'" src="assets/forge/'+type+i+'.webp">';
+ const cls=type==='a'&&LEFT_FACING_ARMOR.has(i)?(extra+' armor-face-right').trim():extra;
+ if(i<5)return art('gear',i+(type==='a'?5:0),cls);
+ return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp">';
 }
 function gearFigure(type,i,name){return '<figure class="sprite-card">'+gearArt(type,i,'is-gear')+'<figcaption>'+name+'</figcaption></figure>'}
 function cardName(i){return allMonsters[i].name+'のカード'}

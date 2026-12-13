@@ -268,6 +268,12 @@ check(()=>{
  progress.xp=levels[40]-3;begin(0);finish();assert.equal(g.levelUp,41);assert.equal(slotRead(activeSlot).progress.xp,2038);
  assert.equal(normalProgress({xp:99999}).xp,4660);
 });
+check(()=>{
+ const list=catalogDisplay('weapon');
+ const arena=list.filter(s=>s.label.includes('闘技場'));assert.equal(arena.length,1);assert.equal(arena[0].label,'闘技場');assert.deepEqual(arena[0].items.map(x=>x.id),[11,7,16]);
+ assert.ok([...LEFT_FACING_ARMOR].every(i=>gearArt('a',i,'x').includes('armor-face-right')));
+ assert.ok(!gearArt('a',11,'x').includes('armor-face-right'));assert.ok(!gearArt('b',7,'x').includes('armor-face-right'));
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
