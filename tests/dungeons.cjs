@@ -89,6 +89,16 @@ check(()=>{
  progress.best[0]=1;startTrail();beginTrail(run.options[0]);g=step({...g,hp:1,nextMove:'heavy'},'charge',()=>.5);fight();
  assert.ok(rootMock.innerHTML.includes('森の連戦はここまで'));assert.ok(rootMock.innerHTML.includes('data-start="forest"'));
 });
+check(()=>{
+ startNew();assert.ok(rootMock.innerHTML.includes('assets/locations/shop.webp'));assert.ok(rootMock.innerHTML.includes('assets/locations/forge.webp'));
+ showShop();assert.ok(rootMock.innerHTML.includes('class="room-banner" src="assets/locations/shop.webp"'));assert.ok(rootMock.innerHTML.includes('data-buy="heal"'));
+ showForge();assert.ok(rootMock.innerHTML.includes('class="room-banner" src="assets/locations/forge.webp"'));assert.ok(rootMock.innerHTML.includes('素材袋'));
+ progress.best[0]=1;progress.best[1]=1;progress.dungeonClears.forest=1;startTrail('cave');
+ run.options=[3,5];pickTrail();for(const i of run.options){assert.ok(rootMock.innerHTML.includes(trail[i].name));assert.ok(!rootMock.innerHTML.includes(trail[i].style))}
+ beginTrail(5);assert.ok(rootMock.innerHTML.includes('敵の予告'));assert.ok(!rootMock.innerHTML.includes(trail[5].style));
+ let entry=catalogEntries('enemy').find(x=>x.f===trail[5]);assert.ok(entry.known);assert.ok(!entry.desc.includes(trail[5].style));
+ finish();entry=catalogEntries('enemy').find(x=>x.f===trail[5]);assert.ok(entry.desc.includes(trail[5].style));
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

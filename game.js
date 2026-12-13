@@ -216,7 +216,7 @@ function home(){
  if(!eligibleArmor(progress.armor))progress.armor=0;
  root.innerHTML=homeNavigation()+campaignHome()+'<section class="card loadout" id="loadout">'+loadoutContent()+'</section>'+
  '<p class="visually-hidden" id="equip-notice" role="status"></p><dialog class="equip-sheet" id="equip-picker" aria-labelledby="equip-picker-title"></dialog>'+
- '<nav class="hub-tools" aria-label="冒険の支度"><button data-shop><span>道具屋</span><small>回復・買い物</small></button><button data-forge><span>工房</span><small>作成・カード枠</small></button></nav>'+
+ '<nav class="hub-tools" aria-label="冒険の支度">'+roomButton('shop','道具屋','回復・買い物')+roomButton('forge','工房','作成・カード枠')+'</nav>'+
  '<section class="card"><h2>決闘</h2><div class="stack">'+foes.map((f,i)=>'<button data-enemy="'+i+'" class="challenge" '+(duelOpen(i)?'':'disabled')+'><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+'</span></span><span class="gold">'+(duelOpen(i)?stars(progress.best[i]||0):duelRequirement(i))+'</span></button>').join('')+'</div><p class="muted">勝利・7手以内・HPを40%以上残すと★3。'+(!saved?' このブラウザでは記録を保存できません。':'')+'</p></section>'+
  roamHome()+trailHome()+catalogHome();
 }
@@ -226,7 +226,7 @@ function fight(focus){
  const title=g.end==='win'?'勝利'+(g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
- root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2><p class="muted">'+(f.quote||f.style||'')+'</p>'+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div><p class="meter">気力 '+g.mp+' / '+MP_MAX+' <span class="muted">｜'+role(g).name+'・'+blades[g.b].name+'・'+armor.name+(g.cards?.length?'・'+g.cards.map(cardName).join('・'):'')+'</span></p>'+
+ root.innerHTML='<section class="card '+(g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?'遠征 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div><p class="meter">気力 '+g.mp+' / '+MP_MAX+' <span class="muted">｜'+role(g).name+'・'+blades[g.b].name+'・'+armor.name+(g.cards?.length?'・'+g.cards.map(cardName).join('・'):'')+'</span></p>'+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (!g.end&&!g.run&&!g.wild&&g.e===0&&!progress.best[0]?'<p class="tutorial">最初の決闘：敵が盾を構えている間は「ため」、盾を下ろしたら「こうげき」か「必殺」。大きな攻撃は「まもり」でしのごう。</p>':'')+
@@ -281,7 +281,7 @@ function catalogEntries(kind){
  if(kind==='armor')return equip(armors,'a',eligibleArmor);
  if(kind==='card')return allMonsters.map((f,i)=>({name:cardName(i),known:cardOwned(i),set:'figures',sprite:enemySprites[f.name],group:'カード',desc:cardRows[i][3]+'。所持 '+(progress.cards[i]||0)+' 枚'}));
  const enemy=(f,known,group,record)=>({f,name:f.name,known,group:f.boss?'ボス':f.rare?'レア':group,
-   desc:(f.quote||f.style||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
+   desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
  return [
    ...foes.map((f,i)=>enemy(f,Boolean(progress.duelSeen[i]||progress.best[i]),'決闘',progress.best[i]?stars(progress.best[i]):'遭遇済み')),
    ...wild.map((f,i)=>enemy(f,Boolean(progress.seen[i]||progress.wildWins[i]),'遠征','勝利 '+(progress.wildWins[i]||0)+'回')),
@@ -408,7 +408,7 @@ function pickTrail(notice=''){
  g=null;
  const {def,round}=run,boss=round===def.rounds-1;
  root.innerHTML='<section class="card dungeon-pick theme-'+def.id+'"><p class="kicker">'+def.title+' ・ '+(round+1)+' / '+def.rounds+'</p><h2>'+(boss?'最奥のボスが現れた':'どっちと戦う？')+'</h2><p>'+role(run).name+' ・ 残りHP '+run.hp+' / '+run.max+' ・ 気力 '+run.mp+' / '+MP_MAX+'</p>'+supplyPanel(notice)+'<div class="stack">'+run.options.map(i=>{
-  const f=trail[i];return '<button class="challenge" data-trail="'+i+'"><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+(f.rare?'【レア】':f.boss?'【ボス】':'')+'</span></span><span class="gold">HP '+f.hp+' ・ '+f.style+'</span></button>'
+  const f=trail[i];return '<button class="challenge" data-trail="'+i+'"><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+(f.rare?'【レア】':f.boss?'【ボス】':'')+'</span></span><span class="gold">HP '+f.hp+'</span></button>'
  }).join('')+'</div><div class="btnrow"><button data-home>拠点へ戻る</button></div></section>';
  if(!notice)root.querySelector('[data-trail]')?.focus()
 }
@@ -574,8 +574,14 @@ function slotsForge(){
  '</ul><p class="muted">カードは消費しない。指定分の素材を使ったあと、残りは在庫の多い素材から使う。</p>'+
  '<button data-slot-expand '+(canOpenSlot()?'':'disabled')+'>第'+(i+1)+'枠を開ける</button></div>';
 }
+function roomArt(id,cls){
+ return '<img class="'+cls+'" src="assets/locations/'+id+'.webp" alt="" width="720" height="230">';
+}
+function roomButton(id,title,detail){
+ return '<button type="button" data-'+id+'>'+roomArt(id,'room-thumb')+'<span class="room-caption"><strong>'+title+'</strong><small>'+detail+'</small></span></button>';
+}
 function showForge(notice=''){
- root.innerHTML='<section class="card"><div class="catalog-top"><button data-home>← 拠点</button><h2>工房</h2><span></span></div><p>武器・防具の作成には素材とゴールドが必要。</p>'+
+ root.innerHTML='<section class="card"><div class="catalog-top"><button data-home>← 拠点</button><h2>工房</h2><span></span></div>'+roomArt('forge','room-banner')+'<p>武器・防具の作成には素材とゴールドが必要。</p>'+
  (notice?'<p class="gold" role="status">'+notice+'</p>':'')+slotsForge()+
  '<p class="purse">'+goldText()+'</p><details><summary>素材袋</summary><ul class="material-bag">'+cardRows.map(([name],i)=>'<li>'+name+' ×'+(progress.materials[i]||0)+'</li>').join('')+'</ul></details>'+
  '<div class="forge-list">'+forgeRecipes.map(({id,recipe,price})=>{
@@ -585,6 +591,7 @@ function showForge(notice=''){
  '</ul><button type="button" data-forge-craft="'+id+'" '+(made||!canForge({id,recipe,price})?'disabled':'')+'>'+(made?'入手済み':price+' G で作る')+'</button></div></article>';
  }).join('')+'</div></section>';
  if(notice)root.querySelector('[role="status"]')?.scrollIntoView({block:'nearest'});
+ else root.querySelector('[data-home]')?.focus();
 }
 
 function catalogArt(entry,extra){return entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra)}
@@ -615,7 +622,7 @@ function buyFromShop(id){
  save();return item.name;
 }
 function showShop(notice='',focused=''){
- root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div><p>勝利で稼いだゴールドで買い物。道具は連戦の戦闘間で1回につき1つ使える。</p>'+
+ root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('shop','room-banner')+'<p>勝利で稼いだゴールドで買い物。道具は連戦の戦闘間で1回につき1つ使える。</p>'+
  '<p class="shop-notice gold" role="status">'+notice+'</p><div class="shop-list">'+goods.filter(shopVisible).map(x=>{
   const owned=shopOwned(x),label=owned>=(x.max||1)?(x.gear?'入手済み':'所持上限'):(x.price+' G で買う');
   return '<article class="shop-item">'+(x.gear?gearArt(x.id[0],Number(x.id.slice(1)),'forge-icon'):'<span aria-hidden="true" class="supply-icon '+x.id+'">'+x.mark+'</span>')+
@@ -623,6 +630,7 @@ function showShop(notice='',focused=''){
   '<button type="button" data-buy="'+x.id+'" '+(canBuy(x)?'':'disabled')+'>'+label+'</button></div></article>';
  }).join('')+'</div></section>';
  if(focused)(root.querySelector('[data-buy="'+focused+'"]:not(:disabled)')||root.querySelector('[data-home]'))?.focus({preventScroll:true});
+ else root.querySelector('[data-home]')?.focus();
 }
 function availableSupply(item){return Boolean(run&&run.round>0&&!g&&!run.supplyUsed&&item?.stat&&shopOwned(item)>0&&run[item.stat]<(item.stat==='hp'?run.max:MP_MAX))}
 function useSupply(id){
