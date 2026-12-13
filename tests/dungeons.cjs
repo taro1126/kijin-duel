@@ -184,6 +184,14 @@ check(()=>{
  assert.ok(gearStats('b',blades[0]).includes('盾を貫通'));assert.ok(gearStats('b',blades[2]).includes('必殺でHP＋4'));
  showShop();assert.ok(rootMock.innerHTML.includes('gear-stats-a'));
 });
+check(()=>{
+ assert.equal(catalogNumber(25),'026');assert.equal(catalogEntries('enemy')[25].name,'冥府の渡し守');
+ assert.equal(adjacentCatalogTab('weapon',1),'armor');assert.equal(adjacentCatalogTab('hero',-1),undefined);assert.equal(adjacentCatalogTab('card',1),undefined);
+ const entries=[{known:true},{known:false},{known:true},{known:false}];
+ assert.equal(adjacentCatalogEntry(entries,0,1),2);assert.equal(adjacentCatalogEntry(entries,2,-1),0);assert.equal(adjacentCatalogEntry(entries,2,1),-1);
+ assert.equal(catalogSwipeDirection(-85,12),1);assert.equal(catalogSwipeDirection(85,-14),-1);
+ assert.equal(catalogSwipeDirection(20,3),0);assert.equal(catalogSwipeDirection(65,75),0);assert.equal(catalogSwipeDirection(60,44),0);
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

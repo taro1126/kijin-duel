@@ -319,6 +319,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.hasAttribute('data-catalog-open')){showCatalog();return}
  if(b.dataset.catalogTab!==undefined){showCatalog(b.dataset.catalogTab);return}
  if(b.dataset.catalogItem!==undefined){showCatalogDetail(Number(b.dataset.catalogItem));return}
+ if(b.dataset.catalogStep!==undefined){moveCatalogDetail(Number(b.dataset.catalogStep));return}
  if(b.hasAttribute('data-start')){startTrail(b.dataset.start);return}
  if(b.dataset.trail!==undefined){beginTrail(Number(b.dataset.trail));return}
  if(b.hasAttribute('data-next')){if(!g||g.end!=='win'||!run||run.round>=run.def.rounds-1)return;run.round++;run.supplyUsed=false;run.options=trailOptionsFor(run);pickTrail();return}
@@ -348,7 +349,58 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
 
 
 const catalogTabs={hero:'キャラ',weapon:'武器',armor:'防具',enemy:'モンスター',card:'カード'};
-let catalogTab='hero';
+let catalogTab='hero',catalogTouch=null;
+const catalogKeys=Object.keys(catalogTabs);
+function adjacentCatalogTab(kind,dir){return catalogKeys[catalogKeys.indexOf(kind)+dir]}
+function adjacentCatalogEntry(entries,i,dir){
+ if(dir!==1&&dir!==-1)return -1;
+ for(let j=i+dir;j>=0&&j<entries.length;j+=dir)if(entries[j].known)return j;
+ return -1;
+}
+function catalogSwipeDirection(dx,dy){
+ return Math.abs(dx)>=54&&Math.abs(dx)>1.45*Math.abs(dy)?(dx<0?1:-1):0;
+}
+function moveCatalogTab(dir){
+ const next=adjacentCatalogTab(catalogTab,dir);
+ if(!next)return;
+ showCatalog(next,false);
+ const tabs=root.querySelector('.catalog-tabs');
+ if(tabs?.getBoundingClientRect().top<0)tabs.scrollIntoView({block:'start'});
+}
+function moveCatalogDetail(dir){
+ const box=root.querySelector('#catalog-detail[open]');
+ if(!box)return;
+ const next=adjacentCatalogEntry(catalogEntries(catalogTab),Number(box.dataset.entry),dir);
+ if(next>=0)showCatalogDetail(next);
+}
+let catalogIgnoreClick=false;
+root.addEventListener('pointerdown',e=>{
+ catalogIgnoreClick=false;
+ const area=e.target.closest('.catalog');
+ if(!area||!e.isPrimary||e.pointerType!=='touch'){catalogTouch=null;return}
+ const box=e.target.closest('#catalog-detail[open]');
+ if(area.querySelector('#catalog-detail[open]')&&!box){catalogTouch=null;return}
+ catalogTouch={id:e.pointerId,x:e.clientX,y:e.clientY,area,box,button:e.target.closest("button")};
+});
+root.addEventListener('pointercancel',()=>{catalogTouch=null});
+root.addEventListener('pointerup',e=>{
+ const s=catalogTouch;catalogTouch=null;
+ if(!s?.area.isConnected||s.id!==e.pointerId)return;
+ const dx=e.clientX-s.x,dy=e.clientY-s.y,dir=catalogSwipeDirection(dx,dy);
+ if(!dir){
+  if(Math.hypot(dx,dy)<12&&s.button&&!s.button.disabled&&s.button===e.target.closest('button')){
+   catalogIgnoreClick=true;s.button.click();
+  }
+  return;
+ }
+ catalogIgnoreClick=true;
+ if(s.box?.open)moveCatalogDetail(dir);
+ else if(!s.box)moveCatalogTab(dir);
+});
+root.addEventListener('click',e=>{
+ if(!catalogIgnoreClick||!e.detail)return;
+ catalogIgnoreClick=false;e.preventDefault();e.stopImmediatePropagation();
+},true);
 function catalogEntries(kind){
  const equip=(set,type,eligible)=>set.map((x,i)=>({...x,known:eligible(i),gear:type,sprite:i}));
  if(kind==='hero')return heroes.map((x,i)=>({...x,known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
@@ -380,7 +432,7 @@ function showCatalog(kind=catalogTab,focus=true){
  const entering=!root.querySelector('.catalog');
  root.innerHTML='<section class="card catalog"><div class="catalog-top"><button type="button" data-home>← 拠点</button><h2>図鑑</h2><span class="gold" role="status">'+known+' / '+entries.length+'</span></div>'+roomArt('archive','room-banner')+
   '<nav class="catalog-tabs" aria-label="図鑑カテゴリ">'+Object.entries(catalogTabs).map(([k,text])=>'<button type="button" data-catalog-tab="'+k+'" aria-pressed="'+(k===kind)+'">'+text+'</button>').join('')+'</nav>'+
-  '<ul class="catalog-grid" aria-label="'+catalogTabs[kind]+'図鑑">'+entries.map((x,i)=>{
+  '<p class="catalog-swipe-hint">‹　左右にスワイプでカテゴリ切替　›</p><ul class="catalog-grid" aria-label="'+catalogTabs[kind]+'図鑑">'+entries.map((x,i)=>{
     const n=catalogNumber(i);
     return '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+i+'"><span class="catalog-id">'+n+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+x.name+'</span></button>'
        :'<div class="catalog-tile is-locked" aria-label="番号 '+n+'、未登録">'+n+'</div>')+'</li>';
@@ -388,12 +440,17 @@ function showCatalog(kind=catalogTab,focus=true){
  if(focus)(root.querySelector(entering?'[data-home]':'[data-catalog-tab="'+kind+'"]'))?.focus();
 }
 function showCatalogDetail(i){
- const entry=catalogEntries(catalogTab)[i], box=root.querySelector('#catalog-detail');
+ const entries=catalogEntries(catalogTab),entry=entries[i],box=root.querySelector('#catalog-detail');
  if(!entry?.known||!box)return;
+ box.dataset.entry=i;
  box.innerHTML='<p class="kicker">No. '+catalogNumber(i)+(entry.group?' ・'+entry.group:'')+'</p>'+
  '<h2 id="catalog-detail-title">'+entry.name+'</h2>'+catalogArt(entry,'catalog-large-art')+(entry.gear?gearStats(entry.gear,itemFor(entry.gear+entry.sprite)):'<p>'+entry.desc+'</p>')+dropDetails(entry.f)+
- '<form method="dialog"><button type="submit" autofocus>閉じる</button></form>';
- box.showModal();
+ '<div class="catalog-page-nav"><button type="button" data-catalog-step="-1" '+(adjacentCatalogEntry(entries,i,-1)<0?'disabled':'')+' aria-label="前の登録済み項目">← 前へ</button>'+
+ '<form method="dialog"><button type="submit" autofocus>閉じる</button></form>'+
+ '<button type="button" data-catalog-step="1" '+(adjacentCatalogEntry(entries,i,1)<0?'disabled':'')+' aria-label="次の登録済み項目">次へ →</button></div>';
+ if(!box.open)box.showModal();
+ else box.querySelector('form button')?.focus({preventScroll:true});
+ box.scrollTop=0;
 }
 
 

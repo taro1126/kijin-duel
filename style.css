@@ -283,3 +283,11 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .equip-choice .gear-metric strong{font-size:1.11rem}
 .catalog-detail .gear-stats{margin-bottom:13px}
 @media(max-width:350px){.equip-choice .gear-charge{font-size:.6rem}.equip-choice .gear-charge small{font-size:.63rem}}
+
+.catalog-grid,#catalog-detail{touch-action:pan-y pinch-zoom}
+.catalog button,#catalog-detail button{touch-action:manipulation}
+.catalog-swipe-hint{font-size:.7rem;color:var(--quiet);text-align:center;margin:-3px 0 6px}
+.catalog-tabs{scroll-margin-top:8px}
+.catalog-page-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:5px;align-items:stretch;margin-top:12px}
+.catalog-page-nav form{margin:0}
+.catalog-page-nav button{width:100%;min-height:44px;padding:4px;font-size:.78rem;white-space:nowrap}
