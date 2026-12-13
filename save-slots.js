@@ -7,6 +7,14 @@ function blankProgress(){
  return {xp:0,gold:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
+function validCardEquipment(source,size,counts){
+ const used=new Map();
+ return Array.from({length:size},(_,i)=>{
+  const id=source?.[i],n=used.get(id)||0;
+  if(!Number.isInteger(id)||id<0||n>=(counts[id]||0))return -1;
+  used.set(id,n+1);return id;
+ });
+}
 function normalProgress(v){
  if(!v||typeof v!=='object'||!Number.isSafeInteger(v.xp)||v.xp<0)return null;
  const out=blankProgress();
@@ -41,10 +49,7 @@ function normalProgress(v){
   :{forest:0,cave:0,underworld:0};
  out.materials=ints(v.materials,allMonsters.length);out.cards=ints(v.cards,allMonsters.length);
  out.openedCardSlots=Math.min(3,countValue(v.openedCardSlots));
- const used=new Set();
- out.cardEquip=Array.from({length:out.openedCardSlots},(_,i)=>{
-  const n=v.cardEquip?.[i];if(!Number.isInteger(n)||!out.cards[n]||used.has(n))return -1;used.add(n);return n;
- });
+ out.cardEquip=validCardEquipment(v.cardEquip,out.openedCardSlots,out.cards);
  const monsterKeys=range(allMonsters.length);
  out.dropSeen=flags(v.dropSeen,gearKeys.map(k=>'gear:'+k).concat(monsterKeys.flatMap(i=>['material:'+i,'card:'+i])));
  return out;

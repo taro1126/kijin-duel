@@ -229,13 +229,13 @@ function equipEntry(key,i){
  const group=equipmentGroups[key], item=group?.items[i];
  if(item)return {name:item.name,desc:item.desc,stats:key==='weapon'?gearStats('b',item):key==='armor'?gearStats('a',item):'',image:group.draw(i)};
  return i<0?{name:'なし',desc:'この枠からカードを外す。',image:'<span class="equip-empty" aria-hidden="true">＋</span>'}:
-  {name:cardName(i),desc:cardRows[i][3],image:sealedCardArt(i,'equip-art')};
+  {name:cardName(i),desc:cardRows[i][3]+' ・ 所持 '+progress.cards[i]+'枚',image:sealedCardArt(i,'equip-art')};
 }
 function equipmentChoices(key){
  const group=equipmentGroups[key];
  if(group)return group.items.flatMap((_,i)=>group.eligible(i)?[i]:[]);
  if(!/^c[0-2]$/.test(key)||Number(key[1])>=cardSlots())return [];
- return [-1,...allMonsters.flatMap((_,i)=>cardOwned(i)&&(equipCurrent(key)===i||!loadoutCards().includes(i))?[i]:[])];
+ return [-1,...allMonsters.flatMap((_,i)=>canEquipCard(Number(key[1]),i)?[i]:[])];
 }
 function equipButton(key){
  const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key);
@@ -335,7 +335,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  else if(b.hasAttribute('data-home')){home();root.querySelector('[data-equip-open]')?.focus()}
  else if(b.hasAttribute('data-retry'))begin(g.e);
  else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;if(g.end==='win'){
-   g.gold=earnGold(g);progress.gold=Math.min(1000000000,progress.gold+g.gold);
+   g.gold=earnGold(g);
    const before=heroes.map((_,i)=>eligibleHero(i));const beforeStep=campaignNext().key;let xp;if(g.run){xp=winTrail()}else if(g.targeted){xp=foeOf(g).xp||2}else if(g.wild){progress.wildWins[g.e]=(progress.wildWins[g.e]||0)+1;xp=wild[g.e].xp}
    else {
     const rematchWin=Boolean(progress.best[g.e]);xp=rematchWin?(foeOf(g).repeatXp||2):(foeOf(g).xp||3);
@@ -346,7 +346,10 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
     if(!rematchWin&&g.e===3)g.modeUnlock='闘技場・第五試合';
    }
    const next=campaignNext();if(next.key!==beforeStep)g.modeUnlock=next.title;
-   const firstCard=ownedCardCount()===0;g.drops=collectMonsterDrops(foeOf(g));g.firstCard=firstCard&&ownedCardCount()>0;xp+=2*g.drops.filter(x=>x.duplicate).length+(g.perks?.reward||0);
+   const firstCard=ownedCardCount()===0;g.drops=collectMonsterDrops(foeOf(g));g.firstCard=firstCard&&ownedCardCount()>0;
+   g.gold+=g.drops.reduce((n,item)=>n+item.salvage,0);
+   progress.gold=Math.min(1000000000,progress.gold+g.gold);
+   xp+=g.perks?.reward||0;
    const prev=progress.xp;progress.xp=Math.min(levels.at(-1),prev+xp);g.reward=progress.xp-prev;
    if(level(progress.xp)>level(prev))g.levelUp=level(progress.xp);g.unlocked=heroes.filter((_,i)=>!before[i]&&eligibleHero(i)).map(x=>x.name);save()
  }fight(b.dataset.act)}
@@ -428,9 +431,8 @@ function catalogEntries(kind){
 const catalogNumber=i=>String(i+1).padStart(3,'0');
 // These are display positions only. Saves, drops, gear and encounter IDs are unchanged.
 const monsterSections=[
- ['闘技場',[0,1,2]],['遠征',[3,4,5,6,7]],['森',[8,9,10,14,17]],
- ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]],
- ['闘技場・追加試合',[27,28]]
+ ['闘技場',[0,1,2,27,28]],['遠征',[3,4,5,6,7]],['森',[8,9,10,14,17]],
+ ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]]
 ];
 const catalogSections={
  weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],['闘技場・中盤',[11]],
@@ -583,6 +585,10 @@ function rareRoom(def,rand=Math.random){
 }
 function trailOptionsFor(state,rand=Math.random){
  const {def,round,history}=state;
+ if(def.id==='underworld'&&round===def.rounds-1){
+  const unseen=def.bosses.filter(i=>!progress.trailSeen[i]&&!progress.trailWins[i]);
+  if(unseen.length)return [unseen[Math.floor(rand()*unseen.length)]];
+ }
  if(round!==state.rareRoom||round===def.rounds-1)return optionsFor(def,round,history,rand,false);
  const misses=progress.rareMisses[def.id];
  const offered=misses>=TRAIL_RARE_LIMIT-1||rand()<def.rareRate;
@@ -703,11 +709,15 @@ function gearFigure(type,i,name){return '<figure class="sprite-card">'+gearArt(t
 function cardName(i){return allMonsters[i].name+'のカード'}
 function cardSlots(){return Number.isInteger(progress.openedCardSlots)?Math.min(3,Math.max(0,progress.openedCardSlots)):0}
 function cardOwned(i){return Number.isInteger(i)&&Boolean(allMonsters[i])&&(progress.cards[i]||0)>0}
-function loadoutCards(){return [...new Set(progress.cardEquip.slice(0,cardSlots()).filter(cardOwned))]}
+function loadoutCards(){return validCardEquipment(progress.cardEquip,cardSlots(),progress.cards).filter(i=>i>=0)}
+function canEquipCard(slot,i){
+ if(!cardOwned(i))return false;
+ const used=validCardEquipment(progress.cardEquip,cardSlots(),progress.cards).filter((id,j)=>id===i&&slot!==j).length;
+ return used<progress.cards[i];
+}
 function cardBoost(ids=[]){const x={};for(const i of ids){const [,stat,value]=cardRows[i];x[stat]=(x[stat]||0)+value}return x}
 function setCard(slot,i){
- if(!Number.isInteger(slot)||slot<0||slot>=cardSlots()||(i!==-1&&!cardOwned(i)))return false;
- if(i!==-1&&progress.cardEquip.some((v,j)=>j!==slot&&j<cardSlots()&&v===i))return false;
+ if(!Number.isInteger(slot)||slot<0||slot>=cardSlots()||(i!==-1&&!canEquipCard(slot,i)))return false;
  progress.cardEquip[slot]=i;save();return true;
 }
 function cardsHome(){
@@ -717,6 +727,7 @@ function cardsHome(){
 
  return '<div class="card-slots"><h3>カード装備 <small>'+equipped.length+' / '+cardSlots()+' 枠装備</small></h3>'+
  '<div class="equip-row">'+Array.from({length:cardSlots()},(_,i)=>equipButton('c'+i)).join('')+'</div>'+
+ '<p class="muted">同じカードは所持枚数まで装備でき、効果は重なる。</p>'+
  (cardSlots()<3?'<p class="muted">次の枠は工房で拡張できる。</p>':'')+'</div>';
 }
 function monsterDropTable(f){
@@ -728,6 +739,12 @@ function monsterDropTable(f){
  {kind:'card',key:i,name:cardName(i),rate:cardDropRate(f)}
  ];
 }
+function gearSalvage(id){
+ const gear=itemFor(id);
+ const value=forgeRecipes.find(e=>e.id===id)?.price??goods.find(e=>e.gear&&e.id===id)?.price??
+  (id[0]==='b'?24+9*(gear.attack||0):24+6*gear.max+6*gear.flat);
+ return Math.max(5,Math.floor(value/3));
+}
 function collectMonsterDrops(f,rand=Math.random){
  const items=[];
  for(const item of monsterDropTable(f)){
@@ -738,7 +755,7 @@ function collectMonsterDrops(f,rand=Math.random){
   const duplicate=kind==='gear'&&Boolean(progress.loot[key]);
   if(kind==='gear')progress.loot[key]=true;
   const record=kind+':'+key;progress.dropSeen[record]=true;
-  items.push({...item,duplicate});
+  items.push({...item,duplicate,salvage:duplicate?gearSalvage(key):0});
  }
  return items;
 }
@@ -750,7 +767,7 @@ function dropDetails(f){
  return f?'<div class="drop-panel"><h3>ドロップアイテム</h3><ul>'+monsterDropTable(f).map(item=>'<li><span>'+item.name+'</span> <small>'+({material:'素材',gear:'装備',card:'カード'}[item.kind])+' ・ '+(item.locked?'洞窟クリア後に解放':percent.format(item.rate))+' ・ '+(dropWasSeen(item)?'入手済み':'未入手')+'</small></li>').join('')+'</ul></div>':'';
 }
 function dropResult(){
- return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.duplicate?'（入手済み・経験値＋2）':x.kind==='gear'?'（装備）':' ×1')+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房に「カード枠の拡張」が解放された。</p>':'')+'</div>':'';
+ return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×1')+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房に「カード枠の拡張」が解放された。</p>':'')+'</div>':'';
 }
 function canForge(entry){return Boolean(entry&&!progress.loot[entry.id]&&progress.gold>=entry.price&&entry.recipe.every(([i,n])=>(progress.materials[i]||0)>=n))}
 function forge(id){
