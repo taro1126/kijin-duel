@@ -269,7 +269,7 @@ function openEquip(key){
  dialog.innerHTML='<div class="equip-sheet-head"><div><p class="kicker">装備</p><h2 id="equip-picker-title">'+equipSlotName(key)+'を選ぶ</h2></div><button type="button" data-equip-close aria-label="閉じる" autofocus>✕</button></div>'+
  '<p class="equip-instruction">画像をタップすると切り替わる。'+(key==='weapon'||key==='armor'?' 数値は装備の基礎値。':'')+'</p><div class="equip-grid">'+choices.map(i=>{
   const x=equipEntry(key,i),selected=i===equipCurrent(key);
-  return '<button type="button" class="equip-choice" data-equip-choice="'+i+'" aria-pressed="'+selected+'"><span class="equip-choice-image">'+x.image+(selected?'<span class="equip-checked">'+(i<0?'選択中':'✓ 装備中')+'</span>':'')+'</span><strong>'+x.name+'</strong>'+(x.stats||'<small>'+x.desc+'</small>')+'</button>';
+  return '<button type="button" class="equip-choice" data-equip-choice="'+i+'" aria-pressed="'+selected+'"><span class="equip-choice-image">'+x.image+(selected?'<span class="equip-checked">'+(i<0?'選択中':key==='hero'?'✓ 選択中':'✓ 装備中')+'</span>':'')+'</span><strong>'+x.name+'</strong>'+(x.stats||'<small>'+x.desc+'</small>')+'</button>';
  }).join('')+'</div>'+(key==='hero'?recruitHints():'');
  dialog.showModal();
  dialog.scrollTop=0;
@@ -287,7 +287,7 @@ function tapLoadout(b){
  if(zone){
   zone.innerHTML=loadoutContent();
   zone.querySelector('[data-equip-open="'+key+'"]')?.focus({preventScroll:true});
-  root.querySelector('#equip-notice').textContent=i<0?'カードを外した。':equipEntry(key,i).name+'を装備。';
+  root.querySelector('#equip-notice').textContent=i<0?'カードを外した。':equipEntry(key,i).name+(key==='hero'?'を選択。':'を装備。');
  }
  return true;
 }
