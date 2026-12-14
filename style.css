@@ -100,6 +100,10 @@
 .save-actions{display:flex;flex-wrap:wrap;gap:6px}
 .save-actions button,.save-bar button{min-height:42px}
 .save-actions .save-secondary{background:#30272e;border-color:var(--line)}
+.save-actions .save-delete{background:transparent;border-color:transparent;color:#f4afa5}
+.save-delete-confirm{padding:8px;border:1px solid #9a5f62;border-radius:8px;background:#35262d}
+.save-delete-confirm p{color:#ffd1c9}
+.save-actions .save-delete-final{background:#713d44;border-color:#be7b79;color:#fff4ef}
 .save-bar{display:flex;align-items:center;justify-content:space-between;padding:0 3px;gap:8px;color:var(--gold)}
 .forge-item{grid-template-columns:55px minmax(0,1fr)}
 .forge-icon{width:52px;height:54px}

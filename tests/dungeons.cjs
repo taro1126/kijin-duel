@@ -3,7 +3,7 @@ const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/
 process.chdir(require('node:path').resolve(__dirname,'..'));
 const root={innerHTML:'',listeners:{},querySelector(){return null},addEventListener(k,f){const previous=this.listeners[k];this.listeners[k]=e=>{previous?.(e);f(e)}}};
 const mem={'tame-no-itte-slot-1':JSON.stringify({progress:{xp:9,best:{0:2},loot:{a3:true}},at:'2026-12-13T05:00:00Z'})};
-const context=vm.createContext({rootMock:root,document:{getElementById:()=>root},localStorage:{getItem:k=>mem[k]??null,setItem:(k,v)=>mem[k]=v},assert,console});
+const context=vm.createContext({rootMock:root,document:{getElementById:()=>root},localStorage:{getItem:k=>mem[k]??null,setItem:(k,v)=>mem[k]=v,removeItem:k=>{delete mem[k]}},assert,console});
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
@@ -603,11 +603,35 @@ check(()=>{
  assert.equal(step(heavy,'guard',()=>.5).hp,12);assert.equal(step({...heavy,nextMove:'wall'},'guard',()=>.5).hp,10);
  assert.ok(slotRead(activeSlot).progress.loot.a20);
 });
+check(()=>{
+ showTitle();
+ const other=slotRead(0)?.progress?.xp;
+ slotWrite(1,{...blankProgress(),xp:17});slotWrite(2,{...blankProgress(),xp:20});
+ showTitle();
+ const click=data=>rootMock.listeners.click({target:{closest:()=>({dataset:data,hasAttribute:k=>k==='data-save-cancel'&&data.saveCancel!==undefined})}});
+ assert.ok(rootMock.innerHTML.includes('data-save-delete="1"'));
+ click({saveConfirm:'1'});assert.equal(slotRead(1).progress.xp,17);
+ click({saveDelete:'1'});assert.ok(rootMock.innerHTML.includes('セーブ 2 を削除しますか？'));
+ click({saveCancel:''});assert.equal(slotRead(1).progress.xp,17);
+ click({saveDelete:'1'});click({saveConfirm:'2'});assert.equal(slotRead(2).progress.xp,20);
+ localStorage.setItem(slotStorageKeys[1],JSON.stringify({progress:{xp:18}}));
+ click({saveConfirm:'1'});assert.equal(slotRead(1).progress.xp,18);assert.ok(rootMock.innerHTML.includes('更新されたため'));
+ click({saveDelete:'1'});
+ const remove=localStorage.removeItem;
+ localStorage.removeItem=()=>{throw Error('storage unavailable')};
+ click({saveConfirm:'1'});assert.equal(slotRead(1).progress.xp,18);assert.ok(rootMock.innerHTML.includes('削除できなかった'));
+ localStorage.removeItem=remove;
+ click({saveDelete:'1'});click({saveConfirm:'1'});
+ assert.equal(localStorage.getItem(slotStorageKeys[1]),null);assert.equal(slotRead(1),null);
+ assert.equal(slotRead(0)?.progress?.xp,other);assert.equal(slotRead(2).progress.xp,20);
+ assert.ok(rootMock.innerHTML.includes('セーブ 2 を削除した。'));assert.ok(!rootMock.innerHTML.includes('data-save-delete="1"'));
+ assert.equal(openSlotAtTitle(1),true);assert.equal(progress.xp,0);assert.equal(slotRead(2).progress.xp,20);
+});
 console.log('PASS '+passed);
 `;
-vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v49.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
+vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
 
 const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null},assert});
-vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v49.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
+vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
 console.log('PASS old temporary saves ignored');
