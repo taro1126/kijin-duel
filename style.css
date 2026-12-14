@@ -364,3 +364,5 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .forge-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(59px,1fr))}
 .forge-tabs button{min-width:0;white-space:nowrap;font-size:clamp(.71rem,3vw,.91rem)}
 .catalog-section small{font-weight:normal;color:#cdc0cc}
+
+.trail-incense{margin-left:.4rem;margin-top:.35rem}.shop-mark-panel:not(:empty){margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:10px}.shop-mark-panel summary{cursor:pointer}.shop-mark-panel details p{margin:.45rem 0}

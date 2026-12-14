@@ -22,7 +22,7 @@ check(()=>{assert.equal(catalogEntries('card').filter(x=>x.known).length,5);asse
 check(()=>{progress.hero=0;progress.weapon=5;progress.armor=3;begin(0);g.foe=1;g.nextMove='jab';rootMock.listeners.click({target:{closest:()=>({dataset:{act:'attack'},hasAttribute:()=>false})}});assert.equal(g.end,'win');assert.ok(Array.isArray(g.drops));assert.ok(rootMock.innerHTML.includes('勝利'));assert.equal(g.reward,2)});
 
 const click=(dataset={},...attrs)=>rootMock.listeners.click({target:{closest:()=>({dataset,hasAttribute:k=>attrs.includes(k)})}});
-const startNew=()=>{progress={...progress,xp:0,gold:0,bossTickets:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0},best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},breakthroughs:{},breakSeals:0,oddWins:0,trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:{forest:0,cave:0,underworld:0},materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};home()};
+const startNew=()=>{progress={...progress,xp:0,gold:0,bossTickets:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0,mark:0,incense:0,talisman:0},materialTarget:null,best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},breakthroughs:{},breakSeals:0,oddWins:0,trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:{forest:0,cave:0,underworld:0},materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};home()};
 const finish=()=>{g.foe=1;g.nextMove='jab';click({act:'attack'});assert.equal(g.end,'win')};
 check(()=>{startNew();assert.equal(dungeonOpen(dungeonById.forest),false);assert.equal(dungeonOpen(dungeonById.cave),false);assert.equal(dungeonOpen(dungeonById.underworld),false);click({},'data-roam');assert.equal(g,null);click({start:'forest'},'data-start');assert.equal(run,null);begin(0);finish();assert.equal(g.modeUnlock,'森・3連戦');assert.equal(campaignNext().key,'forest');click({},'data-roam');assert.equal(g.wild,true);finish();assert.equal(g.modeUnlock,undefined);assert.equal(dungeonOpen(dungeonById.forest),true)});
 check(()=>{for(const def of dungeonData.dungeons){const bossRound=def.rounds-1,pool=new Set();for(let j=0;j<300;j++){const opts=optionsFor(def,bossRound,[],()=>j/300);assert.equal(opts.length,1);pool.add(opts[0]);const regular=optionsFor(def,0,[],()=>j/300);assert.equal(regular.length,2);assert.notEqual(regular[0],regular[1]);assert.ok(regular.every(id=>def.normal.includes(id)));}assert.equal(pool.size,def.bosses.length);assert.ok([...pool].every(i=>isBoss(trail[i])&&dungeonForEnemy(trail[i])===def))}});
@@ -523,11 +523,40 @@ check(()=>{
  assert.deepEqual(groups.flatMap(x=>x.targets).sort((a,b)=>a-b),allMonsters.flatMap((_,i)=>canHunt(i)?[i]:[]));
  assert.ok(directedHuntList().includes('霜面の剣客'));
  assert.ok(!directedHuntList().includes('蝕陽の闘王'));
-});console.log('PASS '+passed);
+});
+check(()=>{
+ startNew();progress.gold=600;
+ const by=id=>goods.find(x=>x.id===id);
+ for(const id of ['mark','incense','talisman']){assert.ok(!shopVisible(by(id)));assert.equal(buyFromShop(id),null)}
+ progress.dungeonClears.forest=1;assert.ok(shopVisible(by('mark'))&&!shopVisible(by('incense')));
+ assert.equal(buyFromShop('mark'),'素材の目印');assert.ok(!markMaterial(0));progress.duelSeen[0]=true;
+ assert.ok(markMaterial(0));assert.equal(progress.supplies.mark,0);assert.equal(slotRead(activeSlot).progress.materialTarget,0);
+ const other=collectMonsterDrops(wild[0],()=>.99);assert.equal(other.length,0);assert.equal(progress.materialTarget,0);
+ const drops=collectMonsterDrops(foes[0],()=>.99);assert.equal(drops.length,1);assert.equal(drops[0].qty,2);assert.equal(progress.materials[0],2);assert.equal(progress.materialTarget,null);
+ assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);
+ progress.dungeonClears.cave=1;assert.ok(shopVisible(by('incense'))&&!shopVisible(by('talisman')));
+ progress.best[0]=1;assert.equal(buyFromShop('incense'),'誘い香');
+ assert.ok(startTrail('forest'));assert.equal(progress.supplies.incense,1);
+ assert.ok(startTrail('forest',true));assert.equal(progress.supplies.incense,0);assert.equal(slotRead(activeSlot).progress.supplies.incense,0);
+ const def=dungeonById.forest,room={...run,def,round:1,rareRoom:1,history:[def.normal[0]],perks:{rareFind:10}};
+ progress.rareMisses.forest=0;assert.ok(!trailOptionsFor({...room,incense:false},()=>.42).some(i=>def.rare.includes(i)));
+ assert.ok(trailOptionsFor(room,()=>.42).some(i=>def.rare.includes(i)));
+ progress.dungeonClears.underworld=1;assert.equal(buyFromShop('talisman'),'身代わり札');assert.equal(buyFromShop('talisman'),'身代わり札');assert.equal(buyFromShop('talisman'),null);
+ assert.ok(startTrail('forest'));beginTrail(run.options[0]);g.hp=1;g.nextMove='heavy';click({act:'charge'});
+ assert.equal(g.hp,1);assert.equal(g.end,null);assert.ok(g.talismanSpent);assert.equal(progress.supplies.talisman,1);assert.equal(slotRead(activeSlot).progress.supplies.talisman,1);
+ assert.ok(rootMock.innerHTML.includes('身代わり札でHP1'));
+ finish();click({},'data-next');beginTrail(run.options[0]);assert.equal(g.talismanReady,false);
+ g.hp=1;g.nextMove='heavy';click({act:'charge'});assert.equal(g.end,'loss');assert.equal(progress.supplies.talisman,1);
+ progress.best[FINAL_DUEL]=1;startEndless();g.hp=1;g.nextMove='heavy';click({act:'charge'});
+ assert.equal(g.end,'loss');assert.equal(progress.supplies.talisman,1);
+ assert.equal(normalProgress({xp:0,materialTarget:999,supplies:{mark:100,incense:100,talisman:100}}).materialTarget,null);
+ assert.deepEqual(Object.values(normalProgress({xp:0,supplies:{mark:100,incense:100,talisman:100}}).supplies),[0,0,3,3,2]);
+});
+console.log('PASS '+passed);
 `;
-vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v38.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
+vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v49.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
 
 const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null},assert});
-vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v38.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
+vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v49.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
 console.log('PASS old temporary saves ignored');
