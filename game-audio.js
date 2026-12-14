@@ -1,7 +1,8 @@
 const flickAudio=(()=>{
  const storageKey='tame-no-itte:flick-audio';
- let enabled=false,playing=null,ctx=null,master,music,fx,noise=null,loop=0,next=0,cursor=0,error=false,pending=null;
- try{enabled=localStorage.getItem(storageKey)==='on'}catch{}
+ let enabled=true,playing=null,ctx=null,master,music,fx,noise=null,loop=0,next=0,cursor=0,error=false,pending=null;
+ // Default to ON, but respect an explicit OFF in this browser.
+ try{enabled=localStorage.getItem(storageKey)!=='off'}catch{}
  function setup(){
   if(ctx)return true;
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
