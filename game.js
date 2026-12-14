@@ -419,11 +419,12 @@ function enemyOmen(g,move,base){
   (rageBoost(foeOf(g),g.turn)?'<p class="turn-enemy-message">長期戦で敵の攻撃が激化。</p>':'')+'</div></div>';
 }
 function fight(focus){
+ const entering=!root.querySelector?.('.battle-screen');
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn);
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
  const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
- root.innerHTML='<section data-music="'+soundtrack+'" class="card '+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
+ root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
  (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
  (g.breakRoll!==undefined?'<p class="gold" role="status">限界突破の印（'+percent.format(g.breakRoll)+'）：'+(g.breakAward?'獲得！':'今回は落ちなかった')+'</p>':'')+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
@@ -431,11 +432,12 @@ function fight(focus){
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
  (g.end&&g.endless?endlessResult(g):g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g)):enemyOmen(g,move,base)+turnControls(g,base,isHidden(g))+'<p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
  '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow">'+(g.endless?'<button data-endless>中断する（記録なし）</button>':'<button data-home>拠点へ戻る</button>')+'</div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
+ if(entering)root.querySelector?.('.battle-screen')?.scrollIntoView?.({block:'start',behavior:'instant'});
  if(g.end==='loss'){
   const banner=root.querySelector('.defeat-banner');
   banner?.focus({preventScroll:true});
   banner?.scrollIntoView({block:'nearest'});
- }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-endless-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus()
+ }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-endless-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus({preventScroll:true})
 }
 function duelResultControls(state){
  const hall=state.rift?'<button data-rift-enter>狭間へ戻る</button>':'<button data-arena>闘技場へ</button>';
@@ -1454,8 +1456,9 @@ function sealedCardArt(i,extra){
  const [x,y,zoom]=cardPortraits[key]||[50,48,155];
  const focus='--portrait-x:'+(-x)+'%;--portrait-y:'+(-y)+'%;--portrait-scale:'+zoom+'%';
  const emblem=tone==='legend'?'<span class="visually-hidden">✦</span><svg class="legend-glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 .8 12.6 7.4 19.2 10 12.6 12.6 10 19.2 7.4 12.6 .8 10 7.4 7.4Z" fill="currentColor"/><path d="m10 5 1.5 3.5L15 10l-3.5 1.5L10 15l-1.5-3.5L5 10l3.5-1.5z" fill="#fff4df"/></svg>':cardRankMarks[f.rank];
- return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'" style="'+focus+'"><span class="sealed-window">'+
- art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+emblem+'</span></span>';
+ const painted=key==='kijin-god'||key==='kijin-odd';
+ return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+(painted?' has-card-portrait':'')+'" style="'+focus+'"><span class="sealed-window">'+
+ (painted?'<img class="sealed-creature card-portrait-hd" src="assets/cards/'+key+'.webp" width="600" height="800" alt="">':art('figures',enemySprites[f.name],'sealed-creature'))+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+emblem+'</span></span>';
 }
 function catalogArt(entry,extra){
  return entry.cardId!==undefined?sealedCardArt(entry.cardId,extra):entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra);
