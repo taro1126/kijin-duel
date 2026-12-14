@@ -795,13 +795,16 @@ function dungeonForEnemy(f){
  const i=trail.indexOf(f);
  return dungeonData.dungeons.find(d=>[...d.normal,...d.rare,...d.bosses].includes(i));
 }
+function stageArt(id,locked=false){
+ return '<img class="dungeon-stage-art'+(locked?' is-locked':'')+'" src="assets/stages/'+id+'.webp" alt="" width="640" height="240" loading="lazy" decoding="async">';
+}
 function showDungeons(goal){
  g=null;run=null;
  root.innerHTML='<section class="card dungeon-list venue">'+venueHeader('連戦','dungeons')+'<p>道中は2択。戦闘後に自動回復せず、残りHPと気力を次の戦闘に持ち越す。</p><div class="stack">'+dungeonData.dungeons.map(d=>{
  const opened=dungeonOpen(d), clear=dungeonClearCount(d.id);
  const prior={cave:['forest','森'],underworld:['cave','洞窟']}[d.id];
  const key=prior&&!dungeonClearCount(prior[0])?prior[1]+'をクリアすると解放':'決闘'+({forest:1,cave:2,underworld:3}[d.id])+'に勝つと解放';
- return '<article class="dungeon-tile theme-'+d.id+'"><div class="dungeon-heading"><h3>'+(!opened?lockGlyph():'')+d.title+'</h3><strong>'+d.rounds+'連戦</strong></div><p>'+d.text+'</p><small>'+(opened?'目安 Lv.'+d.level+' ・ クリア '+clear+'回':key)+'</small><button data-start="'+d.id+'" '+(opened?'':'disabled')+'>'+(opened?d.name+'へ':'未解放')+'</button>'+(opened&&progress.supplies.incense?'<button class="trail-incense" data-incense-start="'+d.id+'">誘い香を使って出発（'+progress.supplies.incense+'個）</button>':'')+'</article>';
+ return '<article class="dungeon-tile theme-'+d.id+'"><div class="dungeon-heading"><h3>'+(!opened?lockGlyph():'')+d.title+'</h3><strong>'+d.rounds+'連戦</strong></div>'+stageArt(d.id,!opened)+'<p>'+d.text+'</p><small>'+(opened?'目安 Lv.'+d.level+' ・ クリア '+clear+'回':key)+'</small><button data-start="'+d.id+'" '+(opened?'':'disabled')+'>'+(opened?d.name+'へ':'未解放')+'</button>'+(opened&&progress.supplies.incense?'<button class="trail-incense" data-incense-start="'+d.id+'">誘い香を使って出発（'+progress.supplies.incense+'個）</button>':'')+'</article>';
  }).join('')+(endlessOpen()?endlessTile():'')+'</div></section>';
  (root.querySelector('[data-start="'+(goal??'')+'"]:not(:disabled)')||root.querySelector('[data-home]'))?.focus();
 }
@@ -852,7 +855,7 @@ function trailResult(reward){
 const endlessOpen=()=>Boolean(progress.best[FINAL_DUEL]);
 function endlessTile(){
  const best=progress.endlessRecords[0]?.wins||0;
- return '<article class="dungeon-tile theme-underworld"><div class="dungeon-heading"><h3>無限連戦</h3><strong>自己ベスト '+best+'体</strong></div><p>倒れるまで終わらない、最後の腕試し。</p><button data-endless>無限連戦へ</button></article>';
+ return '<article class="dungeon-tile theme-endless"><div class="dungeon-heading"><h3>無限連戦</h3><strong>自己ベスト '+best+'体</strong></div>'+stageArt('endless')+'<p>倒れるまで終わらない、最後の腕試し。</p><button data-endless>無限連戦へ</button></article>';
 }
 function showEndless(){
  if(!endlessOpen())return;

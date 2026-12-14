@@ -81,6 +81,9 @@
 .dungeon-tile p{margin:.35rem 0}
 .dungeon-tile small{display:block;margin:.36rem 0;color:#d9ccc8}
 .dungeon-tile button{min-height:44px}
+.theme-endless{--theme-bg:#493032;--theme-border:#996253;--theme-ink:#ffd0aa}
+.dungeon-stage-art{display:block;width:100%;height:auto;max-height:148px;aspect-ratio:8/3;object-fit:cover;margin:.65rem 0 .55rem;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-bg)}
+.dungeon-stage-art.is-locked{filter:saturate(.45) brightness(.67)}
 .dungeon-pick{border-color:var(--theme-border)}
 .dungeon-pick .kicker{color:var(--theme-ink)}
 .dungeon-pick .faceoff{background:radial-gradient(ellipse at 50% 65%,var(--theme-bg),#211f27 75%)}
