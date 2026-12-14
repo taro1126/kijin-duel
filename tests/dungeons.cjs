@@ -237,6 +237,10 @@ check(()=>{
  assert.ok(setCard(0,0));assert.ok(!setCard(1,0));assert.ok(!setCard(2,0));
  assert.deepEqual(loadoutCards(),[0]);assert.equal(cardBoost([0,0]).guard,1);
  assert.ok(equipmentChoices('c0').includes(0));assert.ok(!equipmentChoices('c2').includes(0));
+ for(const id of [0,1,2,7,14,17,31,32])progress.cards[id]=1;
+ progress.cardEquip=[0,-1,17];
+ assert.deepEqual(equipmentChoices('c0'),[31,32,7,14,1,2,0,-1]);
+ assert.deepEqual(equipmentChoices('c2'),[31,32,17,7,14,1,2,-1]);
  assert.ok(setCard(0,-1));assert.ok(setCard(2,0));assert.deepEqual(slotRead(activeSlot).progress.cardEquip,[-1,-1,0]);
  const old=normalProgress({xp:0,cards:{0:3,31:2},cardShards:4,openedCardSlots:3,cardEquip:[0,0,31]});
  assert.deepEqual(old.cardEquip,[0,-1,31]);assert.equal(old.cards[0],1);assert.equal(old.cards[31],1);assert.equal(old.cardShards,7);

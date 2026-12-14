@@ -250,7 +250,10 @@ function equipmentChoices(key){
  const group=equipmentGroups[key];
  if(group)return group.items.flatMap((_,i)=>group.eligible(i)?[i]:[]);
  if(!/^c[0-2]$/.test(key)||Number(key[1])>=cardSlots())return [];
- return [-1,...allMonsters.flatMap((_,i)=>canEquipCard(Number(key[1]),i)?[i]:[])];
+ const slot=Number(key[1]);
+ const owned=allMonsters.flatMap((f,i)=>canEquipCard(slot,i)?[i]:[]);
+ owned.sort((a,b)=>cardEquipRanks.indexOf(allMonsters[a].rank)-cardEquipRanks.indexOf(allMonsters[b].rank)||a-b);
+ return [...owned,-1];
 }
 function equipButton(key){
  const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key);
@@ -877,6 +880,7 @@ const cardSourceRows=[...lootData.rows,...dungeonData.additions.slice(0,PRE_RARE
  ['奇人の仮面片','guardKi']
 ];
 const cardRankNames={common:'コモン',uncommon:'アンコモン',rare:'レア',boss:'ボス',legend:'レジェンド'};
+const cardEquipRanks=['legend','boss','rare','uncommon','common'];
 const cardTierEffects={
  common:  {rareFind:10,atk:1,spell:1,hp:3,start:1,def:1,risk:1,guard:1,heal:1,reward:1,guardKi:1},
  uncommon:{rareFind:12,atk:2,spell:2,hp:4,start:1,def:1,risk:2,guard:2,heal:2,reward:1,guardKi:1},
