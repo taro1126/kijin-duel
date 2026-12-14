@@ -33,6 +33,14 @@
  function clearClock(){cancelAnimationFrame(frame);clearTimeout(nextTimer);frame=nextTimer=0;clearGesture()}
  function swipeDirection(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}
  function cueSvg(key){return '<svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+cues[key].svg+'</svg>'}
+ function audioButton(){
+  return '<button type="button" class="flick-audio-toggle" data-flick-audio aria-pressed="'+flickAudio.enabled+'">音 '+(flickAudio.enabled?'ON':'OFF')+'</button>';
+ }
+ function refreshAudioButton(){
+  const b=root.querySelector('[data-flick-audio]');if(!b)return;
+  b.setAttribute('aria-pressed',String(flickAudio.enabled));
+  b.textContent=flickAudio.error?'音を再試行':flickAudio.enabled?'音 ON':'音 OFF';
+ }
  function headline(){
   return '<div class="flick-head"><div><p class="kicker">闘技場 ・ 試遊</p><h2>フリック決闘</h2></div><button type="button" data-flick-exit>闘技場へ</button></div>'
  }
@@ -44,7 +52,7 @@
    '<div class="flick-guide" aria-label="敵の動きの見分け方">'+
     ['wall','jab','heavy'].map((key,i)=>'<div class="flick-cue cue-'+key+'">'+cueSvg(key)+'<span>'+['盾を構える','小さく踏み込む','大きく振りかぶる'][i]+'</span></div>').join('')+'</div>'+
    '<div class="flick-legend" aria-label="操作のアイコン">'+commands.map(c=>'<span class="flick-'+c.id+'">'+commandIcon(c.id)+'<small>'+c.arrow+' '+c.label+'</small></span>').join('')+'</div>'+
-   '<p class="muted flick-tip">矢印キーでも選べる。</p><button type="button" data-flick-start>試遊を始める</button></section>';
+   '<p class="muted flick-tip">矢印キーでも選べる。音をONにするとBGMと効果音が鳴る。</p><div class="flick-intro-actions"><button type="button" data-flick-start>試遊を始める</button>'+audioButton()+'</div></section>';
   root.querySelector('[data-flick-start]')?.focus({preventScroll:true});
  }
  function dealt(s){return s.turnDamage?.dealt||0}
@@ -67,7 +75,7 @@
   const interactive=phase==='choose';
   const end=phase==='end';
   root.innerHTML='<section class="card flick-duel" data-flick-screen>'+headline()+
-   '<div class="flick-meta"><strong>第 '+(s.turn+(cue?1:0))+' 手</strong><span>気力 <b>'+s.mp+' / '+MP_MAX+'</b></span></div>'+
+   '<div class="flick-meta"><strong>第 '+(s.turn+(cue?1:0))+' 手</strong><span>気力 <b>'+s.mp+' / '+MP_MAX+'</b></span>'+audioButton()+'</div>'+
    '<div class="faceoff flick-stage"><figure class="duelist">'+art('figures',heroSprite(s.c))+damagePop(received(s),'received')+
     '<figcaption>自分 HP '+s.hp+' / '+s.max+'</figcaption>'+fillHp(s.hp,s.max)+'</figure>'+
     '<figure class="duelist foe '+(cue?'flick-pose pose-'+cue:'')+'">'+enemy+
@@ -106,12 +114,14 @@
   if(!ui()||!match)return;
   choose();remaining=TURN_MS;
   match.phase=document.hidden?'paused':'choose';
+  if(document.hidden)flickAudio.battle(false);
   show();deadline=performance.now()+remaining;updateClock();
   if(match.phase==='choose')frame=requestAnimationFrame(tick);
  }
  function start(){
   clearClock();
   match={state:{...fresh(0),foe:trialFoe.hp,flickFoe:trialFoe},phase:'ready',previous:null,available:new Set(),misses:0,result:''};
+  flickAudio.wake().then(refreshAudioButton);flickAudio.battle(true);
   begin();
   ui()?.scrollIntoView({block:'start',behavior:'instant'});
  }
@@ -119,7 +129,7 @@
   if(match?.phase!=='choose'||!ui())return false;
   if(performance.now()>=deadline)id='wait';
   if(id!=='wait'&&!match.available.has(id))return false;
-  updateClock();clearClock();
+  updateClock();clearClock();flickAudio.effect(id);
   if(id==='wait'){finishAction(id);return true}
   const surface=pad(),selected=surface?.querySelector('[data-flick-command="'+id+'"]');
   if(!selected){finishAction(id);return true}
@@ -143,6 +153,7 @@
   match.state=state;match.result=text+(dealt(state)?' ・ 与ダメ '+dealt(state):'')+(received(state)?' ・ 被ダメ '+received(state):'');
   match.phase=state.end?'end':'result';show();updateClock();
   if(!state.end)nextTimer=setTimeout(begin,RESULT_MS);
+  else{flickAudio.battle(false);flickAudio.effect(state.end)}
   return true;
  }
  root.addEventListener('click',e=>{
@@ -150,8 +161,12 @@
   if(b.hasAttribute('data-flick-open'))showIntro();
   else if(b.hasAttribute('data-flick-start'))start();
   else if(b.dataset.flickCommand!==undefined&&e.detail===0&&!b.disabled)resolve(b.dataset.flickCommand);
-  else if(b.hasAttribute('data-flick-exit')){clearClock();match=null;showArena()}
+  else if(b.hasAttribute('data-flick-audio')){
+   (flickAudio.error?flickAudio.wake():flickAudio.toggle()).then(refreshAudioButton);refreshAudioButton();
+  }
+  else if(b.hasAttribute('data-flick-exit')){clearClock();flickAudio.battle(false);match=null;showArena()}
   else if(b.hasAttribute('data-flick-resume')&&match?.phase==='paused'){
+   flickAudio.wake().then(refreshAudioButton);flickAudio.battle(true);
    match.phase='choose';show();deadline=performance.now()+remaining;tick();
   }
  });
@@ -189,6 +204,6 @@
  });
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden||match?.phase!=='choose'||!ui())return;
-  remaining=Math.max(0,deadline-performance.now());clearClock();match.phase='paused';show();updateClock();
+  remaining=Math.max(0,deadline-performance.now());clearClock();flickAudio.battle(false);match.phase='paused';show();updateClock();
  });
 })();

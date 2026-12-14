@@ -795,14 +795,26 @@ function dungeonForEnemy(f){
  const i=trail.indexOf(f);
  return dungeonData.dungeons.find(d=>[...d.normal,...d.rare,...d.bosses].includes(i));
 }
+const stageRuneMarks=[
+ 'M57 12v9m0-8 5 2-5 3','M57 12l4 9m0-9-4 9','M57 12v9m0-7 5-2m-5 6 5-2','M57 12l5 4-5 5z',
+ 'M62 12h-5v9m0-4h4','M57 13l5 3-5 5m5-5v5','M57 12v9m0-4 5-4m-5 4 5 4','M57 12h5v9m-5-4h5'
+];
+function stageSealingArt(){
+ const links=Array.from({length:24},(_,i)=>'<rect class="stage-chain-link '+(i%2?'stage-chain-edge':'')+'" x="'+(i*32-371)+'" y="'+(i%2?-4:-7)+'" width="38" height="'+(i%2?8:14)+'" rx="'+(i%2?3:6)+'"/>').join('');
+ const chains=[21,-21].map(a=>'<g transform="translate(320 120) rotate('+a+')">'+links+'</g>').join('');
+ const marks=stageRuneMarks.map((mark,i)=>'<path transform="rotate('+(i*45)+' 60 60)" d="'+mark+'"/>').join('');
+ const corners=Array.from({length:4},(_,i)=>'<path transform="rotate('+(i*90)+' 60 60)" d="M56 5l4-4 4 4-4 5ZM55 31l5-4 5 4M60 33v6"/>').join('');
+ return '<div class="stage-seal" aria-hidden="true"><svg class="stage-chain" viewBox="0 0 640 240" preserveAspectRatio="none" focusable="false">'+chains+'</svg>'+
+  '<svg class="stage-rune" viewBox="0 0 120 120" focusable="false"><circle class="stage-rune-core" cx="60" cy="60" r="51"/>'+
+   '<g class="stage-rune-trace" fill="none" stroke-linejoin="round" stroke-linecap="round"><circle cx="60" cy="60" r="51" stroke-width="1.5"/><circle cx="60" cy="60" r="34" stroke-width=".9" stroke-dasharray="18 3 1 3"/>'+
+    '<path opacity=".58" d="M60 28 92 60 60 92 28 60Z M43 43h34v34H43Z"/>'+
+    '<g stroke-width="1.5">'+marks+corners+'</g><path stroke-width="2.1" d="M60 38 76 60 60 82 44 60Z M60 38v44M44 60h32"/>'+
+    '<path class="stage-rune-point" stroke-width="1" d="M60 53l6 7-6 7-6-7Z"/></g></svg></div>';
+}
+const sealedStageArt=stageSealingArt();
 function stageArt(id,locked=false){
  const art='<img class="dungeon-stage-art'+(locked?' is-locked':'')+'" src="assets/stages/'+id+'.webp" alt="" width="640" height="240" loading="lazy" decoding="async">';
- if(!locked)return art;
- return '<div class="stage-locked-art">'+art+'<div class="stage-seal" aria-hidden="true"><svg viewBox="0 0 96 96" focusable="false">'+
-  '<path class="stage-seal-shackle" d="M30 46V29a18 18 0 0 1 36 0v17"/><path class="stage-seal-shine" d="M30 44V29a18 18 0 0 1 36 0v15"/>'+
-  '<rect class="stage-seal-body" x="17" y="42" width="62" height="44" rx="9"/><path class="stage-seal-inset" d="M26 50h44M27 79h42"/>'+
-  '<path class="stage-seal-keyhole" d="M48 53a7 7 0 0 0-3.5 13.1L43 75h10l-1.5-8.9A7 7 0 0 0 48 53Z"/>'+
-  '<circle cx="26" cy="57" r="1.6" fill="#f5d39e"/><circle cx="70" cy="57" r="1.6" fill="#f5d39e"/></svg></div></div>';
+ return locked?'<div class="stage-locked-art">'+art+sealedStageArt+'</div>':art;
 }
 function showDungeons(goal){
  g=null;run=null;
