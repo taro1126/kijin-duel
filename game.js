@@ -547,7 +547,7 @@ function showRift(){
  root.innerHTML='<section class="card rift-battle"><div class="catalog-top"><button data-catalog-open>← 図鑑</button><h2>空間の狭間</h2><span></span></div><p class="kicker">存在しない頁</p>'+
  '<div class="rift-page"><strong class="rift-number">No. 000</strong>'+(seen?art('figures',enemySprites[f.name],'catalog-large-art'):'<span class="rift-mark" aria-hidden="true">◇</span>')+
  '<h3>'+(seen?f.name:'登録なし')+'</h3><p class="muted">すべての頁を埋めたはずなのに、まだ一枚だけ、めくれる。</p></div>'+
- (progress.oddWins?'<p class="gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(progress.oddWins))+'</p>':'')+
+ (progress.oddWins?'<p class="gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(breakSealsEarned(progress)))+'</p>':'')+
  '<button type="button" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button></section>';
  root.querySelector('[data-rift-battle]')?.focus();
 }
@@ -1074,9 +1074,11 @@ function forgeFlags(entry){
  const gold=progress.gold>=entry.price,materials=hasForgeMaterials(entry);
  return gold?(materials?'作成可':'素材不足'):(materials?'資金不足':'資金・素材不足');
 }
-const breakSealRate=priorWins=>Math.max(.01,2**(-priorWins));
+// Each upgraded weapon has consumed exactly one seal, including in existing saves.
+const breakSealsEarned=p=>p.breakSeals+Object.values(p.breakthroughs).filter(v=>v===true).length;
+const breakSealRate=earned=>Math.max(.01,2**(-earned));
 function rollBreakSeal(state,rand=Math.random){
- const rate=breakSealRate(progress.oddWins);
+ const rate=breakSealRate(breakSealsEarned(progress));
  progress.oddWins=Math.min(1000000000,progress.oddWins+1);
  state.breakRoll=rate;state.breakAward=rate===1||rand()<rate;
  if(state.breakAward)progress.breakSeals=Math.min(1000000000,progress.breakSeals+1);

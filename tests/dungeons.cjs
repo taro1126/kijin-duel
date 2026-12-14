@@ -398,9 +398,13 @@ check(()=>{
  assert.ok(!breakWeapon(18));assert.ok(!breakWeapon(100));assert.equal(effectiveWeapon(18).cardRate,4);
  const rates=Array.from({length:10},(_,i)=>breakSealRate(i));assert.equal(rates.join(','),'1,0.5,0.25,0.125,0.0625,0.03125,0.015625,0.01,0.01,0.01');
  const second={};rollBreakSeal(second,()=>.5);assert.equal(second.breakRoll,.5);assert.ok(!second.breakAward);assert.equal(progress.oddWins,2);
- const third={};rollBreakSeal(third,()=>.24);assert.equal(third.breakRoll,.25);assert.ok(third.breakAward);
- assert.ok(breakWeapon(18));assert.equal(progress.breakSeals,0);assert.equal(normalProgress(progress).oddWins,3);
- const legacy=normalProgress({xp:50,best:{5:3,6:2}});assert.equal(legacy.oddWins,1);assert.equal(legacy.breakSeals,1);
+ assert.equal(breakSealsEarned(progress),1);
+ showRift();assert.ok(rootMock.innerHTML.includes('限界突破の印：50%'));
+ const third={};rollBreakSeal(third,()=>.49);assert.equal(third.breakRoll,.5);assert.ok(third.breakAward);
+ const miss={};rollBreakSeal(miss,()=>.25);assert.equal(miss.breakRoll,.25);assert.ok(!miss.breakAward);
+ assert.equal(breakSealRate(breakSealsEarned(progress)),.25);
+ assert.ok(breakWeapon(18));assert.equal(progress.breakSeals,0);assert.equal(normalProgress(progress).oddWins,4);assert.equal(breakSealsEarned(normalProgress(progress)),2);assert.equal(breakSealRate(breakSealsEarned(normalProgress(progress))),.25);
+ const legacy=normalProgress({xp:50,best:{5:3,6:2}});assert.equal(legacy.oddWins,1);assert.equal(legacy.breakSeals,1);assert.equal(breakSealRate(breakSealsEarned(legacy)),.5);const oldGrind=normalProgress({xp:50,best:{5:3,6:2},oddWins:30,breakSeals:0,breakthroughs:{0:true}});assert.equal(breakSealRate(breakSealsEarned(oldGrind)),.5);
  showArena();assert.ok(!rootMock.innerHTML.includes('奇人'));
  assert.ok(!catalogEntries('card').some(x=>x.name.includes('奇人')));
  const sources=new Set([...forgeRecipes.map(e=>e.id),...goods.filter(x=>x.gear).map(x=>x.id),...Object.values(dungeonRewards),'b16',...bookMonsters().flatMap(f=>monsterDropTable(f).filter(x=>x.kind==='gear').map(x=>x.key))]);
