@@ -7,7 +7,7 @@ const context=vm.createContext({rootMock:root,document:{getElementById:()=>root}
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
-check(()=>{assert.equal(blades.length,19);assert.equal(armors.length,19);assert.equal(forgeRecipes.length,25)});
+check(()=>{assert.equal(blades.length,21);assert.equal(armors.length,21);assert.equal(forgeRecipes.length,25)});
 check(()=>{assert.equal(allMonsters.length,33);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
 check(()=>{assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);assert.equal(collectMonsterDrops(foes[0],()=>.035).some(x=>x.kind==='card'),false);assert.equal(progress.materials[0],1)});
@@ -197,7 +197,7 @@ check(()=>{
  const a=gearStats('a',armors[5]);assert.ok(a.includes('最大HP')&&a.includes('防御力')&&a.includes('被弾')&&a.includes('毎ターン終了時 HP＋1'));
  assert.ok(gearStats('a',armors[2]).includes('気力 <b>＋1'));
  assert.ok(gearStats('b',blades[0]).includes('盾を貫通'));assert.ok(gearStats('b',blades[2]).includes('必殺でHP＋4'));
- showShop();assert.ok(rootMock.innerHTML.includes('gear-stats-a'));
+ shopTab='a';showShop();assert.ok(rootMock.innerHTML.includes('gear-stats-a'));shopTab='item';
 });
 check(()=>{
  assert.equal(catalogNumber(25),'026');assert.equal(catalogEntries('enemy')[25].name,'冥府の渡し守');
@@ -296,7 +296,7 @@ check(()=>{
  assert.ok(!gearArt('a',11,'x').includes('armor-face-right'));assert.ok(!gearArt('b',7,'x').includes('armor-face-right'));
 });
 check(()=>{
- assert.equal(REDRAWN_ARMOR.size,armors.length-1);assert.ok(!REDRAWN_ARMOR.has(12));assert.deepEqual([...LEFT_FACING_ARMOR],[12]);
+ assert.equal(REDRAWN_ARMOR.size,18);assert.ok(!REDRAWN_ARMOR.has(12));assert.deepEqual([...LEFT_FACING_ARMOR],[12]);
  for(const i of REDRAWN_ARMOR){assert.ok(gearArt('a',i,'x').includes('.webp?v=31'));assert.ok(!gearArt('a',i,'x').includes('armor-face-right'))}
  assert.ok(!gearArt('a',12,'x').includes('?v=31'));assert.ok(!gearArt('b',16,'x').includes('?v=31'));
 });
@@ -579,6 +579,29 @@ check(()=>{
   progress.heroUnlocks[i]=true;
  }
  assert.equal(recruitHints(),'');
+});
+
+check(()=>{
+ startNew();progress.gold=999;
+ const by=id=>goods.find(item=>item.id===id);
+ showShop();
+ shopTab='b';assert.ok(!shopControls().includes('傷薬')&&!shopControls().includes('風渡りの刃'));assert.equal(buyFromShop('b19'),null);
+ progress.dungeonClears.forest=1;
+ assert.ok(shopControls().includes('風渡りの刃')&&!shopControls().includes('風旅の軽衣')&&!shopControls().includes('晶砕きの槌'));
+ assert.equal(buyFromShop('b19'),'風渡りの刃');assert.ok(eligibleBlade(19));assert.equal(buyFromShop('b19'),null);
+ progress.dungeonClears.cave=1;assert.ok(shopVisible(by('b20'))&&!shopVisible(by('a20')));
+ shopTab='a';assert.ok(shopControls().includes('風旅の軽衣')&&!shopControls().includes('風渡りの刃'));
+ progress.dungeonClears.underworld=1;assert.equal(buyFromShop('a20'),'星鉄の胸甲');assert.ok(eligibleArmor(20));
+ shopTab='item';assert.ok(shopControls().includes('誘い香')&&!shopControls().includes('星鉄の胸甲'));
+ const a={...fresh(1,19),nextMove:'jab',foe:99};
+ assert.equal(step({...a,chargeStreak:1},'attack',()=>.5).turnDamage.dealt,step(a,'attack',()=>.5).turnDamage.dealt+3);
+ assert.equal(step({...fresh(1,20),nextMove:'wall',foe:99},'attack',()=>.5).turnDamage.dealt,8);
+ const light={...fresh(1,0,19),hp:10,foe:99,nextMove:'wall'};
+ assert.equal(step(light,'charge',()=>.5).hp,13);
+ assert.equal(step({...light,nextMove:'jab'},'charge',()=>.5).hp<10,true);
+ const heavy={...fresh(1,0,20),hp:10,foe:99,nextMove:'jab'};
+ assert.equal(step(heavy,'guard',()=>.5).hp,12);assert.equal(step({...heavy,nextMove:'wall'},'guard',()=>.5).hp,10);
+ assert.ok(slotRead(activeSlot).progress.loot.a20);
 });
 console.log('PASS '+passed);
 `;

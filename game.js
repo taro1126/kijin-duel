@@ -92,13 +92,15 @@ function step(g,a,rand=Math.random){
   const lanternPower=g.c===4&&g.mp>=6&&m!=='wall'?3:0;
   const chain=m!=='wall'&&g.attackStreak?(blade.attackChain||0):0;
   const finish=m!=='wall'&&g.foe*3<=foeOf(g).hp?(blade.finisher||0):0;
-  hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower+chain+finish,rand);
-  msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'')+(chain?' 連撃！':'')+(finish?' 追い打ち！':'');
+  const charged=m!=='wall'&&g.chargeStreak?(blade.afterCharge||0):0;
+  hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower+chain+finish+charged,rand);
+  msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'')+(chain?' 連撃！':'')+(finish?' 追い打ち！':'')+(charged?' ため斬り！':'');
   if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained)msg+=' 気力＋'+gained+'。'}
  }
  if(a==='charge'){
   const gained=addKi(chargeGain(g));hurt=d?d+chargeRisk(g):0;
-  msg='ため：気力＋'+gained+'。'+(d?' 無防備で被ダメージ＋'+chargeRisk(g)+'。':'');
+  const heal=m==='wall'?healHp(armor.chargeWallHeal||0):0;
+  msg='ため：気力＋'+gained+'。'+(d?' 無防備で被ダメージ＋'+chargeRisk(g)+'。':'')+(heal?' HP＋'+heal+'。':'');
  }
  if(a==='guard'){
   hurt=Math.ceil(d/armor.block)-(perks.guard||0);msg='まもり：被ダメージを抑えた。';
@@ -128,6 +130,7 @@ function step(g,a,rand=Math.random){
   n.hp=1;n.talismanReady=false;n.talismanSpent=true;msg+=' 身代わり札でHP1で踏みとどまった！';
  }
  n.turnDamage={dealt:hit,received};
+ if(a==='guard'&&d&&armor.guardHeal&&n.hp>0&&!n.talismanSpent){const healed=healHp(armor.guardHeal);if(healed)msg+=' '+armor.name+'でHP＋'+healed+'。'}
  if(armor.regen&&n.hp>0&&!n.talismanSpent){const healed=healHp(armor.regen);if(healed)msg+=' '+armor.name+'でHP＋'+healed+'。'}
  n.attackStreak=a==='attack'&&m!=='wall';n.turn++;n.chargeStreak=a==='charge'?(g.chargeStreak||0)+1:0;n.end=n.foe===0?'win':n.hp===0?'loss':null;n.nextMove=n.end?null:planIntent(n,rand);n.logs.unshift(msg);return n;
 }
@@ -174,12 +177,15 @@ function gearStats(type,x){
   x.attackPierce&&'通常攻撃が盾を貫通',x.pierce&&'必殺が盾を貫通',x.interrupt&&'必殺で敵の攻撃を止める',x.heal&&'必殺でHP＋'+x.heal,
   x.drain&&'必殺で与ダメの半分を吸収',x.surge&&'気力'+x.surge.at+'以上で必殺＋'+x.surge.bonus,
   x.attackKi&&'通常攻撃が盾に当たらなければ気力＋'+x.attackKi,
+  x.afterCharge&&'ための直後の通常攻撃＋'+x.afterCharge,
   x.attackChain&&'通常攻撃を連続で当てると＋'+x.attackChain,x.finisher&&'残りHPが1/3以下の敵に通常攻撃＋'+x.finisher,
   x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,
   x.riposte&&'攻撃をまもると反撃 '+x.riposte,x.chip&&'盾にも通常攻撃 '+(1+x.chip)
  ]:[
   x.mp>1&&'開始気力 '+x.mp,x.block!==4&&'まもりで被ダメ約1/'+x.block,x.regen&&'毎ターン終了時 HP＋'+x.regen,
   x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,x.wallGuardKi&&'敵の盾構えにまもりで気力＋'+x.wallGuardKi,
+  x.chargeWallHeal&&'敵の盾構えにためを合わせるとHP＋'+x.chargeWallHeal,
+  x.guardHeal&&'敵の攻撃をまもるとHP＋'+x.guardHeal,
   x.lastStand&&'ターン開始時、HP半分以下で被ダメ−'+x.lastStand,x.riposte&&'攻撃をまもると反撃 '+x.riposte
  ];
  const chips=[...effects,x.cardRate&&'カードドロップ率 ×'+x.cardRate,x.limitBroken&&'限界突破済み'].filter(Boolean);
@@ -378,6 +384,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.hasAttribute('data-endless-next')){nextEndless();return}
  if(b.hasAttribute('data-dungeons')){showDungeons(b.dataset.dungeons);return}
  if(b.hasAttribute('data-shop')){showShop();return}
+ if(b.dataset.shopTab!==undefined){switchShop(b.dataset.shopTab);return}
  if(b.dataset.buy!==undefined){const item=buyFromShop(b.dataset.buy);if(item){refreshShop();transactionNotice(item+'を購入。')}return}
  if(b.dataset.markMaterial!==undefined){if(markMaterial(Number(b.dataset.markMaterial))){refreshShop();transactionNotice('素材の目印を設定した。')}return}
  if(b.dataset.supply!==undefined){useSupply(b.dataset.supply);return}
@@ -529,9 +536,9 @@ const monsterSections=[
 ];
 const catalogSections={
  weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],
-  ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16,18]]],
+  ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16,18]],['道具屋',[19,20]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
-  ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]]],
+  ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]],['道具屋',[19,20]]],
  enemy:monsterSections,card:monsterSections.map(([label,ids])=>[label==='遠征'?'遠征の探索（専用の敵）':label,ids])
 };
 function catalogDisplay(kind,entries=catalogEntries(kind)){
@@ -555,7 +562,7 @@ function catalogGrids(kind,entries){
  ).join('');
 }
 function catalogComplete(){return catalogKeys.every(k=>catalogEntries(k).every(x=>x.known))}
-function riftOpen(){return progress.best[FINAL_DUEL]===3&&catalogComplete()}
+function riftOpen(){return progress.best[FINAL_DUEL]===3&&(duelKnown(ODD_DUEL)||catalogComplete())}
 function showRift(){
  if(!riftOpen())return;
  g=null;run=null;
@@ -824,7 +831,7 @@ function winTrail(){
  progress.trailWins[g.e]=(progress.trailWins[g.e]||0)+1;
  if(run.round===run.def.rounds-1){
   const id=run.def.id;
-  if(!dungeonClearCount(id))g.shopUnlock=goods.find(item=>item.trailUnlock===id)?.name;
+  if(!dungeonClearCount(id))g.shopUnlock=goods.filter(item=>item.trailUnlock===id).map(item=>item.name).join('・');
   progress.clears++;progress.dungeonClears[id]=dungeonClearCount(id)+1;
   unlockFromTrail(id,g);
   const reward=dungeonRewards[id];
@@ -985,6 +992,15 @@ for(const [id,effect,recipe,price] of [
  Object.assign(itemFor(id),effect,{recipe});
  forgeRecipes.push({id,recipe,price});
 }
+// New shop equipment is appended so existing equipment IDs stay stable.
+blades.push(
+ {name:'風渡りの刃',attack:3,spell:10,cost:3,afterCharge:3,drop:true},
+ {name:'晶砕きの槌',attack:3,spell:12,cost:4,chip:7,drop:true}
+);
+armors.push(
+ {name:'風旅の軽衣',mp:1,flat:1,charge:2,block:4,max:4,chargeWallHeal:3,drop:true},
+ {name:'星鉄の胸甲',mp:1,flat:2,charge:4,block:4,max:5,guardHeal:2,drop:true}
+);
 // The original Gatekeeper Armor sets the reference angle; all other portraits match it.
 const LEFT_FACING_ARMOR=new Set([12]);
 const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18]);
@@ -1295,6 +1311,10 @@ const goods=[
  {id:'ki',name:'気力薬',mark:'✦',price:22,max:5,stat:'mp',amount:3,desc:'連戦の戦闘間に気力を3回復。'},
  {id:'a3',name:'毛皮の外套',price:32,gear:true},
  {id:'b12',name:'黄金の重剣',price:110,gear:true,cave:true},
+ {id:'b19',name:'風渡りの刃',price:75,gear:true,trailUnlock:'forest'},
+ {id:'b20',name:'晶砕きの槌',price:135,gear:true,trailUnlock:'cave'},
+ {id:'a19',name:'風旅の軽衣',price:80,gear:true,trailUnlock:'forest'},
+ {id:'a20',name:'星鉄の胸甲',price:220,gear:true,trailUnlock:'underworld'},
  {id:'mark',name:'素材の目印',mark:'◎',price:35,max:3,trailUnlock:'forest',desc:'遭遇済みの敵に目印を設定。次の勝利で素材が必ず2個落ちる。カード・装備の確率はそのまま。'},
  {id:'incense',name:'誘い香',mark:'♨',price:55,max:3,trailUnlock:'cave',desc:'連戦の入口で使うと、その1周だけレア遭遇率＋15ポイント。カードと併用可。'},
  {id:'talisman',name:'身代わり札',mark:'札',price:110,max:2,trailUnlock:'underworld',desc:'通常の連戦で戦闘不能になると自動消費してHP1で耐える。1周に1回まで。無限連戦では使えない。'}
@@ -1353,14 +1373,30 @@ function refreshShop(){
  });
  const marks=shop.querySelector('[data-mark-panel]');if(marks)marks.innerHTML=materialMarkPanel();
 }
-function showShop(){
- root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('shop','room-banner')+'<p>勝利で稼いだゴールドで買い物。森・洞窟・冥界を初クリアすると品ぞろえが増える。</p>'+
- transactionStatus()+'<div class="shop-list">'+goods.filter(shopVisible).map(x=>{
+const shopTabs={b:'武器',a:'防具',item:'アイテム'};
+let shopTab='item';
+const belongsToShopTab=(item,tab)=>item.gear?item.id[0]===tab:tab==='item';
+function shopControls(){
+ const items=goods.filter(item=>shopVisible(item)&&belongsToShopTab(item,shopTab));
+ return (items.length?'<div class="shop-list">'+items.map(x=>{
   const owned=shopOwned(x),label=shopLabel(x);
   return '<article class="shop-item">'+(x.gear?gearArt(x.id[0],Number(x.id.slice(1)),'forge-icon'):'<span aria-hidden="true" class="supply-icon '+x.id+'">'+x.mark+'</span>')+
-  '<div><h3>'+x.name+'</h3>'+(x.gear?gearStats(x.id[0],x.id[0]==='b'?effectiveWeapon(Number(x.id.slice(1))):itemFor(x.id)):'<p>'+x.desc+'</p>')+(x.max?'<small data-stock="'+x.id+'">所持 '+owned+' / '+x.max+'</small>':'')+
-  '<button type="button" data-buy="'+x.id+'" '+(canBuy(x)?'':'disabled')+'>'+label+'</button></div></article>';
- }).join('')+'</div><div class="shop-mark-panel" data-mark-panel>'+materialMarkPanel()+'</div></section>';
+   '<div><h3>'+x.name+'</h3>'+(x.gear?gearStats(x.id[0],x.id[0]==='b'?effectiveWeapon(Number(x.id.slice(1))):itemFor(x.id)):'<p>'+x.desc+'</p>')+(x.max?'<small data-stock="'+x.id+'">所持 '+owned+' / '+x.max+'</small>':'')+
+   '<button type="button" data-buy="'+x.id+'" '+(canBuy(x)?'':'disabled')+'>'+label+'</button></div></article>';
+ }).join('')+'</div>':'<p class="muted">まだ商品がない。ダンジョンをクリアすると入荷する。</p>')+
+ (shopTab==='item'?'<div class="shop-mark-panel" data-mark-panel>'+materialMarkPanel()+'</div>':'');
+}
+function switchShop(tab){
+ if(!Object.hasOwn(shopTabs,tab)||shopTab===tab)return;
+ const pane=root.querySelector('#shop-pane');if(!pane)return;
+ shopTab=tab;
+ root.querySelectorAll('[data-shop-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.shopTab===tab)));
+ pane.innerHTML=shopControls();
+}
+function showShop(){
+ root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('shop','room-banner')+'<p>勝利で稼いだゴールドで買い物。森・洞窟・冥界を初クリアすると品ぞろえが増える。</p>'+
+  '<nav class="forge-tabs" aria-label="道具屋のカテゴリ">'+Object.entries(shopTabs).map(([key,label])=>'<button type="button" data-shop-tab="'+key+'" aria-pressed="'+(shopTab===key)+'">'+label+'</button>').join('')+'</nav>'+
+  transactionStatus()+'<div id="shop-pane">'+shopControls()+'</div></section>';
  root.querySelector('[data-home]')?.focus();
 }
 function availableSupply(item){return Boolean(run&&run.round>0&&!g&&!run.supplyUsed&&item?.stat&&shopOwned(item)>0&&run[item.stat]<(item.stat==='hp'?run.max:MP_MAX))}
