@@ -1074,7 +1074,7 @@ function forge(id){
 }
 const slotUnlocks=[
  {types:0,clears:0,any:0,fixed:[],price:150},
- {types:2,clears:3,any:30,fixed:[],price:120},
+ {types:3,clears:0,zone:'forest',any:0,fixed:[[17,1],[10,1]],price:300},
  {types:5,clears:15,any:100,fixed:[[15,3],[16,3]],price:600}
 ];
 function ownedCardCount(){return allMonsters.filter((_,i)=>cardOwned(i)).length}
@@ -1085,6 +1085,7 @@ function slotRequirements(cost){
   ['所持金（G）',progress.gold,cost.price],
   ...(cost.types?[['所有カードの種類',ownedCardCount(),cost.types]]:[]),
   ...(cost.clears?[['連戦クリア',progress.clears,cost.clears]]:[]),
+  ...(cost.zone?[['森の連戦クリア',dungeonClearCount(cost.zone),1]]:[]),
   ...(cost.fixed.map(([i,qty])=>[cardRows[i][0],progress.materials[i]||0,qty])),
   ...(cost.any?[[fixed?'上記ボス素材とは別に、好きな素材':'どれでも素材',Math.max(0,total-fixed),cost.any]]:[])
  ];
@@ -1122,7 +1123,7 @@ function slotsForge(){
  if(!cost)return head+'<p class="gold">すべての枠を解放済み。</p></section>';
  const [funds,...conditions]=slotRequirements(cost);
  return head+'<div class="slot-forge-terms"><h4>第'+(i+1)+'枠を開ける</h4>'+
- (conditions.length?'<ul class="slot-forge-checks" aria-label="解放条件">'+conditions.map(([name,cur,need])=>'<li><span class="slot-forge-state'+(cur>=need?' is-met':'')+'">'+(cur>=need?'✓':'○')+'</span><span>'+name+'</span><strong>'+cur+' / '+need+'</strong></li>').join('')+'</ul><p class="muted">カードは消費しない。指定素材を使ったあと、残りは在庫の多い素材から使う。</p>':'')+
+ (conditions.length?'<ul class="slot-forge-checks" aria-label="解放条件">'+conditions.map(([name,cur,need])=>'<li><span class="slot-forge-state'+(cur>=need?' is-met':'')+'">'+(cur>=need?'✓':'○')+'</span><span>'+name+'</span><strong>'+cur+' / '+need+'</strong></li>').join('')+'</ul><p class="muted">'+(cost.any?'カードは消費しない。指定素材を使ったあと、残りは在庫の多い素材から使う。':'カードは消費しない。')+'</p>':'')+
  '<div class="slot-forge-price"><span>費用 <strong>'+cost.price+' G</strong></span><small'+(funds[1]<funds[2]?' class="gold"':'')+'>所持 '+goldText()+'</small></div>'+
  '<button type="button" data-slot-expand '+(canOpenSlot()?'':'disabled')+'>'+cost.price+' Gで解放</button></div></section>';
 }
@@ -1172,7 +1173,7 @@ function showBreakDetail(i,notice=''){
  if(!dialog.open)dialog.showModal();else dialog.querySelector('[data-forge-close]')?.focus({preventScroll:true});
 }
 const cardShardCosts={common:5,uncommon:8,rare:12,boss:18,legend:25};
-const exchangeCardVisible=i=>Number.isInteger(i)&&Boolean(allMonsters[i])&&(i!==ODD_CATALOG_ID||duelKnown(ODD_DUEL));
+const exchangeCardVisible=i=>Number.isInteger(i)&&Boolean(allMonsters[i])&&huntSeen(allMonsters[i]);
 const exchangeCost=i=>cardShardCosts[allMonsters[i].rank];
 const canExchangeCard=i=>forgeTabOpen('exchange')&&exchangeCardVisible(i)&&!cardOwned(i)&&progress.cardShards>=exchangeCost(i);
 function exchangeCard(i){
@@ -1182,13 +1183,15 @@ function exchangeCard(i){
 }
 const exchangeLabel=i=>cardOwned(i)?'✓ 入手済み':'欠片 '+exchangeCost(i)+'個';
 function cardExchangeList(){
- return '<p class="muted">重複カード1枚が欠片1個になる。未所持のカードと交換できる。</p><p class="gold" data-shard-stock>カードの欠片 '+progress.cardShards+' 個</p>'+
- Object.entries(cardRankNames).map(([rank,label])=>{
+ const groups=Object.entries(cardRankNames).map(([rank,label])=>{
   const ids=allMonsters.flatMap((f,i)=>f.rank===rank&&exchangeCardVisible(i)?[i]:[]);
+  if(!ids.length)return '';
   return '<h3 class="catalog-section">'+label+' <small>欠片 '+cardShardCosts[rank]+'個</small></h3><div class="forge-list">'+ids.map(i=>
    '<button type="button" class="forge-tile'+(cardOwned(i)?' is-owned':'')+'" data-card-exchange-preview="'+i+'" aria-haspopup="dialog">'+sealedCardArt(i,'forge-icon')+
    '<span class="forge-tile-text"><strong>'+cardName(i)+'</strong><small data-exchange-state class="'+(canExchangeCard(i)?'ready':'')+'">'+exchangeLabel(i)+'</small></span></button>').join('')+'</div>';
  }).join('');
+ return '<p class="muted">重複カード1枚が欠片1個になる。遭遇済みの敵の未所持カードと交換できる。</p><p class="gold" data-shard-stock>カードの欠片 '+progress.cardShards+' 個</p>'+
+  (groups||'<p class="muted">まだ遭遇した敵がいない。</p>');
 }
 function showCardExchange(i,notice=''){
  const box=root.querySelector('#forge-detail');
@@ -1223,7 +1226,7 @@ function showForge(){
  root.innerHTML='<section class="card forge"><div class="catalog-top"><button data-home>← 拠点</button><h2>工房</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('forge','room-banner')+
   '<nav class="forge-tabs" aria-label="工房のカテゴリ">'+Object.entries(forgeTabs).filter(([key])=>forgeTabOpen(key)).map(([key,label])=>
    '<button type="button" data-forge-tab="'+key+'" aria-pressed="'+(forgeTab===key)+'">'+label+'</button>'
-  ).join('')+'</nav><details class="forge-materials"><summary>素材袋</summary><ul class="material-bag">'+materialList()+'</ul></details>'+
+  ).join('')+'</nav><details class="forge-materials" '+(forgeTab==='exchange'?'hidden':'')+'><summary>素材袋</summary><ul class="material-bag">'+materialList()+'</ul></details>'+
   '<div id="forge-pane">'+forgeList()+'</div>'+transactionStatus()+'<dialog id="forge-detail" class="catalog-detail forge-detail" aria-labelledby="forge-detail-title"></dialog></section>';
  root.querySelector('[data-home]')?.focus({preventScroll:true});
  root.querySelector('.forge')?.scrollIntoView({block:'start'});
@@ -1232,6 +1235,7 @@ function switchForge(tab){
  if(!Object.hasOwn(forgeTabs,tab)||!forgeTabOpen(tab)||tab===forgeTab)return;
  const pane=root.querySelector('#forge-pane');if(!pane)return;
  forgeTab=tab;
+ const bag=root.querySelector('.forge-materials');if(bag)bag.hidden=tab==='exchange';
  root.querySelectorAll('[data-forge-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.forgeTab===tab)));
  pane.innerHTML=forgeList();
 }
