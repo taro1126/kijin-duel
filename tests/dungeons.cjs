@@ -552,6 +552,19 @@ check(()=>{
  assert.equal(normalProgress({xp:0,materialTarget:999,supplies:{mark:100,incense:100,talisman:100}}).materialTarget,null);
  assert.deepEqual(Object.values(normalProgress({xp:0,supplies:{mark:100,incense:100,talisman:100}}).supplies),[0,0,3,3,2]);
 });
+
+check(()=>{
+ startNew();assert.equal((adventureHome().match(/lock-glyph/g)||[]).length,2);
+ showDungeons();assert.equal((rootMock.innerHTML.match(/lock-glyph/g)||[]).length,3);
+ assert.ok(rootMock.innerHTML.includes('森をクリアすると解放'));
+ progress.best[0]=1;assert.ok(!adventureHome().includes('lock-glyph'));
+ showDungeons();assert.equal((rootMock.innerHTML.match(/lock-glyph/g)||[]).length,2);
+ for(const i of [2,3,4]){
+  const hint=recruitHints();assert.ok(hint.includes('No. 00'+(i+1)));assert.equal((hint.match(/No\. /g)||[]).length,1);
+  progress.heroUnlocks[i]=true;
+ }
+ assert.equal(recruitHints(),'');
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v49.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

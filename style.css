@@ -366,3 +366,5 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .catalog-section small{font-weight:normal;color:#cdc0cc}
 
 .trail-incense{margin-left:.4rem;margin-top:.35rem}.shop-mark-panel:not(:empty){margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:10px}.shop-mark-panel summary{cursor:pointer}.shop-mark-panel details p{margin:.45rem 0}
+
+.lock-glyph{display:inline-block;vertical-align:-.18em;flex:none;color:var(--gold)}.room-lock{position:absolute;top:6px;right:6px;display:grid;place-items:center;background:#211a27e8;border:1px solid #a88358;border-radius:7px;padding:4px}.dungeon-heading .lock-glyph{margin-right:.35em}

@@ -235,8 +235,9 @@ function unlockFromTrail(id,state){
  }
 }
 function recruitHints(){
- const rumors=recruitRumors.filter(r=>!eligibleHero(r.i));
- return rumors.length?'<details class="recruit-rumors"><summary>仲間のうわさ</summary><ul>'+rumors.map(r=>'<li><strong>No. '+String(r.i+1).padStart(3,'0')+'</strong> '+r.clue+'</li>').join('')+'</ul></details>':'';
+ const rumor=recruitRumors.find(r=>!eligibleHero(r.i));
+ if(!rumor)return '';
+ return '<details class="recruit-rumors"><summary>仲間のうわさ</summary><ul><li><strong>No. '+String(rumor.i+1).padStart(3,'0')+'</strong> '+rumor.clue+'</li></ul></details>';
 }
 function eligibleBlade(i){return Boolean(blades[i]&&(blades[i].godReward?progress.best[FINAL_DUEL]:blades[i].drop?progress.loot['b'+i]:i===0||i===1&&dungeonClearCount('forest')>0||i===2&&dungeonClearCount('cave')>0))}
 function eligibleArmor(i){const a=armors[i];return a&&(a.godReward?Boolean(progress.best[FINAL_DUEL]):a.drop?Boolean(progress.loot['a'+i]):a.level<=level(progress.xp)&&(i!==2||dungeonClearCount('forest')>0))}
@@ -702,7 +703,7 @@ function refreshBossTicketPanel(){
 
 function adventureHome(){
  return '<section class="adventure-home" aria-labelledby="adventure-title"><h2 id="adventure-title">冒険に出る</h2><nav class="hub-tools adventure-places" aria-label="冒険の行き先">'+
-  roomButton('arena','闘技場','決闘')+roomButton('roam','遠征','探索と素材集め','roam-open')+roomButton('dungeons','連戦','森・洞窟・冥界')+'</nav></section>';
+  roomButton('arena','闘技場','決闘')+roomButton('roam','遠征','探索と素材集め','roam-open',!count())+roomButton('dungeons','連戦','森・洞窟・冥界','dungeons',!dungeonOpen(dungeonById.forest))+'</nav></section>';
 }
 function venueHeader(title,id){
  return '<div class="catalog-top"><button data-home>← 拠点</button><h2>'+title+'</h2><span></span></div>'+roomArt(id,'room-banner');
@@ -791,8 +792,9 @@ function showDungeons(goal){
  g=null;run=null;
  root.innerHTML='<section class="card dungeon-list venue">'+venueHeader('連戦','dungeons')+'<p>道中は2択。戦闘後に自動回復せず、残りHPと気力を次の戦闘に持ち越す。</p><div class="stack">'+dungeonData.dungeons.map(d=>{
  const opened=dungeonOpen(d), clear=dungeonClearCount(d.id);
- const key='決闘'+({forest:1,cave:2,underworld:3}[d.id])+'に勝つと解放';
- return '<article class="dungeon-tile theme-'+d.id+'"><div class="dungeon-heading"><h3>'+d.title+'</h3><strong>'+d.rounds+'連戦</strong></div><p>'+d.text+'</p><small>'+(opened?'目安 Lv.'+d.level+' ・ クリア '+clear+'回':key)+'</small><button data-start="'+d.id+'" '+(opened?'':'disabled')+'>'+(opened?d.name+'へ':'未解放')+'</button>'+(opened&&progress.supplies.incense?'<button class="trail-incense" data-incense-start="'+d.id+'">誘い香を使って出発（'+progress.supplies.incense+'個）</button>':'')+'</article>';
+ const prior={cave:['forest','森'],underworld:['cave','洞窟']}[d.id];
+ const key=prior&&!dungeonClearCount(prior[0])?prior[1]+'をクリアすると解放':'決闘'+({forest:1,cave:2,underworld:3}[d.id])+'に勝つと解放';
+ return '<article class="dungeon-tile theme-'+d.id+'"><div class="dungeon-heading"><h3>'+(!opened?lockGlyph():'')+d.title+'</h3><strong>'+d.rounds+'連戦</strong></div><p>'+d.text+'</p><small>'+(opened?'目安 Lv.'+d.level+' ・ クリア '+clear+'回':key)+'</small><button data-start="'+d.id+'" '+(opened?'':'disabled')+'>'+(opened?d.name+'へ':'未解放')+'</button>'+(opened&&progress.supplies.incense?'<button class="trail-incense" data-incense-start="'+d.id+'">誘い香を使って出発（'+progress.supplies.incense+'個）</button>':'')+'</article>';
  }).join('')+(endlessOpen()?endlessTile():'')+'</div></section>';
  (root.querySelector('[data-start="'+(goal??'')+'"]:not(:disabled)')||root.querySelector('[data-home]'))?.focus();
 }
@@ -1111,8 +1113,12 @@ function slotsForge(){
 function roomArt(id,cls){
  return '<img class="'+cls+'" src="assets/locations/'+id+'.webp" alt="" width="720" height="230">';
 }
-function roomButton(id,title,detail,action=id){
- return '<button type="button" data-'+action+'>'+roomArt(id,'room-thumb')+'<span class="room-caption"><strong>'+title+'</strong><small>'+detail+'</small></span></button>';
+function lockGlyph(){
+ return '<svg class="lock-glyph" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>';
+}
+function roomButton(id,title,detail,action=id,locked=false){
+ return '<button type="button" data-'+action+(locked?' class="room-locked"':'')+'>'+roomArt(id,'room-thumb')+
+  (locked?'<span class="room-lock">'+lockGlyph()+'</span>':'')+'<span class="room-caption"><strong>'+title+'</strong><small>'+(locked?'未開放':detail)+'</small></span></button>';
 }
 const forgeTabs={b:'武器',a:'防具',slots:'カード枠',exchange:'カード交換',limit:'限界突破'};
 const forgeTabOpen=tab=>tab==='slots'?Boolean(ownedCardCount()):tab==='exchange'?Boolean(ownedCardCount()||progress.cardShards):tab==='limit'?Boolean(progress.best[ODD_DUEL]):true;
