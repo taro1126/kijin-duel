@@ -376,15 +376,28 @@ function battleGear(g,expanded=false){
 function showBattlePanel(kind){
  const box=root.querySelector('#battle-panel');if(!box||!g||box.open)return false;
  const tutorial=kind==='tutorial';
- if(!tutorial&&kind!=='gear')return false;
+ if(!tutorial&&kind!=='gear'&&kind!=='log')return false;
  box.innerHTML=(tutorial?
   '<p class="kicker">戦い方</p><h3 id="battle-panel-title">最初の決闘</h3><p>敵の予告を見て、一手を選ぼう。</p>'+
    '<dl class="battle-tutorial-steps"><div><dt>盾構え</dt><dd>攻撃が来ない。ためて気力を増やす。</dd></div>'+
    '<div><dt>盾を下ろしたら</dt><dd>こうげき。気力が足りれば必殺も使える。</dd></div>'+
    '<div><dt>大振り</dt><dd>まもりでしのぐ。ため中に食らうと大ダメージ。</dd></div></dl>':
-  '<h3 id="battle-panel-title">戦闘中の装備</h3>'+battleGear(g))+
+  kind==='log'?battleLogPanel(g):'<h3 id="battle-panel-title">戦闘中の装備</h3>'+battleGear(g))+
   '<form method="dialog"><button type="submit" autofocus>'+(tutorial?'戦闘へ':'閉じる')+'</button></form>';
  box.showModal();return true;
+}
+function battleQuit(g){
+ return g.endless?'<button type="button" data-endless>中断する（記録なし）</button>':'<button type="button" data-home>拠点へ戻る</button>';
+}
+function battleRisk(g){
+ return '<p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>';
+}
+function battleLogPanel(g){
+ const f=foeOf(g),recent=g.logs.slice(0,18);
+ return '<h3 id="battle-panel-title">戦闘ログ</h3>'+
+  (f.quote?'<p class="muted">'+f.quote+'</p>':'')+
+  (recent.length?'<ol class="log">'+recent.map(line=>'<li>'+line+'</li>').join('')+'</ol>':'<p class="muted">まだ行動していない。</p>')+
+  battleRisk(g)+(g.endless?endlessPressureText(g.endless.wins+1):'')+'<div class="battle-log-leave">'+battleQuit(g)+'</div>';
 }
 function playGameSound(kind){globalThis.gameAudio?.effect(kind)}
  const battleGlyphs={
@@ -425,16 +438,19 @@ function fight(focus){
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
  const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
- root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
+ root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.end?'':'battle-live ')+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'">'+(g.end?'':'<div class="battle-stage">')+'<div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><div class="encounter-tools">'+(g.end?'':'<button type="button" data-battle-panel="log" aria-haspopup="dialog" aria-label="戦闘ログ・中断">ログ</button>')+'<button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div></div><div class="encounter-name"><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+'</div>'+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
  (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
  (g.breakRoll!==undefined?'<p class="gold" role="status">限界突破の印（'+percent.format(g.breakRoll)+'）：'+(g.breakAward?'獲得！':'今回は落ちなかった')+'</p>':'')+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end&&g.endless?endlessResult(g):g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g)):enemyOmen(g,move,base)+turnControls(g,base,isHidden(g))+'<p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
+ (g.end?(g.endless?endlessResult(g):g.run?trailResult(reward):'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g))):enemyOmen(g,move,base)+'</div><div class="battle-tray">'+turnControls(g,base,isHidden(g))+battleRisk(g))+
  (g.turn>0&&g.lastAction?'<p class="turn-last-action"><small>選んだ技</small> '+flickCommands.find(([id])=>id===g.lastAction)[3]+'</p>':'')+
- '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow">'+(g.endless?'<button data-endless>中断する（記録なし）</button>':'<button data-home>拠点へ戻る</button>')+'</div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
- if(entering)root.querySelector?.('.battle-screen')?.scrollIntoView?.({block:'start',behavior:'instant'});
+ '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+
+ (g.end?(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':''):'</div>')+
+ '<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
+ if(entering&&!g.end)globalThis.scrollTo?.(0,0);
+ if(entering&&g.end)root.querySelector?.('.battle-screen')?.scrollIntoView?.({block:'start',behavior:'instant'});
  if(g.end==='loss'){
   const banner=root.querySelector('.defeat-banner');
   banner?.focus({preventScroll:true});
