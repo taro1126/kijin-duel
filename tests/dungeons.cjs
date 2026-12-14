@@ -627,6 +627,15 @@ check(()=>{
  assert.ok(rootMock.innerHTML.includes('セーブ 2 を削除した。'));assert.ok(!rootMock.innerHTML.includes('data-save-delete="1"'));
  assert.equal(openSlotAtTitle(1),true);assert.equal(progress.xp,0);assert.equal(slotRead(2).progress.xp,20);
 });
+check(()=>{
+ const normal={...fresh(0),nextMove:'heavy'};
+ assert.equal(step(normal,'wait',()=>.5),normal);
+ const trial={...normal,flickFoe:{...foes[0],hp:24},foe:24};
+ const elapsed=step(trial,'wait',()=>.5),blocked=step(trial,'guard',()=>.5);
+ assert.equal(elapsed.mp,trial.mp);assert.equal(elapsed.foe,trial.foe);
+ assert.equal(elapsed.turn,1);assert.ok(elapsed.hp<blocked.hp);
+ assert.ok(elapsed.logs[0].includes('時間切れ'));
+});
 console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);

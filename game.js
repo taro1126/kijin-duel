@@ -58,7 +58,7 @@ function roamEncounter(rand=Math.random){
  if(lv>=3)progress.rareMisses.roam=isRare(wild[i])?0:misses+1;
  return i;
 }
-function foeOf(g){return g.endless?g.endless.foe:g.targeted?allMonsters[g.huntIndex]:(g.run?trail:g.wild?wild:foes)[g.e]}
+function foeOf(g){return g.flickFoe|| (g.endless?g.endless.foe:g.targeted?allMonsters[g.huntIndex]:(g.run?trail:g.wild?wild:foes)[g.e])}
 function rollDamage(base,rand){return base>0?Math.max(1,base+Math.floor(rand()*3)-1):0}
 function fresh(e,b=0,a=0,lv=1,isWild=false,c=0,cards=[]){
  const armor=armors[a], foe=(isWild?wild:foes)[e];const perks=cardBoost(cards),max=23+hpGrowth(lv)+armor.max+([0,4,-4,-8,4][c]||0)+(perks.hp||0);
@@ -74,10 +74,10 @@ function planIntent(g,rand=Math.random){
 }
 function intent(g){return g.nextMove||planIntent(g)}
 function step(g,a,rand=Math.random){
- if(g.end||!['attack','charge','guard','spell'].includes(a)||(a==='spell'&&g.mp<spellCost(g)))return g;
+ if(g.end||(!['attack','charge','guard','spell'].includes(a)&&!(a==='wait'&&g.flickFoe))||(a==='spell'&&g.mp<spellCost(g)))return g;
  const n={...g,logs:[...g.logs]}, m=g.nextMove||planIntent(g,rand), raw=foeDamage(foeOf(g),m,g.turn), armor=armors[g.a];
  const d=rollDamage(raw,rand),atk=attackGrowth(g.lv),perks=g.perks||{},blade=effectiveWeapon(g.b);
- let msg='',hit=0,hurt=d;
+ let msg=a==='wait'?'時間切れ。':'',hit=0,hurt=d;
  const addKi=(amount)=>{const before=n.mp;n.mp=Math.min(MP_MAX,before+amount);return n.mp-before};
  const endurance=g.endless?endlessPressure(g.endless.wins+1):null;
  const healHp=(amount)=>{
@@ -717,7 +717,7 @@ function venueHeader(title,id){
 }
 function showArena(goal){
  g=null;run=null;
- root.innerHTML='<section class="card venue arena">'+venueHeader('闘技場','arena')+'<p>初めての対戦相手は、試合が始まるまでわからない。</p><div class="stack">'+foes.slice(0,ODD_DUEL).map((f,i)=>{
+ root.innerHTML='<section class="card venue arena">'+venueHeader('闘技場','arena')+'<p>初めての対戦相手は、試合が始まるまでわからない。</p><button type="button" class="flick-open" data-flick-open>フリック決闘 <small>試遊</small></button><div class="stack">'+foes.slice(0,ODD_DUEL).map((f,i)=>{
   const opponent=duelKnown(i)?'<span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span><small>'+duelLabels[i]+'</small><strong>'+f.name+'</strong></span></span>':'<strong>'+duelLabels[i]+'</strong>';
   return '<button data-enemy="'+i+'" class="challenge venue-choice" '+(duelOpen(i)?'':'disabled')+'>'+opponent+
   '<span class="gold">'+(duelOpen(i)?stars(progress.best[i]||0):duelRequirement(i))+'</span></button>';
@@ -819,8 +819,10 @@ function startTrail(id='forest',incense=false){
 function pickTrail(notice=''){
  g=null;
  const {def,round}=run,boss=round===def.rounds-1;
- root.innerHTML='<section class="card dungeon-pick theme-'+def.id+'"><p class="kicker">'+def.title+' ・ '+(round+1)+' / '+def.rounds+'</p><h2>'+(boss?'最奥のボスが現れた':'どっちと戦う？')+'</h2><p>'+role(run).name+' ・ 残りHP '+run.hp+' / '+run.max+' ・ 気力 '+run.mp+' / '+MP_MAX+'</p>'+(run.incense?'<p class="gold">誘い香：この連戦のレア遭遇率＋15ポイント</p>':'')+(!run.talismanUsed&&progress.supplies.talisman?'<p class="muted">身代わり札：この連戦で一度だけ自動で発動</p>':'')+supplyPanel(notice)+'<div class="stack">'+run.options.map(i=>{
-  const f=trail[i];return '<button class="challenge" data-trail="'+i+'"><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+(isRare(f)?'【レア】':isBoss(f)?'【ボス】':'')+'</span></span><span class="gold">HP '+f.hp+'</span></button>'
+ root.innerHTML='<section class="card dungeon-pick theme-'+def.id+'"><p class="kicker">'+def.title+' ・ '+(round+1)+' / '+def.rounds+'</p><h2>'+(boss?'最奥のボスが現れた':'どっちと戦う？')+'</h2><p>'+role(run).name+' ・ 残りHP '+run.hp+' / '+run.max+' ・ 気力 '+run.mp+' / '+MP_MAX+'</p>'+(run.incense?'<p class="gold">誘い香：この連戦のレア遭遇率＋15ポイント</p>':'')+(!run.talismanUsed&&progress.supplies.talisman?'<p class="muted">身代わり札：この連戦で一度だけ自動で発動</p>':'')+supplyPanel(notice)+'<div class="trail-portraits'+(boss?' trail-boss':'')+'">'+run.options.map(i=>{
+  const f=trail[i],rank=isRare(f)?'レア':isBoss(f)?'ボス':'';
+  return '<button type="button" class="trail-portrait" data-trail="'+i+'">'+art('figures',enemySprites[f.name],'trail-portrait-art')+
+   '<strong class="trail-figure-name">'+f.name+'</strong><span class="trail-meta">'+(rank?'<span class="trail-rank">'+rank+'</span>':'')+'<span>HP '+f.hp+'</span></span></button>';
  }).join('')+'</div><div class="btnrow"><button data-home>拠点へ戻る</button></div></section>';
  if(!notice)root.querySelector('[data-trail]')?.focus()
 }
