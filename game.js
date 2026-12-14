@@ -432,6 +432,18 @@ function enemyOmen(g,move,base){
   (reacting(g)?'<p class="turn-enemy-message">連続でためるのを見て、敵が大振りに切り替えた。</p>':'')+
   (rageBoost(foeOf(g),g.turn)?'<p class="turn-enemy-message">長期戦で敵の攻撃が激化。</p>':'')+'</div></div>';
 }
+function lastTurnLabel(g){
+ const label=flickCommands.find(([id])=>id===g.lastAction)?.[3];
+ return label?'<p class="turn-last-action"><small>選んだ技</small> '+label+'</p>':'';
+}
+function inlineBattleLog(g){
+ if(!g.logs.length)return '';
+ const older=g.logs.slice(1,4);
+ return '<section class="battle-feed" aria-label="直近の戦闘ログ" tabindex="0">'+
+  '<div class="battle-feed-current"><div class="battle-feed-meta"><span>第 '+g.turn+' 手</span>'+lastTurnLabel(g)+'</div>'+
+  '<p id="result" role="status" class="battle-feed-message">'+g.logs[0]+'</p></div>'+
+  (older.length?'<ol class="battle-feed-history">'+older.map((line,i)=>'<li><small>第 '+(g.turn-i-1)+' 手</small><span>'+line+'</span></li>').join('')+'</ol>':'')+'</section>';
+}
 function fight(focus){
  const entering=!root.querySelector?.('.battle-screen');
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn);
@@ -444,10 +456,9 @@ function fight(focus){
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end?(g.endless?endlessResult(g):g.run?trailResult(reward):'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g))):enemyOmen(g,move,base)+'</div><div class="battle-tray">'+turnControls(g,base,isHidden(g))+battleRisk(g))+
- (g.turn>0&&g.lastAction?'<p class="turn-last-action"><small>選んだ技</small> '+flickCommands.find(([id])=>id===g.lastAction)[3]+'</p>':'')+
- '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+
- (g.end?(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':''):'</div>')+
+ (g.end?(g.endless?endlessResult(g):g.run?trailResult(reward):'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g))):enemyOmen(g,move,base)+inlineBattleLog(g)+'</div><div class="battle-tray">'+turnControls(g,base,isHidden(g))+'</div>')+
+ (g.end?lastTurnLabel(g)+'<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+
+  (g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':''):'')+
  '<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(entering&&!g.end)globalThis.scrollTo?.(0,0);
  if(entering&&g.end)root.querySelector?.('.battle-screen')?.scrollIntoView?.({block:'start',behavior:'instant'});
