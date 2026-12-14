@@ -272,7 +272,7 @@ function equipmentChoices(key){
 }
 function equipButton(key){
  const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key);
- return '<button type="button" class="equip-slot equip-'+key[0]+'" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="'+label+'を変更：'+x.name+'"><span class="equip-type">'+(key==='hero'?'キャラ':label)+' <i aria-hidden="true">›</i></span>'+x.image+'<strong>'+x.name+'</strong></button>';
+ return '<button type="button" class="gear-dock dock-'+key+'" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="'+label+'を変更：'+x.name+'"><span class="dock-art">'+x.image+'</span><span class="dock-caption"><small>'+(key==='hero'?'キャラ':label)+'</small><strong>'+x.name+'</strong></span></button>';
 }
 function loadoutScene(){
  const slots=loadoutCards();
@@ -298,7 +298,7 @@ function loadoutContent(){
  const lv=level(progress.xp),next=levels[lv],start=levels[lv-1],c=loadoutCards();
  return '<div class="loadout-heading"><div><p class="kicker">レベル</p><h2>Lv. '+lv+' <small>/ '+LEVEL_MAX+'</small></h2></div><span class="loadout-stats"><span>HP <strong>'+fresh(0,progress.weapon,progress.armor,lv,false,progress.hero,c).max+'</strong></span><span>攻撃補正 <strong>＋'+(attackGrowth(lv)+(effectiveWeapon(progress.weapon).attack||0)+(cardBoost(c).atk||0))+'</strong></span></span></div>'+
  '<div class="loadout-xp"><span>'+(next===undefined?'最大レベル':'次のレベルまで '+(next-progress.xp)+' XP')+'</span>'+fill(next===undefined?1:progress.xp-start,next===undefined?1:next-start)+'</div>'+
- '<div class="equip-row">'+['hero','weapon','armor'].map(equipButton).join('')+'</div>'+cardsHome();
+ '<div class="gear-sanctum" aria-label="キャラと装備">'+['weapon','hero','armor'].map(equipButton).join('')+'</div>'+cardsHome();
 }
 function openEquip(key){
  const choices=equipmentChoices(key),dialog=root.querySelector('#equip-picker');
@@ -1095,8 +1095,8 @@ function cardsHome(){
   (opened<3?'<button type="button" data-loadout-forge>枠を増やす</button>':'')+'</div>'+
   '<div class="card-altar" aria-label="カード装備枠">'+Array.from({length:3},(_,i)=>{
    const key='c'+i,open=i<opened,id=open?equipCurrent(key):-1,name=!open?'未解放':id>=0?cardName(id):'空き';
-   const inner='<span class="altar-num">第'+(i+1)+'枠</span><span class="altar-art">'+cardSlotSigil(open?'empty':'locked')+
-    (id>=0?sealedCardArt(id,'altar-card'):'')+'</span><span class="altar-name">'+name+'</span>';
+   const inner='<span class="altar-art">'+(id>=0?sealedCardArt(id,'altar-card'):cardSlotSigil(open?'empty':'locked'))+
+    '</span><span class="altar-name">'+(id>=0?name.replace(/のカード$/,''):name)+'</span>';
    return open?'<button type="button" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="カード '+(i+1)+' を変更：'+name+'" class="altar-tile '+(id>=0?'is-filled':'is-empty')+'">'+inner+'</button>':
     '<div class="altar-tile is-locked">'+inner+'</div>';
   }).join('')+'</div></section>';
@@ -1376,7 +1376,7 @@ function sealedCardArt(i,extra){
  const [x,y,zoom]=cardPortraits[key]||[50,48,155];
  const focus='--portrait-x:'+(-x)+'%;--portrait-y:'+(-y)+'%;--portrait-scale:'+zoom+'%';
  return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'" style="'+focus+'"><span class="sealed-window">'+
- art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-trim"></span><svg class="seal-filigree" viewBox="0 0 60 80" preserveAspectRatio="none" focusable="false"><path d="M3 18V3h15M42 3h15v15M3 62v15h15m24 0h15V62M6 12l6-6 4 2-2 5-5 2-3-3Zm48 0-6-6-4 2 2 5 5 2 3-3ZM6 68l6 6 4-2-2-5-5-2-3 3Zm48 0-6 6-4-2 2-5 5-2 3 3ZM25 4l5 4 5-4m-9 71 4-3 4 3" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="seal-emblem">'+cardRankMarks[f.rank]+'</span></span>';
+ art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+cardRankMarks[f.rank]+'</span></span>';
 }
 function catalogArt(entry,extra){
  return entry.cardId!==undefined?sealedCardArt(entry.cardId,extra):entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra);

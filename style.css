@@ -585,3 +585,40 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .shop-item .supply-icon.mark{background:radial-gradient(ellipse at center,#4b5940,#302b33 76%)}
 .shop-item .supply-icon.incense{background:radial-gradient(ellipse at center,#554466,#332b39 76%)}
 .shop-item .supply-icon.talisman{background:radial-gradient(ellipse at center,#6b4c3e,#3a2c37 76%)}
+
+/* Equipment sanctum: one character, two sockets, and three recessed card seats. */
+.loadout-scene{padding-inline:3px 6px;grid-template-columns:.82fr 1.07fr .88fr}
+.loadout-scene.has-cards{grid-template-columns:.79fr 1.04fr .83fr 1.41fr}
+.loadout-relic-weapon .loadout-relic-art{width:95%;height:83%;transform:translateX(4px)}
+.loadout-relic-armor .loadout-relic-art{width:89%;height:78%;transform:translateX(-2px)}
+.loadout-hero-art{transform:translateX(-5px) scale(1.06)}
+.sealed-card.loadout-hand-card{flex-basis:47px;width:min(33%,47px);height:clamp(42px,13.2vw,62px)}
+.gear-sanctum{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.53fr) minmax(0,.78fr);align-items:end;gap:0;padding:2px 0 3px;isolation:isolate;background:url("assets/ui/sanctum.svg") center bottom/100% 100% no-repeat,radial-gradient(ellipse at 50% 47%,#253a3c,#211d2a 80%);border-radius:8px;border-block:1px solid #705a485f}
+.gear-sanctum .gear-dock{display:grid;justify-items:center;align-content:end;gap:2px;min-width:0;width:100%;padding:0 2px 3px;border:0;background:none;text-align:center;box-shadow:none;border-radius:8px;touch-action:manipulation}
+.dock-art{position:relative;display:grid;place-items:center;width:min(100%,105px);aspect-ratio:112/126;background:url("assets/ui/gear-socket.svg") center/100% 100% no-repeat}
+.dock-art .equip-art{height:100%;width:100%;max-height:100%;object-fit:contain}
+.dock-weapon .equip-art{width:79%;height:79%}
+.dock-armor .equip-art{width:78%;height:78%}
+.dock-hero .dock-art{width:100%;height:clamp(120px,40vw,205px);aspect-ratio:auto;background:none}
+.dock-hero .equip-art{filter:drop-shadow(0 4px 4px #14111c) drop-shadow(0 0 9px #aab78a48);transform:scale(1.04);transform-origin:center bottom}
+.dock-caption{display:grid;align-content:center;width:100%;min-height:35px;padding:0 1px 1px;line-height:1.13}
+.dock-caption small{font-size:.65rem;color:#cdb48b}
+.dock-caption strong{font-size:clamp(.65rem,2.85vw,.93rem);overflow-wrap:anywhere}
+.dock-hero .dock-caption small{color:#afe0cb}
+.gear-dock:active .dock-art,.altar-tile:active .altar-art{filter:brightness(1.2)}
+.card-altar{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.card-altar .altar-tile{grid-template-rows:auto minmax(1.2em,auto);gap:1px;padding:0 0 2px;border:0;background:none;box-shadow:none;touch-action:manipulation}
+.altar-tile .altar-art{width:min(100%,123px);height:auto;aspect-ratio:128/160;background:url("assets/ui/card-socket.svg") center/100% 100% no-repeat;color:#d8ac77}
+.altar-tile.is-filled .altar-art{color:#ead9b6}
+.altar-tile.is-locked .altar-art{filter:saturate(.45) brightness(.79)}
+.altar-tile .altar-art .slot-sigil{height:84%;width:82%;max-height:none;opacity:.72}
+.altar-art .sealed-card.altar-card{width:83%;height:81%;padding:0;border:0;margin:0}
+.altar-name{min-width:0;font-size:clamp(.65rem,2.8vw,.8rem)}
+.sealed-card{border-radius:6px;border-color:#5d3f32;background:#51362f;box-shadow:0 2px 4px #110c18b0}
+.sealed-card .sealed-window{position:absolute;inset:5.2% 6.3%;border:none;border-radius:3px;box-shadow:none}
+.sealed-card .seal-trim{display:none}
+.sealed-card .seal-filigree{display:block;position:absolute;inset:0;height:100%;width:100%;opacity:1;filter:none;object-fit:fill}
+.sealed-card.battle-card-icon .seal-filigree,.sealed-card.loadout-hand-card .seal-filigree{opacity:1}
+.sealed-card .seal-emblem{border-radius:30% 30% 35% 35%;border-color:#c5a777;background:radial-gradient(ellipse at 50% 12%,var(--seal-glow),var(--seal-deep) 80%);box-shadow:0 1px 3px #170f20,inset 0 0 0 1px #32232c}
+.sealed-card.catalog-large-art{width:clamp(138px,42vw,175px);height:auto;aspect-ratio:3/4}
+.sealed-card.catalog-large-art .seal-emblem{left:50%;right:auto;bottom:6%;transform:translateX(-50%);border-width:1.5px}
