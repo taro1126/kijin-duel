@@ -7,7 +7,7 @@ const context=vm.createContext({rootMock:root,document:{getElementById:()=>root}
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
-check(()=>{assert.equal(blades.length,19);assert.equal(armors.length,19);assert.equal(forgeRecipes.length,21)});
+check(()=>{assert.equal(blades.length,19);assert.equal(armors.length,19);assert.equal(forgeRecipes.length,25)});
 check(()=>{assert.equal(allMonsters.length,33);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
 check(()=>{assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);assert.equal(collectMonsterDrops(foes[0],()=>.035).some(x=>x.kind==='card'),false);assert.equal(progress.materials[0],1)});
@@ -475,6 +475,31 @@ check(()=>{
  assert.ok(!cardExchangeList().includes('奇人'));progress.duelSeen[ODD_DUEL]=true;
  assert.ok(cardExchangeList().includes('奇人'));
  assert.equal(slotRead(activeSlot).progress.cardShards,1);
+});
+
+check(()=>{
+ startNew();
+ const hit=(state,action='attack')=>step(state,action,()=>.5);
+ const target={...fresh(1,11),foe:99,hp:18,nextMove:'jab'};
+ const first=hit(target);assert.equal(hit({...first,foe:99,nextMove:'jab'}).turnDamage.dealt,first.turnDamage.dealt+3);
+ const blocked=hit({...first,foe:99,nextMove:'wall'});assert.equal(hit({...blocked,foe:99,nextMove:'jab'}).turnDamage.dealt,first.turnDamage.dealt);
+ const heavy={...fresh(1,12),nextMove:'jab'};
+ assert.equal(hit({...heavy,foe:7}).turnDamage.dealt,hit({...heavy,foe:8}).turnDamage.dealt+5);
+ assert.equal(hit({...heavy,foe:7,nextMove:'wall'}).turnDamage.dealt,1);
+ const obsidian={...fresh(1,0,4),foe:99,nextMove:'heavy'};
+ assert.equal(hit({...obsidian,hp:Math.floor(obsidian.max/2)}).turnDamage.received,hit(obsidian).turnDamage.received-2);
+ const gate={...fresh(1,0,12),foe:99,mp:1};
+ assert.equal(hit({...gate,nextMove:'wall'},'guard').mp,3);assert.equal(hit({...gate,nextMove:'jab'},'guard').mp,1);
+ for(const id of ['b11','b12','a4','a12']){
+  const entry=forgeRecipes.find(x=>x.id===id);
+  assert.ok(!canForge(entry));progress.gold=entry.price;
+  for(const [i,n] of entry.recipe)progress.materials[i]=n;
+  assert.ok(forge(id));assert.ok(!forge(id));assert.equal(progress.gold,0);
+  assert.ok(entry.recipe.every(([i])=>progress.materials[i]===0));
+ }
+ const used=new Set(forgeRecipes.flatMap(x=>x.recipe.map(([id])=>id)));
+ assert.deepEqual(cardRows.flatMap((_,i)=>used.has(i)?[]:[i]),[31,32]);
+ assert.ok(materialList().includes('白角の大剣')&&materialList().includes('装備レシピなし')&&!materialList().includes('奇人の仮面片'));
 });
 console.log('PASS '+passed);
 `;

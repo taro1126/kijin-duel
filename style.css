@@ -66,6 +66,8 @@
 .forge-item h3,.forge-item p{margin:0 0 .35em}
 .forge-icon{width:42px;height:44px;object-fit:contain}
 .material-bag{columns:2;padding-left:1.15em}
+.material-bag li{break-inside:avoid;margin-bottom:.4em}
+.material-use{display:block;line-height:1.35}
 @media(max-width:520px){.forge-list{grid-template-columns:1fr}.catalog-tabs button{font-size:.73rem}}
 
 .dungeon-list h2{margin-top:0}
@@ -232,6 +234,7 @@ body:has(.equip-sheet[open]){overflow:hidden}
  background:linear-gradient(145deg,var(--seal),var(--seal-deep) 24% 72%,var(--seal-glow));box-shadow:inset 0 0 0 2px #181025,0 2px 6px #130c18aa}
 .seal-royal{--seal:#ffdc85;--seal-deep:#51351c;--seal-glow:#8b6743}
 .seal-legend{--seal:#dfbaff;--seal-deep:#39264e;--seal-glow:#916fc0}
+.seal-legend .seal-emblem{font-size:1.02em}
 .legend-badge{display:inline-block;color:#e4c8fa;border:1px solid #8f6ca9;border-radius:8px;padding:.14rem .5rem;font-size:.75rem;letter-spacing:.05em}
 .seal-rare{--seal:#ff98b4;--seal-deep:#4c263b;--seal-glow:#7d4866}
 .seal-forest{--seal:#acebbe;--seal-deep:#1d4336;--seal-glow:#448865}
@@ -310,6 +313,7 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .battle-icon,.sealed-card.battle-card-icon{width:26px;height:32px;object-fit:contain}
 .sealed-card.battle-card-icon{padding:2px;border-radius:4px}
 .battle-card-icon .seal-emblem{font-size:.46rem}
+.battle-card-icon.seal-legend .seal-emblem{font-size:.60rem}
 .battle-help{min-height:42px;padding:4px 6px;font-size:.72rem}
 .battle-risk{font-size:.74rem;color:var(--quiet);margin:0 0 4px}
 .battle-risk strong{color:#efc5a9}

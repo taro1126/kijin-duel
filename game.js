@@ -90,8 +90,10 @@ function step(g,a,rand=Math.random){
  };
  if(a==='attack'){
   const lanternPower=g.c===4&&g.mp>=6&&m!=='wall'?3:0;
-  hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower,rand);
-  msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'');
+  const chain=m!=='wall'&&g.attackStreak?(blade.attackChain||0):0;
+  const finish=m!=='wall'&&g.foe*3<=foeOf(g).hp?(blade.finisher||0):0;
+  hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower+chain+finish,rand);
+  msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'')+(chain?' 連撃！':'')+(finish?' 追い打ち！':'');
   if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained)msg+=' 気力＋'+gained+'。'}
  }
  if(a==='charge'){
@@ -100,7 +102,7 @@ function step(g,a,rand=Math.random){
  }
  if(a==='guard'){
   hurt=Math.ceil(d/armor.block)-(perks.guard||0);msg='まもり：被ダメージを抑えた。';
-  const gained=addKi((g.c===1?1:0)+(perks.guardKi||0)+(d?((blade.guardKi||0)+(armor.guardKi||0)):0));if(gained)msg+=' 気力＋'+gained+'。';
+  const gained=addKi((g.c===1?1:0)+(perks.guardKi||0)+(d?((blade.guardKi||0)+(armor.guardKi||0)):(armor.wallGuardKi||0)));if(gained)msg+=' 気力＋'+gained+'。';
   if(d){
    hit=(blade.riposte||0)+(armor.riposte||0);
    if(hit)msg+=' 反撃：'+hit+'ダメージ。';
@@ -115,14 +117,15 @@ function step(g,a,rand=Math.random){
   const heal=healHp((blade.heal||0)+(perks.heal||0)+(blade.drain?Math.floor(Math.min(hit,g.foe)/2):0));
   msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(blade.interrupt&&d?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
  }
- hurt=Math.max((a==='charge'&&d&&chargeRisk(g)>0)?1:0,hurt-armor.flat-(perks.def||0)-(g.c===4&&g.hp*2<=g.max?1:0));
+ const lastStand=g.hp*2<=g.max?(armor.lastStand||0):0;
+ hurt=Math.max((a==='charge'&&d&&chargeRisk(g)>0)?1:0,hurt-armor.flat-lastStand-(perks.def||0)-(g.c===4&&g.hp*2<=g.max?1:0));
  n.foe=Math.max(0,g.foe-hit);
  const erosion=n.foe?(endurance?.damage||0):0;
  const received=n.foe?hurt+erosion:0;
  if(received){n.hp=Math.max(0,n.hp-received);if(hurt)msg+=' '+hurt+'ダメージを受けた。';if(erosion)msg+=' 侵食でHP−'+erosion+'。'}
  n.turnDamage={dealt:hit,received};
  if(armor.regen&&n.hp>0){const healed=healHp(armor.regen);if(healed)msg+=' '+armor.name+'でHP＋'+healed+'。'}
- n.turn++;n.chargeStreak=a==='charge'?(g.chargeStreak||0)+1:0;n.end=n.foe===0?'win':n.hp===0?'loss':null;n.nextMove=n.end?null:planIntent(n,rand);n.logs.unshift(msg);return n;
+ n.attackStreak=a==='attack'&&m!=='wall';n.turn++;n.chargeStreak=a==='charge'?(g.chargeStreak||0)+1:0;n.end=n.foe===0?'win':n.hp===0?'loss':null;n.nextMove=n.end?null:planIntent(n,rand);n.logs.unshift(msg);return n;
 }
 function medal(g){return g.end==='win'?1+(g.turn<=7?1:0)+(g.hp>=Math.ceil(g.max*.4)?1:0):0}
 function victories(p){return Object.values(p).filter(v=>Number(v)>0).length}
@@ -167,12 +170,13 @@ function gearStats(type,x){
   x.attackPierce&&'通常攻撃が盾を貫通',x.pierce&&'必殺が盾を貫通',x.interrupt&&'必殺で敵の攻撃を止める',x.heal&&'必殺でHP＋'+x.heal,
   x.drain&&'必殺で与ダメの半分を吸収',x.surge&&'気力'+x.surge.at+'以上で必殺＋'+x.surge.bonus,
   x.attackKi&&'通常攻撃が盾に当たらなければ気力＋'+x.attackKi,
+  x.attackChain&&'通常攻撃を連続で当てると＋'+x.attackChain,x.finisher&&'残りHPが1/3以下の敵に通常攻撃＋'+x.finisher,
   x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,
   x.riposte&&'攻撃をまもると反撃 '+x.riposte,x.chip&&'盾にも通常攻撃 '+(1+x.chip)
  ]:[
   x.mp>1&&'開始気力 '+x.mp,x.block!==4&&'まもりで被ダメ約1/'+x.block,x.regen&&'毎ターン終了時 HP＋'+x.regen,
-  x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,
-  x.riposte&&'攻撃をまもると反撃 '+x.riposte
+  x.guardKi&&'攻撃をまもると気力＋'+x.guardKi,x.wallGuardKi&&'敵の盾構えにまもりで気力＋'+x.wallGuardKi,
+  x.lastStand&&'ターン開始時、HP半分以下で被ダメ−'+x.lastStand,x.riposte&&'攻撃をまもると反撃 '+x.riposte
  ];
  const chips=[...effects,x.cardRate&&'カードドロップ率 ×'+x.cardRate,x.limitBroken&&'限界突破済み'].filter(Boolean);
  return '<span class="gear-stats gear-stats-'+type+'"><span class="gear-metrics">'+metrics.map(([label,value,note])=>
@@ -843,7 +847,7 @@ function playEndless(player,state){
  const n=state.wins+1;
  const {base,foe}=endlessFoe(n,state.previous,state.previousBoss);
  state.previous=base;if(isBoss(base))state.previousBoss=base;state.foe=foe;
- g={...player,endless:state,e:-1,turn:0,foe:foe.hp,logs:[],end:null,turnDamage:null,chargeStreak:0,healRemainder:0};
+ g={...player,endless:state,e:-1,turn:0,foe:foe.hp,logs:[],end:null,turnDamage:null,chargeStreak:0,attackStreak:false,healRemainder:0};
  g.nextMove=planIntent(g);fight('attack');
 }
 function startEndless(){
@@ -942,6 +946,16 @@ for(const [id,armor,recipe,price] of [
 }
 blades.push({name:'鬼神の封剣',attack:4,spell:12,cost:3,godReward:true,cardRate:4});
 armors.push({name:'鬼神の封鎧',mp:2,flat:1,charge:2,block:4,max:5,godReward:true,cardRate:4});
+// Existing equipment keeps its IDs and original drop routes.
+for(const [id,effect,recipe,price] of [
+ ['b11',{attackChain:3},[[1,3],[2,2]],40],
+ ['b12',{finisher:5},[[7,2],[29,2]],80],
+ ['a4',{lastStand:2},[[21,4],[22,3],[30,1]],58],
+ ['a12',{wallGuardKi:2},[[27,3],[28,2]],90]
+]){
+ Object.assign(itemFor(id),effect,{recipe});
+ forgeRecipes.push({id,recipe,price});
+}
 // The original Gatekeeper Armor sets the reference angle; all other portraits match it.
 const LEFT_FACING_ARMOR=new Set([12]);
 const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18]);
@@ -1146,7 +1160,11 @@ function forgeList(){
  }).join('')+'</div>';
 }
 function materialList(){
- return cardRows.map(([name],i)=>i===ODD_CATALOG_ID&&!progress.duelSeen[ODD_DUEL]&&!progress.best[ODD_DUEL]?'':'<li>'+name+' ×'+(progress.materials[i]||0)+'</li>').join('');
+ return cardRows.map(([name],i)=>{
+  if(i===ODD_CATALOG_ID&&!progress.duelSeen[ODD_DUEL]&&!progress.best[ODD_DUEL])return '';
+  const uses=forgeRecipes.filter(entry=>entry.recipe.some(([material])=>material===i)).map(entry=>itemFor(entry.id).name);
+  return '<li>'+name+' ×'+(progress.materials[i]||0)+'<small class="material-use">'+(uses.length?uses.join('・'):'装備レシピなし')+'</small></li>';
+ }).join('');
 }
 function showForge(){
  if(!forgeTabOpen(forgeTab))forgeTab='b';
