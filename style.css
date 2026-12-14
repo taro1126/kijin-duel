@@ -779,3 +779,30 @@ body:has(.opening-screen) .game-header,body:has(.opening-screen) main>small{disp
 @keyframes turn-button-flight{0%{opacity:1;transform:scale(1.05)}100%{opacity:.46;transform:translate(var(--shot-x),var(--shot-y)) scale(.82)}}
 .turn-hint{margin:4px 0 7px;text-align:center;color:#d8bdce;font-size:.72rem}
 @media(prefers-reduced-motion:reduce){.turn-center{transform:none}.turn-command{animation:none}}
+
+/* Direct-follow thumb grip and a gilt title set into an illuminated-book cartouche. */
+@media(prefers-reduced-motion:no-preference){
+ .turn-center{transition:transform .15s cubic-bezier(.2,.72,.28,1),box-shadow .15s ease}
+ .turn-pad[data-holding] .turn-center{transition:none;z-index:3;cursor:grabbing}
+}
+.opening-blades{display:block;width:min(98%,510px);aspect-ratio:750/299;margin:0 auto -2px;overflow:hidden;mask-image:linear-gradient(#000 0 88%,transparent 99%);-webkit-mask-image:linear-gradient(#000 0 88%,transparent 99%)}
+.opening-blades .opening-emblem.opening-brand{width:100%;margin:0;display:block}
+.grimoire-wordmark{position:relative;isolation:isolate;display:grid;place-items:center;min-height:clamp(66px,19vw,108px);width:min(96%,540px);padding:7px 9px;margin:0 auto 8px;background:url("assets/ui/title-cartouche.svg") center/100% 100% no-repeat;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-size:clamp(2.48rem,11.5vw,4.7rem);font-weight:750;line-height:1;white-space:nowrap;color:#e9d6a7;letter-spacing:.12em;text-indent:.12em}
+.grimoire-wordmark span{display:block;filter:drop-shadow(0 1px #2a1927);background:repeating-linear-gradient(168deg,#ffe9b4 0 3px,#f0d6a1 4px,#ffe9b4 5px),#f0d6a1;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+@media(max-height:500px) and (orientation:landscape){.opening-blades{width:min(48vh,280px)}.grimoire-wordmark{font-size:2.9rem;min-height:65px;width:min(95%,365px)}}
+
+.battle-ki{flex:1 1 100%;min-width:0;padding:4px 7px 8px;border:1px solid #566e92;border-radius:7px;background:linear-gradient(150deg,#2d354b,#282331)}
+.battle-ki-head{display:flex;justify-content:space-between;gap:4px;align-items:baseline;color:#d3e5ff;font-size:.76rem;line-height:1.35;white-space:nowrap}
+.battle-ki-head b{font-size:1.05rem;font-variant-numeric:tabular-nums;color:#f2f8ff;margin-left:4px}
+.battle-ki-head small{font-size:.73rem;color:#b5c6dc}
+.battle-ki-head>span{color:#e4c28c;font-size:.7rem}
+.battle-ki.is-ready .battle-ki-head>span{color:#ffe0a5;font-weight:740}
+.battle-ki-track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:3px}
+.ki-pip{position:relative;height:8px;border-radius:2px;background:#171d2d;border:1px solid #465371}
+.ki-pip.is-filled{border-color:#84c6f7;background:linear-gradient(#ace5fd,#5d9ddb);box-shadow:0 0 3px #77caff7d}
+.ki-pip.is-threshold{border-right:2px solid #f4cf8c}
+.ki-pip.is-threshold::after{content:"";position:absolute;right:-3px;bottom:-5px;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:3px solid #f4cf8c}
+.battle-overview .battle-loadout{margin-left:auto}
+
+/* The endgame hub has no intervening goal panel. Keep the two entries distinct. */
+.save-bar + .loadout-door{margin-top:11px}

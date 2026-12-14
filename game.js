@@ -351,9 +351,15 @@ function home(){
 }
 function fill(cur,max){return '<div class="bar" aria-hidden="true"><span style="width:'+Math.round(cur/max*100)+'%"></span></div>'}
 const firstDuel=g=>!g.endless&&!g.run&&!g.wild&&g.e===0;
+function battleKiGauge(g){
+ const cost=spellCost(g),needed=Math.max(0,cost-g.mp);
+ return '<div class="battle-ki'+(needed?'':' is-ready')+'"><div class="battle-ki-head"><strong>気力 <b>'+g.mp+'</b><small> / '+MP_MAX+'</small></strong>'+
+  '<span>'+(needed?'必殺まであと '+needed:'必殺 使用可')+'</span></div><div class="battle-ki-track" role="meter" aria-label="気力" aria-valuemin="0" aria-valuenow="'+g.mp+'" aria-valuemax="'+MP_MAX+'">'+
+  Array.from({length:MP_MAX},(_,i)=>'<span aria-hidden="true" class="ki-pip'+(i<g.mp?' is-filled':'')+(i===cost-1?' is-threshold':'')+'"></span>').join('')+'</div></div>';
+}
 function battleOverview(g){
  const held=[gearArt('b',g.b,'battle-icon'),gearArt('a',g.a,'battle-icon'),...(g.cards||[]).map(i=>sealedCardArt(i,'battle-card-icon'))];
- return '<div class="battle-overview"><p class="meter">気力 <strong>'+g.mp+' / '+MP_MAX+'</strong></p>'+
+ return '<div class="battle-overview">'+battleKiGauge(g)+
   '<button type="button" class="battle-loadout" data-battle-panel="gear" aria-haspopup="dialog" aria-label="装備の詳細">'+held.join('')+'</button>'+
   (firstDuel(g)&&!g.end?'<button type="button" class="battle-help" data-battle-panel="tutorial" aria-haspopup="dialog">戦い方</button>':'')+'</div>';
 }
@@ -1568,8 +1574,8 @@ function supplyPanel(notice){
 function showOpening(){
  root.innerHTML='<section class="opening-screen title-screen" aria-labelledby="opening-title">'+
   '<button type="button" class="opening-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button>'+
-  '<div class="opening-content"><img class="opening-emblem opening-brand" src="assets/ui/title-brand.webp" width="750" height="500" alt="">'+
-  '<h1 id="opening-title" class="visually-hidden">気刃決闘</h1><p class="opening-reading" aria-hidden="true">きじんけっとう</p>'+
+  '<div class="opening-content"><span class="opening-blades"><img class="opening-emblem opening-brand" src="assets/ui/title-brand.webp" width="750" height="500" alt=""></span>'+
+  '<h1 id="opening-title" class="grimoire-wordmark"><span>気刃決闘</span></h1><p class="opening-reading" aria-hidden="true">きじんけっとう</p>'+
   '<div class="opening-rule" aria-hidden="true"></div><p class="opening-motto">ためるか、守るか、斬り込むか。</p>'+
   '<button type="button" class="opening-start" data-opening-start>冒険をはじめる <span class="arrow" aria-hidden="true">›</span></button></div></section>';
 }

@@ -14,14 +14,20 @@
   const center=e.target.closest('[data-turn-center]');
   if(!center||e.button!==0||!e.isPrimary||gesture)return;
   const pad=center.closest('[data-turn-pad]');if(pad.dataset.flight)return;
-  gesture={pad,id:e.pointerId,x:e.clientX,y:e.clientY};
+  const bounds=pad.getBoundingClientRect();
+  gesture={pad,id:e.pointerId,x:e.clientX,y:e.clientY,rx:Math.min(79,bounds.width*.245),ry:Math.min(62,bounds.height*.34)};
   pad.dataset.holding='1';center.setPointerCapture(e.pointerId);
  });
  root.addEventListener('pointermove',e=>{
   if(gesture?.id!==e.pointerId)return;
-  const {pad,x,y}=gesture,dx=e.clientX-x,dy=e.clientY-y,d=direction(dx,dy);
-  pad.style.setProperty('--drag-x',Math.max(-12,Math.min(12,dx*.23))+'px');
-  pad.style.setProperty('--drag-y',Math.max(-12,Math.min(12,dy*.23))+'px');
+  const {pad,x,y,rx,ry}=gesture,dx=e.clientX-x,dy=e.clientY-y,d=direction(dx,dy);
+  const distance=Math.hypot(dx,dy),normal=Math.hypot(dx/rx,dy/ry);
+  const edge=distance/(normal||1);
+  const follow=Math.min(edge*.91, distance*.89);
+  const spring=normal>.68?Math.min(edge, follow+(edge-follow)*(1-Math.exp(-(normal-.68)*1.45))):follow;
+  const scale=spring/(distance||1);
+  pad.style.setProperty('--drag-x',(dx*scale).toFixed(2)+'px');
+  pad.style.setProperty('--drag-y',(dy*scale).toFixed(2)+'px');
   if(Math.hypot(dx,dy)>10&&pad.querySelector('[data-turn-dir="'+d+'"]:not(:disabled)'))pad.dataset.aim=d;
   else delete pad.dataset.aim;
  });
