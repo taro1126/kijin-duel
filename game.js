@@ -104,7 +104,7 @@ function step(g,a,rand=Math.random){
  }
  if(a==='guard'){
   hurt=Math.ceil(d/armor.block)-(perks.guard||0);msg='まもり：被ダメージを抑えた。';
-  const gained=addKi((g.c===1?1:0)+(perks.guardKi||0)+(d?((blade.guardKi||0)+(armor.guardKi||0)):(armor.wallGuardKi||0)));if(gained)msg+=' 気力＋'+gained+'。';
+  const gained=addKi(guardGain(g,Boolean(d)));if(gained)msg+=' 気力＋'+gained+'。';
   if(d){
    hit=(blade.riposte||0)+(armor.riposte||0);
    if(hit)msg+=' 反撃：'+hit+'ダメージ。';
@@ -168,6 +168,10 @@ const trailTuning={
 for(const [i,tuning] of Object.entries(trailTuning))Object.assign(trail[i],tuning,{pressure:[3,5,7,10,11,12].includes(Number(i))?10:8});
 function isHidden(g){return Boolean(foeOf(g).masked&&g.turn%3===1)}
 function chargeGain(g){return armorGain(armors[g.a])+(g.c===3?1:0)}
+function guardGain(g,isAttack){
+ const w=effectiveWeapon(g.b),a=armors[g.a];
+ return (g.c===1?1:0)+(g.perks?.guardKi||0)+(isAttack?((w.guardKi||0)+(a.guardKi||0)):(a.wallGuardKi||0));
+}
 const itemFor=id=>({b:blades,a:armors}[id[0]][Number(id.slice(1))]);
 function gearStats(type,x){
  const weapon=type==='b',metrics=weapon?
@@ -376,10 +380,41 @@ function showBattlePanel(kind){
  box.showModal();return true;
 }
 function playGameSound(kind){globalThis.gameAudio?.effect(kind)}
+ const battleGlyphs={
+  attack:'<path fill="#3a2322" stroke="#f5a878" stroke-width="1.8" d="m10 28 5 5-7 8-5-5z"/><path fill="#fff3d2" stroke="#ec996e" stroke-width="1.8" d="m34 5 8-1-1 9-23 22-7-8z"/><path stroke="#bf6b57" stroke-width="2" d="M19 28 37 10"/><path d="m7 24 14 14" stroke="#ffcb7c" stroke-width="4" stroke-linecap="round"/>',
+  guard:'<path fill="#225349" stroke="#a8edd3" stroke-width="2" d="M24 4c4 4 10 6 17 7v11c0 10-8 17-17 22-9-5-17-12-17-22V11c7-1 13-3 17-7Z"/><path fill="#5ca99b" d="M24 10c4 3 8 4 12 5v7c0 7-5 12-12 16Z"/><path fill="none" stroke="#d5ffee" stroke-width="1.7" d="M24 10c-4 3-8 4-12 5v7c0 7 5 12 12 16 7-4 12-9 12-16v-7c-4-1-8-2-12-5Z"/><path fill="#cefff0" d="m24 15 6 9-6 9-6-9Z"/>',
+  charge:'<path fill="#486295" stroke="#adccff" stroke-width="1.8" d="M24 4 36 20l-4 10-8 7-8-7-4-10Z"/><path fill="#b5dbff" d="M24 5v31l-6-9-2-6Z"/><path fill="none" stroke="#93d7ff" stroke-width="2" stroke-linecap="round" d="M6 20v11m-3-8 3-3 3 3m33-3v11m-3-8 3-3 3 3M16 39l8 5 8-5"/><circle cx="10" cy="11" r="1.8" fill="#d8efff"/><circle cx="38" cy="11" r="1.8" fill="#d8efff"/>',
+  spell:'<path fill="#773fc2" stroke="#d8a9ff" stroke-width="1.8" d="M23 3c1 12 3 17 17 20-13 2-16 5-17 20-2-14-5-17-19-20 14-3 17-7 19-20Z"/><path fill="#fff1ff" d="m24 11 3 10 11 3-11 3-3 10-3-10-11-3 11-3Z"/><path stroke="#efc3ff" stroke-width="2.2" stroke-linecap="round" d="m33 14 7-6m-1 5 4-1M14 33l-7 7m3-7-4 1"/>'
+ };
+ function battleCommandIcon(id){return '<svg class="flick-icon" viewBox="0 0 48 48" width="31" height="31" aria-hidden="true" focusable="false">'+battleGlyphs[id]+'</svg>'}
+
+const flickCommands=[
+ ['spell','up','↑','必殺'],['guard','left','←','まもり'],['attack','right','→','こうげき'],['charge','down','↓','ため']
+];
+function turnControls(g,base,hidden){
+ const room=Math.max(0,MP_MAX-g.mp),cap=x=>Math.min(room,x);
+ const guards=hidden?[cap(guardGain(g,false)),cap(guardGain(g,true))]:[cap(guardGain(g,base>0))];
+ const lo=Math.min(...guards),hi=Math.max(...guards),cost=spellCost(g);
+ const detail={spell:'気力 −'+cost,guard:'気力 ＋'+lo+(hi!==lo?'〜'+hi:''),charge:'気力 ＋'+cap(chargeGain(g))};
+ return '<div class="turn-pad" data-turn-pad role="group" aria-label="4つの技：タップまたはフリック">'+flickCommands.map(([id,dir,arrow,label])=>{
+  const disabled=id==='spell'&&g.mp<cost;
+  return '<button type="button" class="turn-command turn-'+id+'" data-act="'+id+'" data-turn-dir="'+dir+'" '+(disabled?'disabled':'')+'><span class="turn-glyph">'+battleCommandIcon(id)+'</span><span class="turn-label">'+
+   '<span class="turn-arrow" aria-hidden="true">'+arrow+'</span> '+label+'</span>'+(detail[id]?'<small>'+detail[id]+'</small>':'')+'</button>';
+ }).join('')+'<span class="turn-center" data-turn-center aria-hidden="true"><span>◇</span></span></div>'+
+ '<p class="turn-hint">中央からフリック、または技をタップ</p>';
+}
+function enemyOmen(g,move,base){
+ const hidden=isHidden(g),name=hidden?'？？？ 予測不能':moves[move].label;
+ const mark=hidden?'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1 39 20 20 39 1 20Z" fill="#38224f" stroke="#dfb6ff"/><path d="M8 24c4-8 20-10 24-3M8 18c6-6 20-9 24 0" fill="none" stroke="#b78beb" stroke-opacity=".56"/><path d="M15 15a5.5 5.5 0 1 1 8 5c-1.9 1.1-2.6 2-2.6 4" fill="none" stroke="#fff0fa" stroke-width="2.4" stroke-linecap="round"/><circle cx="20.4" cy="28.4" r="1.4" fill="#fff0fa"/></svg>':
+ battleCommandIcon(move==='wall'?'guard':move==='heavy'?'spell':'attack');
+ const damage=hidden?'ダメージ予想：不明':base?'ダメージ予想：'+Math.max(1,base-1)+'〜'+(base+1)+(g.endless?'（軽減・侵食前）':'（軽減前）'):'このターンは攻撃してこない。';
+ return '<div class="intent turn-omen'+(hidden?' is-unknown':'')+'"><span class="turn-omen-art">'+mark+'</span><div><strong class="gold">敵の予告：'+name+'</strong><br><span>'+damage+'</span>'+
+  (reacting(g)?'<p class="turn-enemy-message">連続でためるのを見て、敵が大振りに切り替えた。</p>':'')+
+  (rageBoost(foeOf(g),g.turn)?'<p class="turn-enemy-message">長期戦で敵の攻撃が激化。</p>':'')+'</div></div>';
+}
 function fight(focus){
- const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn), armor=armors[g.a],charge=chargeGain(g),cost=spellCost(g);
+ const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn);
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
- const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
  const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
  root.innerHTML='<section data-music="'+soundtrack+'" class="card '+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
@@ -388,7 +423,7 @@ function fight(focus){
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end&&g.endless?endlessResult(g):g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g)):'<div class="intent"><strong class="gold">敵の予告：'+(isHidden(g)?'？？？':m.label)+'</strong><br>'+forecast+'</div><div class="choices"><button data-act="attack">こうげき</button><button data-act="charge">ため <small>＋'+charge+'</small></button><button data-act="guard">まもり'+(g.c===1?' <small>＋1</small>':'')+'</button><button data-act="spell" '+(g.mp<cost?'disabled':'')+'>必殺 <small>−'+cost+'</small></button></div><p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
+ (g.end&&g.endless?endlessResult(g):g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g)):enemyOmen(g,move,base)+turnControls(g,base,isHidden(g))+'<p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
  '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow">'+(g.endless?'<button data-endless>中断する（記録なし）</button>':'<button data-home>拠点へ戻る</button>')+'</div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(g.end==='loss'){
   const banner=root.querySelector('.defeat-banner');
@@ -776,7 +811,7 @@ function venueHeader(title,id){
 }
 function showArena(goal){
  g=null;run=null;
- root.innerHTML='<section class="card venue arena">'+venueHeader('闘技場','arena')+'<p>初めての対戦相手は、試合が始まるまでわからない。</p><button type="button" class="flick-open" data-flick-open>フリック決闘 <small>試遊</small></button><div class="stack">'+foes.slice(0,ODD_DUEL).map((f,i)=>{
+ root.innerHTML='<section class="card venue arena">'+venueHeader('闘技場','arena')+'<p>初めての対戦相手は、試合が始まるまでわからない。</p><div class="stack">'+foes.slice(0,ODD_DUEL).map((f,i)=>{
   const opponent=duelKnown(i)?'<span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span><small>'+duelLabels[i]+'</small><strong>'+f.name+'</strong></span></span>':'<strong>'+duelLabels[i]+'</strong>';
   return '<button data-enemy="'+i+'" class="challenge venue-choice" '+(duelOpen(i)?'':'disabled')+'>'+opponent+
   '<span class="gold">'+(duelOpen(i)?stars(progress.best[i]||0):duelRequirement(i))+'</span></button>';

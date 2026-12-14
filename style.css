@@ -752,3 +752,30 @@ body:has(.opening-screen) .game-header,body:has(.opening-screen) main>small{disp
 .opening-emblem.opening-brand{width:min(98%,510px);margin:0 auto 2px;filter:drop-shadow(0 5px 12px #120d17ad)}
 .opening-reading{margin:0 auto 12px;color:#e5c6a2;font:600 .77rem/1.2 system-ui,sans-serif;letter-spacing:.36em;text-indent:.36em}
 @media(max-height:500px) and (orientation:landscape){.opening-emblem.opening-brand{width:min(53vh,285px)}}
+
+/* Untimed campaign battle pad. Every direction stays in the same place. */
+.turn-omen{display:grid;grid-template-columns:43px minmax(0,1fr);align-items:center;gap:8px;padding:7px 8px}
+.turn-omen.is-unknown{border-left-color:#b994e6;background:linear-gradient(117deg,#422c53,#302336)}
+.turn-omen-art{display:grid;place-items:center;width:43px;height:43px;border:1px solid #856775;border-radius:9px;background:#211b2b}
+.turn-omen-art>svg{display:block;width:34px;height:34px}
+.turn-enemy-message{margin:3px 0 0;color:#ffe1a1;font-size:.82rem;line-height:1.3}
+.turn-pad{--drag-x:0px;--drag-y:0px;display:grid;grid-template-columns:minmax(64px,1fr) minmax(64px,.92fr) minmax(64px,1fr);grid-template-rows:repeat(3,auto);justify-items:stretch;align-items:center;gap:3px;max-width:435px;margin:6px auto 0;padding:5px 4px;border:1px solid #76576d;border-radius:11px;background:radial-gradient(ellipse at center,#453247 0%,#241e2b 62%);isolation:isolate}
+.turn-command{--accent:#ffe2ae;--shot-x:0px;--shot-y:0px;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:3px;row-gap:0;min-width:0;min-height:53px;padding:3px 3px;background:#40313a;border-color:#84635e;color:#ffe6bb;touch-action:manipulation;line-height:1.08}
+.turn-spell{grid-area:1/2;--accent:#ddbbff;--shot-y:-33px}
+.turn-guard{grid-area:2/1;--accent:#a1eccc;--shot-x:-35px}
+.turn-attack{grid-area:2/3;--accent:#ffd7a0;--shot-x:35px}
+.turn-charge{grid-area:3/2;--accent:#bad6ff;--shot-y:33px}
+.turn-glyph{grid-row:1 / span 2;display:grid;place-items:center}
+.turn-glyph svg{width:clamp(19px,6vw,31px);height:clamp(19px,6vw,31px)}
+.turn-label{white-space:nowrap;font-size:clamp(.67rem,2.87vw,.91rem);font-weight:780}
+.turn-arrow{color:var(--accent)}
+.turn-command small{color:var(--accent);font-size:clamp(.57rem,2.32vw,.71rem);white-space:nowrap;line-height:1.1}
+.turn-command:disabled{opacity:.45;filter:saturate(.54)}
+.turn-center{grid-area:2/2;justify-self:center;z-index:1;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1px solid #bc98a2;color:#f8d396;background:radial-gradient(ellipse at 42% 34%,#79556d,#332438 79%);font-size:1.55rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transform:translate(var(--drag-x),var(--drag-y))}
+.turn-center span{pointer-events:none}
+.turn-pad[data-holding] .turn-center{box-shadow:0 0 0 3px #fed69e38,0 0 12px #f6b37e70;background:radial-gradient(ellipse at 48% 40%,#a37382,#523853 80%)}
+.turn-pad[data-aim=up] .turn-spell,.turn-pad[data-aim=left] .turn-guard,.turn-pad[data-aim=right] .turn-attack,.turn-pad[data-aim=down] .turn-charge{border-color:var(--accent);background:#5e4753;box-shadow:0 0 8px #e4ae9d73}
+.turn-pad[data-flight=up] .turn-spell,.turn-pad[data-flight=left] .turn-guard,.turn-pad[data-flight=right] .turn-attack,.turn-pad[data-flight=down] .turn-charge{z-index:2;animation:turn-button-flight .18s ease-out both}
+@keyframes turn-button-flight{0%{opacity:1;transform:scale(1.05)}100%{opacity:.46;transform:translate(var(--shot-x),var(--shot-y)) scale(.82)}}
+.turn-hint{margin:4px 0 7px;text-align:center;color:#d8bdce;font-size:.72rem}
+@media(prefers-reduced-motion:reduce){.turn-center{transform:none}.turn-command{animation:none}}
