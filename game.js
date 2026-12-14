@@ -533,7 +533,7 @@ function catalogDisplay(kind,entries=catalogEntries(kind)){
 function catalogGrids(kind,entries){
  return catalogDisplay(kind,entries).map(({label,items})=>
    (label?'<h3 class="catalog-section">'+label+'</h3>':'')+
-   '<ul class="catalog-grid" aria-label="'+(label||catalogTabs[kind])+'">'+items.map(x=>
+   '<ul class="catalog-grid'+(kind==='card'?' is-cards':'')+'" aria-label="'+(label||catalogTabs[kind])+'">'+items.map(x=>
     '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+x.id+'"><span class="catalog-id">'+x.number+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+x.name+'</span></button>':
       '<div class="catalog-tile is-locked" aria-label="番号 '+x.number+'、未登録">'+x.number+'</div>')+'</li>').join('')+'</ul>'
  ).join('');
@@ -1201,10 +1201,11 @@ function showForgeDetail(id,notice=''){
  else dialog.querySelector('[data-forge-close]')?.focus({preventScroll:true});
 }
 
+const cardRankMarks={common:'●',uncommon:'■',rare:'◆',boss:'★',legend:'✦'};
 function sealedCardArt(i,extra){
  const f=allMonsters[i],tone=isLegend(f)?'legend':isBoss(f)?'royal':f.rank;
  return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'"><span class="sealed-window">'+
- art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-emblem">◆</span></span>';
+ art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-emblem">'+cardRankMarks[f.rank]+'</span></span>';
 }
 function catalogArt(entry,extra){
  return entry.cardId!==undefined?sealedCardArt(entry.cardId,extra):entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra);

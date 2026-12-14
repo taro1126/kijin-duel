@@ -244,7 +244,13 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .seal-emblem{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);line-height:1;color:var(--seal);font-size:.76em;text-shadow:0 1px #100d19,-1px 0 #100d19,1px 0 #100d19}
 .sealed-card.equip-art{width:min(58%,66px);height:76px}
 .equip-choice-image .sealed-card.equip-art{margin:4px auto;width:65px;height:86px}
-.sealed-card.catalog-art{width:85%;height:95%;margin:auto;min-height:0;padding:3px}
+/* A long name must not reduce the illustration's grid track. */
+.catalog-grid.is-cards{--card-art-height:clamp(40px,11vw,60px)}
+.catalog-grid.is-cards .catalog-tile{min-height:calc(var(--card-art-height) + 3.1rem)}
+.catalog-grid.is-cards .catalog-tile.is-known{grid-template-rows:auto var(--card-art-height) 1fr}
+.catalog-grid.is-cards .catalog-label{min-height:calc(3.51em + 4px)}
+.sealed-card.catalog-art{width:85%;height:100%;margin:auto;min-height:0;padding:3px}
+.sealed-card.catalog-art .seal-emblem,.sealed-card.catalog-large-art .seal-emblem{left:auto;right:4px;bottom:3px;transform:none}
 .sealed-card.catalog-large-art{width:118px;height:152px;margin:0 auto 10px;padding:6px;font-size:1.4rem}
 
 .forge .room-banner{max-height:116px;margin-bottom:8px;object-position:center 56%}
