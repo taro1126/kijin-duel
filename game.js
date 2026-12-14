@@ -945,7 +945,9 @@ for(const [id,armor,recipe,price] of [
  forgeRecipes.push({id,recipe,price});
 }
 blades.push({name:'鬼神の封剣',attack:4,spell:12,cost:3,godReward:true,cardRate:4});
-armors.push({name:'鬼神の封鎧',mp:2,flat:1,charge:2,block:4,max:5,godReward:true,cardRate:4});
+armors.push({name:'鬼神の封鎧',mp:2,flat:2,charge:2,block:4,max:5,godReward:true,cardRate:4});
+// Light armor keeps its utility; heavy armor trades portability for mitigation.
+for(const [i,flat] of [[4,3],[8,2],[10,4],[12,2],[14,3]])armors[i].flat=flat;
 // Existing equipment keeps its IDs and original drop routes.
 for(const [id,effect,recipe,price] of [
  ['b11',{attackChain:3},[[1,3],[2,2]],40],

@@ -501,7 +501,17 @@ check(()=>{
  assert.deepEqual(cardRows.flatMap((_,i)=>used.has(i)?[]:[i]),[31,32]);
  assert.ok(materialList().includes('白角の大剣')&&materialList().includes('装備レシピなし')&&!materialList().includes('奇人の仮面片'));
 });
-console.log('PASS '+passed);
+check(()=>{
+ startNew();
+ assert.deepEqual([...new Set(armors.map(a=>a.flat))].sort((a,b)=>a-b),[0,1,2,3,4]);
+ assert.deepEqual([4,8,10,12,14,15,18].map(i=>armors[i].flat),[3,2,4,2,3,0,2]);
+ const f=foes[1],hurt=(a)=>step({...fresh(1,0,a),nextMove:'heavy'},'attack',()=>.5).turnDamage.received;
+ assert.deepEqual([0,8,14,10,15].map(hurt),[8,6,5,4,8]);
+ assert.equal(armors[15].regen,2);assert.equal(armors[17].guardKi,1);
+ const foe={...f,hp:999,heavyBonus:3},kit=fresh(1,0,10);
+ const state={...kit,foe:999,nextMove:'wall',endless:{wins:19,foe}};
+ assert.equal(step(state,'guard',()=>.5).turnDamage.received,endlessPressure(20).damage);
+});console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v38.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
