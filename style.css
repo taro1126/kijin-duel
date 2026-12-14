@@ -460,3 +460,8 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .flick-intro-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .flick-audio-toggle{font-size:.78rem;min-height:34px;padding:4px 8px;line-height:1.3;background:#2d2432;color:#dcc8d2;white-space:nowrap}
 .flick-audio-toggle[aria-pressed=true]{background:#463747;color:#ffdf9f;border-color:#c1986e}
+
+.flick-pad.is-ready .flick-command{opacity:.27}
+.flick-pad.is-ready .flick-center{border-color:#ffd69b;box-shadow:inset 0 0 0 3px #30232e,0 0 0 5px #f5ce9b29,0 0 18px #f1bf6270}
+.flick-opening{color:#ffe3b8;font-family:serif;letter-spacing:.025em;font-weight:700}
+.flick-ready-hint{font-size:.76rem;color:#e1b7a5}

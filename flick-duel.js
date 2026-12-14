@@ -1,6 +1,9 @@
 (() => {
  const TURN_MS=3000, FLIGHT_MS=280, RESULT_MS=520, SWIPE_MIN=24;
  const trialFoe={...foes[0],hp:24};
+ const openingLine='「構えろ。盾を下ろす一瞬を見切れ」';
+ const activePadHint='中央から矢印の方向へフリック。矢印キーも使えます。';
+ const readyPadHint='中央に触れると最初の手が始まります。キーボードではEnterで開始。';
  const commands=[
   {id:'spell',dir:'up',arrow:'↑',label:'必殺',key:'ArrowUp'},
   {id:'guard',dir:'left',arrow:'←',label:'まもり',key:'ArrowLeft'},
@@ -33,6 +36,9 @@
  function clearClock(){cancelAnimationFrame(frame);clearTimeout(nextTimer);frame=nextTimer=0;clearGesture()}
  function swipeDirection(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}
  function cueSvg(key){return '<svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+cues[key].svg+'</svg>'}
+ function cueSignal(cue){
+  return '<span class="flick-signal cue-'+cue+'" role="img" aria-label="'+cues[cue].hint+'">'+cueSvg(cue)+'</span>';
+ }
  function audioButton(){
   return '<button type="button" class="flick-audio-toggle" data-flick-audio aria-pressed="'+flickAudio.enabled+'">音 '+(flickAudio.enabled?'ON':'OFF')+'</button>';
  }
@@ -72,18 +78,18 @@
   const {state:s,phase,result}=match, cue=phase==='choose'||phase==='paused'?s.nextMove:null;
   const enemy=art('figures',enemySprites[trialFoe.name]);
   const fillHp=(value,max)=>fill(value,max);
-  const interactive=phase==='choose';
+  const interactive=phase==='choose',ready=phase==='ready';
   const end=phase==='end';
   root.innerHTML='<section class="card flick-duel" data-flick-screen>'+headline()+
-   '<div class="flick-meta"><strong>第 '+(s.turn+(cue?1:0))+' 手</strong><span>気力 <b>'+s.mp+' / '+MP_MAX+'</b></span>'+audioButton()+'</div>'+
+   '<div class="flick-meta"><strong>第 '+(s.turn+(cue||ready?1:0))+' 手</strong><span>気力 <b>'+s.mp+' / '+MP_MAX+'</b></span>'+audioButton()+'</div>'+
    '<div class="faceoff flick-stage"><figure class="duelist">'+art('figures',heroSprite(s.c))+damagePop(received(s),'received')+
     '<figcaption>自分 HP '+s.hp+' / '+s.max+'</figcaption>'+fillHp(s.hp,s.max)+'</figure>'+
     '<figure class="duelist foe '+(cue?'flick-pose pose-'+cue:'')+'">'+enemy+
-     (cue?'<span class="flick-signal cue-'+cue+'" role="img" aria-label="'+cues[cue].hint+'">'+cueSvg(cue)+'</span>':'')+
+     (cue?cueSignal(cue):'')+
      damagePop(dealt(s),'dealt')+'<figcaption>敵 HP '+s.foe+' / '+trialFoe.hp+'</figcaption>'+fillHp(s.foe,trialFoe.hp)+'</figure></div>'+
    (end?'<div class="flick-finish" role="status"><strong>'+(s.end==='win'?'勝利':'GAME OVER')+'</strong><p>'+s.turn+'手 ・ 時間切れ '+match.misses+'回</p><button type="button" data-flick-start>もう一戦</button></div>':
     '<div class="flick-timer" data-flick-timer aria-hidden="true"><div class="flick-time-track"><i></i></div><span>3.0秒</span></div>'+
-    '<div class="flick-pad" data-flick-pad tabindex="'+(interactive?'0':'-1')+'" role="group" aria-label="中央から矢印の方向へフリック。矢印キーも使えます。">'+
+    '<div class="flick-pad'+(ready?' is-ready':'')+'" data-flick-pad tabindex="'+(interactive||ready?'0':'-1')+'" role="group" aria-label="'+(ready?readyPadHint:activePadHint)+'">'+
      commands.map(c=>{
       const shown=match.available.has(c.id);
       const cost=c.id==='spell'?'・気力 '+spellCost(s)+' 消費':'';
@@ -92,13 +98,13 @@
        (shown?commandIcon(c.id)+'<b aria-hidden="true">'+c.arrow+'</b>'+(c.id==='spell'?'<small aria-hidden="true">−'+spellCost(s)+'</small>':''):'')+'</button>';
      }).join('')+'<span class="flick-center" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path class="flick-core-ring" d="M20 3 37 20 20 37 3 20Z"/><path class="flick-core-gem" d="M20 10 30 20 20 30 10 20Z"/><path class="flick-core-shine" d="M20 10 10 20 20 18 30 20Z"/></svg></span></div>'+
     (phase==='paused'?'<button type="button" data-flick-resume>再開</button>':''))+
-   '<p class="flick-result muted" role="status">'+(result||'中央からフリック')+'</p></section>';
-  if(interactive)pad()?.focus({preventScroll:true});
+   '<p class="flick-result muted" role="status">'+(ready?'<strong class="flick-opening">'+openingLine+'</strong><br><span class="flick-ready-hint">中央に触れて開始</span>':result||'中央からフリック')+'</p></section>';
+  if(interactive||ready)pad()?.focus({preventScroll:true});
   else if(end)root.querySelector('[data-flick-start]')?.focus({preventScroll:true});
  }
  function updateClock(){
   const el=root.querySelector('[data-flick-timer]');if(!el)return;
-  const value=match.phase==='choose'?Math.max(0,deadline-performance.now()):match.phase==='paused'?remaining:0;
+  const value=match.phase==='choose'?Math.max(0,deadline-performance.now()):match.phase==='paused'?remaining:match.phase==='ready'?TURN_MS:0;
   el.querySelector('i').style.transform='scaleX('+value/TURN_MS+')';
   const label=(Math.ceil(value/100)/10).toFixed(1)+'秒';
   if(el.lastElementChild.textContent!==label)el.lastElementChild.textContent=label;
@@ -121,9 +127,23 @@
  function start(){
   clearClock();
   match={state:{...fresh(0),foe:trialFoe.hp,flickFoe:trialFoe},phase:'ready',previous:null,available:new Set(),misses:0,result:''};
-  flickAudio.wake().then(refreshAudioButton);flickAudio.battle(true);
-  begin();
+  flickAudio.battle(false);flickAudio.wake().then(refreshAudioButton);
+  choose();show();updateClock();
   ui()?.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ function primeFirstTurn(){
+  const surface=pad(),enemy=root.querySelector('.flick-stage .foe');
+  if(match?.phase!=='ready'||!surface||!enemy)return false;
+  match.phase='choose';deadline=performance.now()+TURN_MS;
+  const cue=match.state.nextMove;
+  enemy.classList.add('flick-pose','pose-'+cue);
+  enemy.querySelector('img')?.insertAdjacentHTML('afterend',cueSignal(cue));
+  surface.classList.remove('is-ready');surface.setAttribute('aria-label',activePadHint);
+  surface.querySelectorAll('[data-flick-command]:not(.is-out)').forEach(b=>{b.disabled=false});
+  const hint=root.querySelector('.flick-ready-hint');if(hint)hint.textContent='敵の動きを見てフリック';
+  flickAudio.battle(true);
+  updateClock();frame=requestAnimationFrame(tick);
+  return true;
  }
  function resolve(id){
   if(match?.phase!=='choose'||!ui())return false;
@@ -171,7 +191,9 @@
   }
  });
  root.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||match?.phase!=='choose'||!e.target.closest('[data-flick-pad]'))return;
+  if(!e.isPrimary||e.button!==0||!e.target.closest('[data-flick-pad]'))return;
+  if(match?.phase==='ready'&&(!e.target.closest('.flick-center')||!primeFirstTurn()))return;
+  if(match?.phase!=='choose')return;
   const surface=pad();if(!surface)return;
   gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
   surface.dataset.holding='';surface.setPointerCapture(e.pointerId);
@@ -199,6 +221,10 @@
  }
  root.addEventListener('keydown',e=>{
   if(e.repeat||!e.target.closest('[data-flick-pad]'))return;
+  if(match?.phase==='ready'){
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();primeFirstTurn()}
+   return;
+  }
   const command=commands.find(x=>x.key===e.key);if(!command)return;
   e.preventDefault();resolve(command.id);
  });
