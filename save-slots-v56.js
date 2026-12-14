@@ -4,7 +4,7 @@ const slotCache=new Map();
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null, pendingDeletion=null;
 function blankProgress(){
- return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0,mark:0,incense:0,talisman:0},materialTarget:null,best:{},wildWins:{},seen:{},weapon:0,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0,mark:0,incense:0,talisman:0},materialTarget:null,best:{},wildWins:{},seen:{},weapon:STARTER_BLADE,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function validCardEquipment(source,size,counts){
@@ -47,7 +47,9 @@ function normalProgress(v){
   out.oddWins=Math.max(1,countValue(v.oddWins));
   out.breakSeals=v.oddWins===undefined?1:countValue(v.breakSeals);
  }
- out.weapon=countValue(v.weapon)<blades.length?countValue(v.weapon):0;
+ out.weapon=Number.isInteger(v.weapon)&&v.weapon>=0&&v.weapon<blades.length?v.weapon:STARTER_BLADE;
+ // Weapon 0 was always owned by earlier saves; preserve it if it was equipped.
+ if(v.weapon===0)out.loot.b0=true;
  out.armor=countValue(v.armor)<armors.length?countValue(v.armor):0;
  out.hero=countValue(v.hero)<heroes.length?countValue(v.hero):0;
  out.clears=countValue(v.clears);

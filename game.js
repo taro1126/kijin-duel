@@ -1,5 +1,6 @@
 
 const blades=[{name:'火紋の剣',spell:9,need:0,pierce:true,tip:'盾構えには必殺が通る。'},{name:'霜の剣',spell:8,need:1,interrupt:true,tip:'敵の大技に合わせると強い。'},{name:'月喰いの剣',spell:8,need:2,heal:4,tip:'減ったHPを取り返せる。'}];
+const STARTER_BLADE=21; // Appended so existing weapon IDs and upgrade flags stay intact.
 const foes=[
 {name:'灰盾の番兵',rank:'common',symbol:'盾',hp:12,quote:'「構えたらためる。盾を下ろしたら攻める。それだけだ」',script:['wall','jab','jab','wall','jab']},
 {name:'白角の魔獣',rank:'uncommon',symbol:'角',hp:23,quote:'身を低くした。踏ん張った脚が床を削る。',script:['heavy','jab','jab','wall']},
@@ -249,7 +250,7 @@ function recruitHints(){
  if(!rumor)return '';
  return '<details class="recruit-rumors"><summary>仲間のうわさ</summary><ul><li><strong>No. '+String(rumor.i+1).padStart(3,'0')+'</strong> '+rumor.clue+'</li></ul></details>';
 }
-function eligibleBlade(i){return Boolean(blades[i]&&(blades[i].godReward?progress.best[FINAL_DUEL]:blades[i].drop?progress.loot['b'+i]:i===0||i===1&&dungeonClearCount('forest')>0||i===2&&dungeonClearCount('cave')>0))}
+function eligibleBlade(i){return Boolean(blades[i]&&(blades[i].godReward?progress.best[FINAL_DUEL]:blades[i].drop?progress.loot['b'+i]:i===STARTER_BLADE||i===0&&(progress.loot.b0||dungeonClearCount('forest')>0)||i===1&&dungeonClearCount('forest')>0||i===2&&dungeonClearCount('cave')>0))}
 function eligibleArmor(i){const a=armors[i];return a&&(a.godReward?Boolean(progress.best[FINAL_DUEL]):a.drop?Boolean(progress.loot['a'+i]):a.level<=level(progress.xp)&&(i!==2||dungeonClearCount('forest')>0))}
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const equipmentGroups={
@@ -343,7 +344,7 @@ function tapLoadout(b){
  return true;
 }
 function home(){
- g=null;run=null;if(!eligibleHero(progress.hero))progress.hero=0;if(!eligibleBlade(progress.weapon))progress.weapon=0;
+ g=null;run=null;if(!eligibleHero(progress.hero))progress.hero=0;if(!eligibleBlade(progress.weapon))progress.weapon=STARTER_BLADE;
  if(!eligibleArmor(progress.armor))progress.armor=0;
  root.innerHTML=homeNavigation()+campaignHome()+loadoutDoor()+
  '<nav class="hub-tools" aria-label="冒険の支度">'+roomButton('shop','道具屋','回復・買い物')+roomButton('forge','工房','作成・カード枠')+'</nav>'+
@@ -622,7 +623,7 @@ const monsterSections=[
  ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]]
 ];
 const catalogSections={
- weapon:[['旅立ち・遠征',[0,5,6]],['森',[1,13]],
+ weapon:[['旅立ち・遠征',[STARTER_BLADE,5,6]],['森',[0,1,13]],
   ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16,18]],['道具屋',[19,20]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
   ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]],['道具屋',[19,20]]],
@@ -720,7 +721,7 @@ function duelOpen(i){
 }
 function campaignNext(){
  if(!progress.best[0])return {key:'duel1',title:'決闘1',attr:'data-arena="0"',desc:'闘技場の第一試合で基本を覚える。'};
- if(!dungeonClearCount('forest'))return {key:'forest',title:'森・3連戦',attr:'data-dungeons="forest"',desc:'初クリア報酬は「巨樹の枝剣」。'};
+ if(!dungeonClearCount('forest'))return {key:'forest',title:'森・3連戦',attr:'data-dungeons="forest"',desc:'初クリア報酬は「火紋の剣」と「巨樹の枝剣」。'};
  if(!progress.best[1])return {key:'duel2',title:'決闘2',attr:'data-arena="1"',desc:'森で手に入れた装備を試す。勝てば洞窟へ。★3は任意。'};
  if(!dungeonClearCount('cave'))return {key:'cave',title:'洞窟・5連戦',attr:'data-dungeons="cave"',desc:'森で装備を整えて挑戦。初クリア報酬は「晶洞の穿槍」。'};
  if(!progress.best[2])return {key:'duel3',title:'決闘3',attr:'data-arena="2"',desc:'洞窟で手に入れた装備を試す。勝てば冥界へ。★3は任意。'};
@@ -970,8 +971,8 @@ function winTrail(){
   if(!dungeonClearCount(id))g.shopUnlock=goods.filter(item=>item.trailUnlock===id).map(item=>item.name).join('・');
   progress.clears++;progress.dungeonClears[id]=dungeonClearCount(id)+1;
   unlockFromTrail(id,g);
-  const reward=dungeonRewards[id];
-  if(reward&&!progress.loot[reward]){progress.loot[reward]=true;g.gearReward=itemFor(reward).name}
+  const rewards=[...(id==='forest'&&dungeonClearCount(id)===1?['b0']:[]),dungeonRewards[id]].filter(key=>key&&!progress.loot[key]);
+  if(rewards.length){for(const key of rewards)progress.loot[key]=true;g.gearReward=rewards.map(key=>itemFor(key).name).join('・')}
  }
  return f.xp
 }
@@ -1131,7 +1132,8 @@ for(const [id,effect,recipe,price] of [
 // New shop equipment is appended so existing equipment IDs stay stable.
 blades.push(
  {name:'風渡りの刃',attack:3,spell:10,cost:3,afterCharge:3,drop:true},
- {name:'晶砕きの槌',attack:3,spell:12,cost:4,chip:7,drop:true}
+ {name:'晶砕きの槌',attack:3,spell:12,cost:4,chip:7,drop:true},
+ {name:'旅人の剣',spell:7,cost:3,tip:'飾り気のない、旅立ちの剣。'}
 );
 armors.push(
  {name:'風旅の軽衣',mp:1,flat:1,charge:2,block:4,max:4,chargeWallHeal:3,drop:true},
@@ -1144,6 +1146,7 @@ function breakthroughMark(){return '<span class="break-medal" role="img" aria-la
 function gearArt(type,i,extra=''){
  const cls=(extra+(type==='a'&&LEFT_FACING_ARMOR.has(i)?' armor-face-right':'')+(type==='b'&&breakBonus(i)?' break-weapon-art':'')).trim();
  const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
+ if(type==='b'&&i===STARTER_BLADE)return '<img alt="" class="'+cls+'" src="assets/weapons/traveler-sword.svg">';
  if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
  return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
 }
