@@ -181,9 +181,7 @@
   if(b.hasAttribute('data-flick-open'))showIntro();
   else if(b.hasAttribute('data-flick-start'))start();
   else if(b.dataset.flickCommand!==undefined&&e.detail===0&&!b.disabled)resolve(b.dataset.flickCommand);
-  else if(b.hasAttribute('data-flick-audio')){
-   (flickAudio.error?flickAudio.wake():flickAudio.toggle()).then(refreshAudioButton);refreshAudioButton();
-  }
+
   else if(b.hasAttribute('data-flick-exit')){clearClock();flickAudio.battle(false);match=null;showArena()}
   else if(b.hasAttribute('data-flick-resume')&&match?.phase==='paused'){
    flickAudio.wake().then(refreshAudioButton);flickAudio.battle(true);

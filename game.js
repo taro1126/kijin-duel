@@ -345,12 +345,14 @@ function showBattlePanel(kind){
   '<form method="dialog"><button type="submit" autofocus>'+(tutorial?'戦闘へ':'閉じる')+'</button></form>';
  box.showModal();return true;
 }
+function playGameSound(kind){globalThis.gameAudio?.effect(kind)}
 function fight(focus){
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn), armor=armors[g.a],charge=chargeGain(g),cost=spellCost(g);
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const forecast=(rageBoost(f,g.turn)?'長期戦で敵の攻撃が激化。 ':'')+(reacting(g)?'連続でためるのを見て、大振りに切り替えた。 ':'')+(isHidden(g)?'攻撃か守りか、予告ではわからない。':base?'基本 '+(base-1)+'〜'+(base+1)+' ダメージ':'このターンは攻撃してこない。');
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
- root.innerHTML='<section class="card '+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
+ const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
+ root.innerHTML='<section data-music="'+soundtrack+'" class="card '+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+(f.quote?'<p class="muted">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
  (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
  (g.breakRoll!==undefined?'<p class="gold" role="status">限界突破の印（'+percent.format(g.breakRoll)+'）：'+(g.breakAward?'獲得！':'今回は落ちなかった')+'</p>':'')+
  (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
@@ -375,7 +377,7 @@ function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpe
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
  if(b.dataset.battlePanel!==undefined){showBattlePanel(b.dataset.battlePanel);return}
- if(b.hasAttribute('data-buy-boss-tickets')){if(buyBossTickets()){refreshBossTicketPanel();transactionNotice('討伐券を'+BOSS_TICKET_PACK+'枚購入。')}return}
+ if(b.hasAttribute('data-buy-boss-tickets')){if(buyBossTickets()){playGameSound('buy');refreshBossTicketPanel();transactionNotice('討伐券を'+BOSS_TICKET_PACK+'枚購入。')}return}
  if(b.dataset.bossTicketZone!==undefined){beginBossHunt(b.dataset.bossTicketZone);return}
  if(b.hasAttribute('data-invasion')){acceptInvasion();return}
  if(b.hasAttribute('data-arena')){showArena(b.dataset.arena);return}
@@ -385,22 +387,22 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.hasAttribute('data-dungeons')){showDungeons(b.dataset.dungeons);return}
  if(b.hasAttribute('data-shop')){showShop();return}
  if(b.dataset.shopTab!==undefined){switchShop(b.dataset.shopTab);return}
- if(b.dataset.buy!==undefined){const item=buyFromShop(b.dataset.buy);if(item){refreshShop();transactionNotice(item+'を購入。')}return}
- if(b.dataset.markMaterial!==undefined){if(markMaterial(Number(b.dataset.markMaterial))){refreshShop();transactionNotice('素材の目印を設定した。')}return}
+ if(b.dataset.buy!==undefined){const item=buyFromShop(b.dataset.buy);if(item){playGameSound('buy');refreshShop();transactionNotice(item+'を購入。')}return}
+ if(b.dataset.markMaterial!==undefined){if(markMaterial(Number(b.dataset.markMaterial))){playGameSound('item');refreshShop();transactionNotice('素材の目印を設定した。')}return}
  if(b.dataset.supply!==undefined){useSupply(b.dataset.supply);return}
  if(b.hasAttribute('data-forge-limit')){forgeTab='limit';showForge();return}
  if(b.hasAttribute('data-forge')){showForge();return}
- if(b.hasAttribute('data-slot-expand')){if(openSlot()){refreshForge();transactionNotice('カード装備の第'+cardSlots()+'枠が開いた！')}return}
+ if(b.hasAttribute('data-slot-expand')){if(openSlot()){playGameSound('craft');refreshForge();transactionNotice('カード装備の第'+cardSlots()+'枠が開いた！')}return}
  if(b.dataset.forgeTab!==undefined){switchForge(b.dataset.forgeTab);return}
  if(b.dataset.cardExchangePreview!==undefined){showCardExchange(Number(b.dataset.cardExchangePreview));return}
- if(b.dataset.cardExchange!==undefined){const i=Number(b.dataset.cardExchange);if(exchangeCard(i)){refreshForge();showCardExchange(i,'カードを交換した！')}return}
+ if(b.dataset.cardExchange!==undefined){const i=Number(b.dataset.cardExchange);if(exchangeCard(i)){playGameSound('craft');refreshForge();showCardExchange(i,'カードを交換した！')}return}
  if(b.dataset.breakPreview!==undefined){showBreakDetail(Number(b.dataset.breakPreview));return}
- if(b.dataset.breakWeapon!==undefined){const i=Number(b.dataset.breakWeapon);if(breakWeapon(i)){refreshForge();showBreakDetail(i,'限界突破した！')}return}
+ if(b.dataset.breakWeapon!==undefined){const i=Number(b.dataset.breakWeapon);if(breakWeapon(i)){playGameSound('craft');refreshForge();showBreakDetail(i,'限界突破した！')}return}
  if(b.dataset.forgeDetail!==undefined){showForgeDetail(b.dataset.forgeDetail);return}
  if(b.hasAttribute('data-forge-close')){root.querySelector('#forge-detail')?.close();return}
  if(b.dataset.forgeCraft!==undefined){
   const id=b.dataset.forgeCraft;
-  if(forge(id)){refreshForge();showForgeDetail(id,'作成した！ 拠点で装備できる。')}
+  if(forge(id)){playGameSound('craft');refreshForge();showForgeDetail(id,'作成した！ 拠点で装備できる。')}
   return;
  }
  if(b.hasAttribute('data-rift-enter')){showRift();return}
@@ -420,6 +422,10 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  else if(b.hasAttribute('data-home')){home();root.querySelector('[data-equip-open]')?.focus()}
  else if(b.hasAttribute('data-retry')&&g?.end)begin(g.e,false,g.rift);
  else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;
+  playGameSound(b.dataset.act);
+  if(g.end)playGameSound(g.end);
+  else if(g.talismanSpent)playGameSound('item');
+  else if(g.turnDamage.received>0&&b.dataset.act!=='guard')playGameSound('hit');
   if(g.talismanSpent){run.talismanUsed=true;progress.supplies.talisman--;save()}
   if(g.endless){
    if(g.end==='win')g.endless.wins++;
@@ -800,8 +806,19 @@ const stageRuneMarks=[
  'M62 12h-5v9m0-4h4','M57 13l5 3-5 5m5-5v5','M57 12v9m0-4 5-4m-5 4 5 4','M57 12h5v9m-5-4h5'
 ];
 function stageSealingArt(){
- const links=Array.from({length:24},(_,i)=>'<rect class="stage-chain-link '+(i%2?'stage-chain-edge':'')+'" x="'+(i*32-371)+'" y="'+(i%2?-4:-7)+'" width="38" height="'+(i%2?8:14)+'" rx="'+(i%2?3:6)+'"/>').join('');
- const chains=[21,-21].map(a=>'<g transform="translate(320 120) rotate('+a+')">'+links+'</g>').join('');
+ const chains=[1,-1].map(side=>{
+  const strand=Array.from({length:25},(_,i)=>{
+   const x=(i-12)*28, slope=side*.385, bow=20*(1-(x/336)**2);
+   const y=Math.round(120+slope*x+bow),angle=Math.atan(slope-40*x/336**2)*180/Math.PI;
+   const edge=i%2===1;
+   const d=edge?'M-18-1Q0-5 18-1Q20 0 18 1Q0 4-18 1Q-20 0-18-1Z':'M-9-7H9C16-7 21-4 21 0S16 7 9 7H-9C-16 7-21 4-21 0S-16-7-9-7Z';
+   const glint=edge?'M-13-2Q0-4 11-2':'M-15-5Q-12-7-7-7H7M13-6l3 2';
+   return '<g class="stage-chain-link '+(edge?'edge':'face')+'" transform="translate('+(320+x)+' '+y+') rotate('+angle.toFixed(1)+')">'+
+    '<path class="chain-shadow" d="'+d+'"/><path class="chain-iron" d="'+d+'"/><path class="chain-glint" d="'+glint+'"/>'+
+    (!edge&&i%4===0?'<path class="chain-wear" d="M-15 4l3 1m15 2 4-1"/>':'')+'</g>';
+  });
+  return strand.filter((_,i)=>i%2===0).join('')+strand.filter((_,i)=>i%2===1).join('');
+ }).join('');
  const marks=stageRuneMarks.map((mark,i)=>'<path transform="rotate('+(i*45)+' 60 60)" d="'+mark+'"/>').join('');
  const corners=Array.from({length:4},(_,i)=>'<path transform="rotate('+(i*90)+' 60 60)" d="M56 5l4-4 4 4-4 5ZM55 31l5-4 5 4M60 33v6"/>').join('');
  return '<div class="stage-seal" aria-hidden="true"><svg class="stage-chain" viewBox="0 0 640 240" preserveAspectRatio="none" focusable="false">'+chains+'</svg>'+
@@ -1427,7 +1444,7 @@ function useSupply(id){
  const item=goods.find(x=>x.id===id);
  if(!availableSupply(item))return false;
  const cap=item.stat==='hp'?run.max:MP_MAX, gained=Math.min(item.amount,cap-run[item.stat]);
- run[item.stat]+=gained;run.supplyUsed=true;progress.supplies[id]--;save();
+ run[item.stat]+=gained;run.supplyUsed=true;progress.supplies[id]--;save();playGameSound('item');
  pickTrail(item.name+'を使用。'+(item.stat==='hp'?'HP':'気力')+'が'+gained+'回復。');
  root.querySelector('[data-trail]')?.focus({preventScroll:true});
  return true;
