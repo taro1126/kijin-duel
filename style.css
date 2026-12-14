@@ -474,3 +474,23 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .game-header{position:relative;padding-right:76px}
 .global-audio{position:absolute;top:0;right:0;min-height:42px;padding:5px 9px;white-space:nowrap;font-size:.8rem;color:#e7d1c3;background:#2b232d}
 .global-audio[aria-pressed=true]{color:#ffdfa1;border-color:#c99d68;background:#4a3741}
+
+/* Keep the equipment sheet full-sized, but the hub summary quick to scan. */
+.loadout{padding-block:9px}
+.loadout-heading{align-items:center}
+.loadout-heading h2{font-size:1.4rem;line-height:1.15}
+.loadout-stats{gap:3px}
+.loadout-stats span{padding:2px 4px}
+.loadout-xp{gap:2px;margin:4px 0 8px}
+.loadout .equip-slot{grid-template-rows:auto 52px minmax(25px,auto);gap:1px;padding:5px 4px 3px}
+.loadout .equip-type{width:100%;display:flex;justify-content:space-between;padding-inline:2px}
+.loadout .equip-type i{font-style:normal;font-size:.92rem;line-height:.84}
+.loadout .equip-slot strong{font-size:clamp(.66rem,2.8vw,.84rem);line-height:1.14}
+.loadout .equip-slot .equip-art,.loadout .equip-slot .equip-empty{height:52px}
+.loadout .card-slots{margin-top:8px;padding-top:5px}
+.card-slots-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.card-slots-head h3{font-size:.83rem;margin:0}
+.card-slots-head button{min-height:44px;padding:2px 5px;font-size:.75rem}
+.loadout .equip-slot.equip-c{grid-template-rows:auto 36px minmax(25px,auto)}
+.loadout .equip-slot.equip-c .equip-art,.loadout .equip-slot.equip-c .equip-empty{height:36px}
+.loadout .equip-slot.equip-c .sealed-card.equip-art{width:47px}

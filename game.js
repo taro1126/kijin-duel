@@ -272,7 +272,7 @@ function equipmentChoices(key){
 }
 function equipButton(key){
  const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key);
- return '<button type="button" class="equip-slot equip-'+key[0]+'" data-equip-open="'+key+'" aria-haspopup="dialog"><span class="equip-type">'+label+'</span>'+x.image+'<strong>'+x.name+'</strong><span class="equip-change">変更 <span aria-hidden="true">›</span></span></button>';
+ return '<button type="button" class="equip-slot equip-'+key[0]+'" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="'+label+'を変更：'+x.name+'"><span class="equip-type">'+(key==='hero'?'キャラ':label)+' <i aria-hidden="true">›</i></span>'+x.image+'<strong>'+x.name+'</strong></button>';
 }
 function loadoutContent(){
  const lv=level(progress.xp),next=levels[lv],start=levels[lv-1],c=loadoutCards();
@@ -391,6 +391,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(b.dataset.markMaterial!==undefined){if(markMaterial(Number(b.dataset.markMaterial))){playGameSound('item');refreshShop();transactionNotice('素材の目印を設定した。')}return}
  if(b.dataset.supply!==undefined){useSupply(b.dataset.supply);return}
  if(b.hasAttribute('data-forge-limit')){forgeTab='limit';showForge();return}
+ if(b.hasAttribute('data-forge-slots')){forgeTab='slots';showForge();return}
  if(b.hasAttribute('data-forge')){showForge();return}
  if(b.hasAttribute('data-slot-expand')){if(openSlot()){playGameSound('craft');refreshForge();transactionNotice('カード装備の第'+cardSlots()+'枠が開いた！')}return}
  if(b.dataset.forgeTab!==undefined){switchForge(b.dataset.forgeTab);return}
@@ -1067,12 +1068,10 @@ function setCard(slot,i){
 function cardsHome(){
  if(!ownedCardCount())return '';
  const equipped=loadoutCards();
- if(!cardSlots())return '<div class="card-slots"><h3>カード装備 <small>0 / 3 枠解放</small></h3><p class="muted">'+'工房でカード装備枠を拡張できる。</p><button data-forge>工房へ</button>'+'</div>';
-
- return '<div class="card-slots"><h3>カード装備 <small>'+equipped.length+' / '+cardSlots()+' 枠装備</small></h3>'+
- '<div class="equip-row">'+Array.from({length:cardSlots()},(_,i)=>equipButton('c'+i)).join('')+'</div>'+
- '<p class="muted">同じカードは1枠だけ装備できる。ダブりは欠片になり、工房で交換できる。</p>'+
- (cardSlots()<3?'<p class="muted">次の枠は工房で拡張できる。</p>':'')+'</div>';
+ if(!cardSlots())return '<div class="card-slots"><div class="card-slots-head"><h3>カード装備 <small>0 / 3 枠解放</small></h3><button data-forge-slots>工房へ</button></div></div>';
+ return '<div class="card-slots"><div class="card-slots-head"><h3>カード装備 <small>'+equipped.length+' / '+cardSlots()+' 枠装備</small></h3>'+
+  (cardSlots()<3?'<button data-forge-slots>枠を増やす</button>':'')+'</div>'+
+  '<div class="equip-row">'+Array.from({length:cardSlots()},(_,i)=>equipButton('c'+i)).join('')+'</div></div>';
 }
 function cardRateMultiplier(state){return (blades[state.b]?.cardRate||1)*(armors[state.a]?.cardRate||1)}
 function monsterDropTable(f,multiplier=1){

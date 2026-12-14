@@ -62,14 +62,19 @@ const flickAudio=(()=>{
   src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()};
   src.start(time);src.stop(time+dur+.01);
  }
- // Original 8-bar D-minor loop. Short low strings and a spare bell melody.
- const chords=[[38,50,57,62,65],[38,50,57,60,65],[34,46,53,58,62],[36,48,55,60,64],
-               [38,50,57,62,65],[41,53,60,65,69],[34,46,53,58,62],[33,45,52,57,61]];
- const melody=[[74,77,76,72],[69,null,72,74],[70,74,77,74],[72,76,74,null],
-               [74,77,81,79],[77,null,74,72],[70,74,77,76],[73,76,69,null]];
  const tracks={
-  battle:{tempo:108,chords,melody,drums:true},
-  boss:{tempo:132,chords:[[38,50,57,62,65],[33,45,52,57,61],[36,48,55,60,63],[37,49,56,61,64]],melody:[[74,77,81,80],[76,73,69,73],[75,79,82,79],[76,80,85,80]],drums:true},
+  battle:{
+   tempo:126,combat:true,volume:.31,
+   chords:[[38],[38],[39],[36],[38],[34],[39],[33]],
+   melody:[[65,null,64,62],[65,69,67,null],[66,65,null,63],[67,null,61,null],
+           [65,null,64,62],[70,69,null,65],[66,65,63,null],[64,61,58,61]]
+  },
+  boss:{
+   tempo:144,combat:true,heavy:true,volume:.30,
+   chords:[[33],[34],[33],[31],[33],[37],[34],[28]],
+   melody:[[57,null,58,64],[65,64,null,58],[61,null,64,67],[65,62,58,null],
+           [57,58,64,69],[68,null,70,64],[65,64,58,null],[61,58,56,60]]
+  },
   title:{tempo:76,chords:[[38,50,57,62,65],[34,46,53,58,62],[41,53,60,65,69],[36,48,55,60,64]],melody:[[74,null,77,81],[77,74,null,72],[69,null,72,77],[76,72,69,null]],slow:true},
   hub:{tempo:94,chords:[[41,53,60,65,69],[36,48,55,60,64],[38,50,57,62,65],[34,46,53,58,62]],melody:[[69,72,77,76],[72,null,67,69],[74,72,69,65],[70,74,72,null]]},
   shop:{tempo:102,chords:[[43,55,62,67,71],[40,52,59,64,67],[36,48,55,60,64],[38,50,57,62,66]],melody:[[71,74,79,74],[76,74,71,67],[72,76,79,null],[78,76,74,69]]},
@@ -77,18 +82,41 @@ const flickAudio=(()=>{
   cave:{tempo:70,chords:[[40,52,59,64,67],[36,48,55,60,64],[38,50,57,62,65],[35,47,54,59,62]],melody:[[76,null,83,null],[79,null,76,null],[77,81,null,74],[78,null,74,null]],slow:true},
   underworld:{tempo:81,chords:[[35,47,54,59,62],[31,43,50,55,58],[33,45,52,57,60],[30,42,49,54,58]],melody:[[62,null,66,71],[70,null,67,62],[69,72,76,null],[70,66,61,null]],slow:true}
  };
+ // A short, dry ostinato leaves space for sword and shield effects.
+ function combatBeat(track,time,beat,bar,step,root){
+  const heavy=track.heavy,unit=beat/2;
+  const accent=step===0||step===(heavy?3:4);
+  const offset=heavy?[0,0,0,6,0,0,1,0]:[0,0,7,0,0,0,7,1];
+  tone(music,time,root+offset[step],unit*(accent?.88:.56),accent?.145:.086,'sawtooth',null,heavy?460:540);
+  if(step===0||step===4||(heavy&&step===7)){
+   tone(music,time,38,heavy?.17:.13,heavy?.18:.14,'sine',23,300);
+   brush(music,time,.075,heavy?.065:.043,720,235);
+  }
+  if(step===2||step===6)brush(music,time,.083,.054,2300,800);
+  if(step===3||step===7){
+   const t=time+unit*.51;
+   tone(music,t,root,unit*.33,heavy?.105:.063,'triangle',null,660);
+   if(heavy)brush(music,t,.042,.028,3600,2100);
+  }
+  const n=step%2===0?track.melody[bar][step/2]:null;
+  if(n!==null){
+   tone(music,time,n,unit*1.6,.073,'triangle',null,1600);
+   if(heavy&&accent)tone(music,time+.012,n+6,unit*1.1,.028,'triangle',null,1300);
+  }
+ }
  function schedule(){
   if(!ctx||ctx.state!=='running'||!playing||!enabled||document.hidden)return;
   const track=tracks[playing],beat=60/track.tempo,now=ctx.currentTime;if(next<now-.13)next=now+.035;
   while(next<now+.16){
    const bar=Math.floor(cursor/8)%track.chords.length,p=cursor%8,ch=track.chords[bar];
+   if(track.combat){combatBeat(track,next,beat,bar,p,ch[0]);next+=beat/2;cursor++;continue}
    if(p===0||p===4)tone(music,next,ch[0]+(p?7:0),.62,.11,'triangle',null,540);
    if(!track.slow||p%2===0)tone(music,next,ch[[1,2,3,2,4,2,3,1][p]],track.slow?.54:.34,.063,'triangle',null,1400);
    if(p%2===0){
     const n=track.melody[bar][p/2];
     if(n!==null){tone(music,next,n,.55,.066,'sine');tone(music,next+.018,n+12,.23,.016,'sine')}
    }
-   if(track.drums&&(p===0||p===4))brush(music,next,.09,.038,220,110);
+
    next+=beat/2;cursor++;
   }
  }
@@ -96,7 +124,7 @@ const flickAudio=(()=>{
   if(!ctx)return;
   const audible=enabled&&!document.hidden&&ctx.state==='running';
   const run=audible&&playing;
-  ramp(master,audible ? .8 : 0);ramp(music,run ? .36 : 0);
+  ramp(master,audible ? .8 : 0);ramp(music,run ? tracks[playing].volume??.36 : 0);
   if(run&&!loop){next=ctx.currentTime+.044;schedule();loop=setInterval(schedule,45)}
   else if(!run&&loop){clearInterval(loop);loop=0}
  }
