@@ -1467,7 +1467,7 @@ function showForgeDetail(id,notice=''){
 
 const cardRankMarks={common:'●',uncommon:'■',rare:'◆',boss:'★',legend:'✦'};
 // Focal point (x, y) and scale for each square enemy sprite; card framing never changes battle art.
-const cardPortraits={"armored-beetle":[43,46,165],"ash-guard":[52,24,205],"bone-crown-dragon":[26,32,186],"bone-raven":[32,55,168],"crystal-bat":[39,60,160],"crystal-centipede":[37,55,170],"eclipse-champion":[54,29,226],"ferryman":[55,23,215],"forest-veteran":[50,30,195],"frost-mask":[53,24,216],"gate-golem":[50,36,187],"ghost-fox":[34,57,170],"golden-shadow":[35,50,175],"grassland-charger":[38,53,169],"grave-hound":[27,56,190],"hollow-lantern":[50,46,185],"howling-wolf":[24,34,190],"kijin-god":[54,20,235],"kijin-odd":[51,18,229],"mirror-knight":[57,22,210],"mist-beast":[33,57,168],"moss-sentinel":[43,38,185],"ore-mimic":[54,52,164],"prism-mole":[36,52,165],"rocktail-scorpion":[44,58,153],"shadow-king":[47,22,215],"skeletal-sentry":[44,22,218],"spectral-wheels":[30,45,155],"stone-guardian":[45,33,213],"swamp-slime":[48,57,183],"weeping-tree":[52,48,161],"whitehorn":[32,29,176],"wind-weasel":[32,58,174]};
+const cardPortraits={"armored-beetle":[43,46,165],"ash-guard":[52,24,205],"bone-crown-dragon":[26,32,186],"bone-raven":[32,55,168],"crystal-bat":[39,60,160],"crystal-centipede":[37,55,170],"eclipse-champion":[54,29,226],"ferryman":[55,23,215],"forest-veteran":[50,30,195],"frost-mask":[53,24,216],"gate-golem":[50,36,187],"ghost-fox":[34,57,170],"golden-shadow":[35,50,175],"grassland-charger":[38,53,169],"grave-hound":[27,56,190],"hollow-lantern":[50,46,164],"howling-wolf":[24,34,190],"kijin-god":[53,26,212],"kijin-odd":[48,24,209],"mirror-knight":[57,22,210],"mist-beast":[33,57,168],"moss-sentinel":[43,38,185],"ore-mimic":[54,52,164],"prism-mole":[36,52,165],"rocktail-scorpion":[44,58,153],"shadow-king":[45,32,245],"skeletal-sentry":[44,22,218],"spectral-wheels":[30,45,155],"stone-guardian":[45,33,213],"swamp-slime":[48,57,183],"weeping-tree":[52,48,161],"whitehorn":[32,29,176],"wind-weasel":[32,58,174]};
 const cardSealTone=f=>isLegend(f)?'legend':isBoss(f)?'royal':f.rank;
 function sealedCardArt(i,extra){
  const f=allMonsters[i],tone=cardSealTone(f);
@@ -1475,10 +1475,15 @@ function sealedCardArt(i,extra){
  const key=source?.split('/').at(-1).split('.')[0];
  const [x,y,zoom]=cardPortraits[key]||[50,48,155];
  const focus='--portrait-x:'+(-x)+'%;--portrait-y:'+(-y)+'%;--portrait-scale:'+zoom+'%';
- const emblem=tone==='legend'?'<span class="visually-hidden">✦</span><svg class="legend-glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 .8 12.6 7.4 19.2 10 12.6 12.6 10 19.2 7.4 12.6 .8 10 7.4 7.4Z" fill="currentColor"/><path d="m10 5 1.5 3.5L15 10l-3.5 1.5L10 15l-1.5-3.5L5 10l3.5-1.5z" fill="#fff4df"/></svg>':cardRankMarks[f.rank];
- const painted=key==='kijin-god'||key==='kijin-odd';
- return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+(painted?' has-card-portrait':'')+'" style="'+focus+'"><span class="sealed-window">'+
- (painted?'<img class="sealed-creature card-portrait-hd" src="assets/cards/'+key+'.webp" width="600" height="800" alt="">':art('figures',enemySprites[f.name],'sealed-creature'))+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+emblem+'</span></span>';
+ const emblem=tone==='legend'?'<span class="visually-hidden">✦</span><svg class="legend-glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 .8 12.6 7.4 19.2 10 12.6 12.6 10 19.2 7.4 12.6 .8 10 7.4 7.4Z" fill="currentColor"/><path d="m10 5 1.5 3.5L15 10l-3.5 1.5L10 15l-1.5-3.5L5 10l3.5-1.5z" fill="#fff4df"/></svg>':tone==='royal'&&(extra==='battle-card-icon'||extra==='battle-detail-card')?'<svg class="battle-boss-glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 1l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L1 7.6l6.2-.9Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width=".6"/></svg>':cardRankMarks[f.rank];
+ // Detail art is a losslessly encoded upscale of the same battle sprite.
+ // Keep lightweight battle sprites in compact lists and quick-access rows.
+ const isLarge=extra==='catalog-large-art'||extra==='rift-card'||extra==='altar-card';
+ const portrait=isLarge&&key
+  ?'<picture><source srcset="assets/cards/sprites/'+key+'.webp"><img alt="" class="sealed-creature" src="'+source+'"></picture>'
+  :art('figures',enemySprites[f.name],'sealed-creature');
+ return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'" style="'+focus+'"><span class="sealed-window">'+
+ portrait+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+emblem+'</span></span>';
 }
 function catalogArt(entry,extra){
  return entry.cardId!==undefined?sealedCardArt(entry.cardId,extra):entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra);

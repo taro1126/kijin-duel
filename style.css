@@ -815,8 +815,6 @@ body:has(#screen > .battle-screen) .game-header{display:none}
 .encounter-top .kicker{margin:0;color:#f3cf8d}
 .encounter-audio{min-height:42px;padding:2px 6px;font-size:.73rem;white-space:nowrap}
 .battle-screen .encounter-line{margin:3px 0 6px;font-size:.85rem;line-height:1.35}
-.has-card-portrait .sealed-creature.card-portrait-hd{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;object-fit:cover;object-position:50% 28%;filter:none}
-.has-card-portrait .sealed-window::before{display:none}
 @media(max-width:520px){
  .battle-screen{padding:9px 10px}
  .battle-screen>h2{margin:0 0 4px;font-size:clamp(1.14rem,5.1vw,1.48rem);line-height:1.2}
@@ -866,7 +864,7 @@ body:has(.battle-live) main>small{display:none}
 .encounter-name{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin-bottom:2px}
 .encounter-name h2{font-size:clamp(1.16rem,5.25vw,1.55rem);margin:0;line-height:1.13}
 .battle-live .legend-badge{font-size:.62rem;padding:0 4px}
-.battle-live .encounter-line{margin:0 0 2px}
+.battle-live .encounter-line{margin:0 0 2px;padding:3px 7px;border-left:2px solid #b99a62;border-radius:0 4px 4px 0;background:#322831;color:#ecdbc3;font-size:clamp(.72rem,3.3vw,.84rem);line-height:1.28;overflow-wrap:anywhere}
 .battle-live .faceoff{margin:2px 0 3px}
 .battle-live .stats,.battle-live .battle-overview,.battle-live .turn-omen{margin-block:2px}
 .battle-live .endless-pressure{margin:2px 0;padding:2px 4px;font-size:.67rem;line-height:1.25}
@@ -880,7 +878,7 @@ body:has(.battle-live) main>small{display:none}
 .battle-log-leave button{width:100%}
 .battle-panel{overscroll-behavior:contain;max-height:85vh;max-height:85dvh}
 @media(max-height:700px){
- .battle-live .encounter-line,.battle-tray .turn-hint{display:none}
+ .battle-tray .turn-hint{display:none}
  .battle-live .turn-omen{font-size:.76rem}
  .battle-live .turn-enemy-message{font-size:.72rem}
 }
@@ -900,5 +898,11 @@ body:has(.battle-live) main>small{display:none}
  .battle-live .battle-stage,.battle-live .battle-tray{align-self:stretch}
  .battle-live .battle-tray{border-top:0;border-left:1px solid #6b52637a;padding-left:7px;display:grid;align-content:center;margin-top:0}
  .battle-live .battle-tray .turn-pad{width:100%}
- .battle-live .encounter-line{display:none}
+ .battle-live .encounter-line{padding-block:2px;font-size:.71rem}
 }
+
+/* Keep boss and legend seals equally legible in the combat loadout. */
+.sealed-card.battle-card-icon{--battle-mark-box:13px;--battle-mark-glyph:10px}
+.sealed-card.battle-detail-card{--battle-mark-box:18px;--battle-mark-glyph:14px}
+.sealed-card:is(.battle-card-icon,.battle-detail-card):is(.seal-legend,.seal-royal) .seal-emblem{box-sizing:border-box;width:var(--battle-mark-box);min-width:0;height:var(--battle-mark-box);padding:0;display:grid;place-items:center}
+.sealed-card:is(.battle-card-icon,.battle-detail-card) :is(.legend-glyph,.battle-boss-glyph){display:block;width:var(--battle-mark-glyph);height:var(--battle-mark-glyph)}
