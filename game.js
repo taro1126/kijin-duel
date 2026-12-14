@@ -274,9 +274,29 @@ function equipButton(key){
  const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key);
  return '<button type="button" class="equip-slot equip-'+key[0]+'" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="'+label+'を変更：'+x.name+'"><span class="equip-type">'+(key==='hero'?'キャラ':label)+' <i aria-hidden="true">›</i></span>'+x.image+'<strong>'+x.name+'</strong></button>';
 }
+function loadoutScene(){
+ const slots=loadoutCards();
+ return '<span class="loadout-scene'+(slots.length?' has-cards':'')+'" aria-hidden="true">'+
+  '<span class="loadout-orbit"></span><span class="loadout-relic loadout-relic-weapon">'+gearArt('b',progress.weapon,'loadout-relic-art')+'</span>'+
+  '<span class="loadout-hero">'+art('figures',heroSprite(progress.hero),'loadout-hero-art')+'</span>'+
+  '<span class="loadout-relic loadout-relic-armor">'+gearArt('a',progress.armor,'loadout-relic-art')+'</span>'+
+  (slots.length?'<span class="loadout-hand">'+slots.map(i=>sealedCardArt(i,'loadout-hand-card')).join('')+'</span>':'')+'</span>';
+}
+function loadoutDoor(){
+ return '<button type="button" class="loadout-door" data-loadout-open>'+loadoutScene()+
+ '<span class="room-caption"><strong>成長と装備</strong><small>Lv. '+level(progress.xp)+' ・ '+heroes[progress.hero].name+'</small><span class="loadout-chevron" aria-hidden="true">›</span></span></button>';
+}
+function showLoadout(){
+ root.innerHTML='<section class="card loadout" id="loadout"><div class="catalog-top"><button type="button" data-loadout-back>← 拠点</button><h2>成長と装備</h2><span></span></div>'+
+ '<div id="loadout-content">'+loadoutContent()+'</div>'+
+ '<p class="visually-hidden" id="equip-notice" role="status"></p><dialog class="equip-sheet" id="equip-picker" aria-labelledby="equip-picker-title"></dialog></section>';
+ const back=root.querySelector('[data-loadout-back]');
+ back.focus({preventScroll:true});
+ back.closest('.card').scrollIntoView({block:'start',behavior:'instant'});
+}
 function loadoutContent(){
  const lv=level(progress.xp),next=levels[lv],start=levels[lv-1],c=loadoutCards();
- return '<div class="loadout-heading"><div><p class="kicker">成長と装備</p><h2>Lv. '+lv+' <small>/ '+LEVEL_MAX+'</small></h2></div><span class="loadout-stats"><span>HP <strong>'+fresh(0,progress.weapon,progress.armor,lv,false,progress.hero,c).max+'</strong></span><span>攻撃補正 <strong>＋'+(attackGrowth(lv)+(effectiveWeapon(progress.weapon).attack||0)+(cardBoost(c).atk||0))+'</strong></span></span></div>'+
+ return '<div class="loadout-heading"><div><p class="kicker">レベル</p><h2>Lv. '+lv+' <small>/ '+LEVEL_MAX+'</small></h2></div><span class="loadout-stats"><span>HP <strong>'+fresh(0,progress.weapon,progress.armor,lv,false,progress.hero,c).max+'</strong></span><span>攻撃補正 <strong>＋'+(attackGrowth(lv)+(effectiveWeapon(progress.weapon).attack||0)+(cardBoost(c).atk||0))+'</strong></span></span></div>'+
  '<div class="loadout-xp"><span>'+(next===undefined?'最大レベル':'次のレベルまで '+(next-progress.xp)+' XP')+'</span>'+fill(next===undefined?1:progress.xp-start,next===undefined?1:next-start)+'</div>'+
  '<div class="equip-row">'+['hero','weapon','armor'].map(equipButton).join('')+'</div>'+cardsHome();
 }
@@ -284,6 +304,7 @@ function openEquip(key){
  const choices=equipmentChoices(key),dialog=root.querySelector('#equip-picker');
  if(!choices.length||!dialog)return;
  dialog.dataset.key=key;
+ dialog.classList.toggle('card-picker',!equipmentGroups[key]);
  dialog.innerHTML='<div class="equip-sheet-head"><div><p class="kicker">装備</p><h2 id="equip-picker-title">'+equipSlotName(key)+'を選ぶ</h2></div><button type="button" data-equip-close aria-label="閉じる" autofocus>✕</button></div>'+
  '<p class="equip-instruction">画像をタップすると切り替わる。'+(key==='weapon'||key==='armor'?' 数値は装備の基礎値。':'')+'</p><div class="equip-grid">'+choices.map(i=>{
   const x=equipEntry(key,i),selected=i===equipCurrent(key);
@@ -301,7 +322,7 @@ function tapLoadout(b){
  if(!equipmentChoices(key).includes(i))return true;
  if(equipmentGroups[key]){progress[key]=i;save()}else if(!setCard(Number(key[1]),i))return true;
  dialog.close();
- const zone=root.querySelector('#loadout');
+ const zone=root.querySelector('#loadout-content');
  if(zone){
   zone.innerHTML=loadoutContent();
   zone.querySelector('[data-equip-open="'+key+'"]')?.focus({preventScroll:true});
@@ -312,8 +333,7 @@ function tapLoadout(b){
 function home(){
  g=null;run=null;if(!eligibleHero(progress.hero))progress.hero=0;if(!eligibleBlade(progress.weapon))progress.weapon=0;
  if(!eligibleArmor(progress.armor))progress.armor=0;
- root.innerHTML=homeNavigation()+campaignHome()+'<section class="card loadout" id="loadout">'+loadoutContent()+'</section>'+
- '<p class="visually-hidden" id="equip-notice" role="status"></p><dialog class="equip-sheet" id="equip-picker" aria-labelledby="equip-picker-title"></dialog>'+
+ root.innerHTML=homeNavigation()+campaignHome()+loadoutDoor()+
  '<nav class="hub-tools" aria-label="冒険の支度">'+roomButton('shop','道具屋','回復・買い物')+roomButton('forge','工房','作成・カード枠')+'</nav>'+
  adventureHome()+catalogHome();
 }
@@ -376,6 +396,9 @@ function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpe
 }
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
+ if(b.hasAttribute('data-loadout-open')){showLoadout();return}
+ if(b.hasAttribute('data-loadout-back')){home();root.querySelector('[data-loadout-open]')?.focus();return}
+ if(b.hasAttribute('data-loadout-forge')){forgeTab='slots';showForge(true);return}
  if(b.dataset.battlePanel!==undefined){showBattlePanel(b.dataset.battlePanel);return}
  if(b.hasAttribute('data-buy-boss-tickets')){if(buyBossTickets()){playGameSound('buy');refreshBossTicketPanel();transactionNotice('討伐券を'+BOSS_TICKET_PACK+'枚購入。')}return}
  if(b.dataset.bossTicketZone!==undefined){beginBossHunt(b.dataset.bossTicketZone);return}
@@ -420,7 +443,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  else if(b.hasAttribute('data-roam-open'))showRoam();
  else if(b.dataset.hunt!==undefined)beginHunt(Number(b.dataset.hunt));
  else if(b.hasAttribute('data-roam')&&count()>0)begin(roamEncounter(),true);
- else if(b.hasAttribute('data-home')){home();root.querySelector('[data-equip-open]')?.focus()}
+ else if(b.hasAttribute('data-home')){home();root.querySelector('[data-loadout-open]')?.focus()}
  else if(b.hasAttribute('data-retry')&&g?.end)begin(g.e,false,g.rift);
  else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;
   playGameSound(b.dataset.act);
@@ -1067,11 +1090,16 @@ function setCard(slot,i){
 }
 function cardsHome(){
  if(!ownedCardCount())return '';
- const equipped=loadoutCards();
- if(!cardSlots())return '<div class="card-slots"><div class="card-slots-head"><h3>カード装備 <small>0 / 3 枠解放</small></h3><button data-forge-slots>工房へ</button></div></div>';
- return '<div class="card-slots"><div class="card-slots-head"><h3>カード装備 <small>'+equipped.length+' / '+cardSlots()+' 枠装備</small></h3>'+
-  (cardSlots()<3?'<button data-forge-slots>枠を増やす</button>':'')+'</div>'+
-  '<div class="equip-row">'+Array.from({length:cardSlots()},(_,i)=>equipButton('c'+i)).join('')+'</div></div>';
+ const opened=cardSlots(),equipped=loadoutCards();
+ return '<section class="card-slots"><div class="card-slots-head"><h3>カード装備 <small>'+equipped.length+' / '+opened+' 装備</small></h3>'+
+  (opened<3?'<button type="button" data-loadout-forge>枠を増やす</button>':'')+'</div>'+
+  '<div class="card-altar" aria-label="カード装備枠">'+Array.from({length:3},(_,i)=>{
+   const key='c'+i,open=i<opened,id=open?equipCurrent(key):-1,name=!open?'未解放':id>=0?cardName(id):'空き';
+   const inner='<span class="altar-num">第'+(i+1)+'枠</span><span class="altar-art">'+cardSlotSigil(open?'empty':'locked')+
+    (id>=0?sealedCardArt(id,'altar-card'):'')+'</span><span class="altar-name">'+name+'</span>';
+   return open?'<button type="button" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="カード '+(i+1)+' を変更：'+name+'" class="altar-tile '+(id>=0?'is-filled':'is-empty')+'">'+inner+'</button>':
+    '<div class="altar-tile is-locked">'+inner+'</div>';
+  }).join('')+'</div></section>';
 }
 function cardRateMultiplier(state){return (blades[state.b]?.cardRate||1)*(armors[state.a]?.cardRate||1)}
 function monsterDropTable(f,multiplier=1){
@@ -1162,15 +1190,18 @@ function slotForgeArt(){
  return '<ol class="slot-forge-grid" aria-label="カード装備枠">'+slotUnlocks.map((_,index)=>{
   const opened=index<cardSlots(),next=index===cardSlots(),state=opened?'解放済み':next?'次に解放':'未解放';
   return '<li class="slot-forge-tile '+(opened?'is-open':next?'is-next':'is-locked')+'"'+(next?' aria-current="step"':'')+'>'+
-   '<div class="slot-forge-art"><svg viewBox="0 0 64 80" aria-hidden="true" focusable="false">'+
-   '<rect x="7" y="4" width="50" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>'+
-   '<path d="M21 10h22l8 8v44l-8 8H21l-8-8V18Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".55"/>'+
-   '<path d="M32 17 47 40 32 63 17 40Z" fill="none" stroke="currentColor" stroke-opacity=".48"/>'+
-   '<circle cx="32" cy="40" r="12" fill="currentColor" fill-opacity=".18"/>'+
-   (opened?'<path d="m25 40 5 5 10-11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>':
-    '<rect x="25" y="38" width="14" height="10" rx="2" fill="currentColor"/><path d="M28 38v-4a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/>')+
-   '</svg></div><strong>第'+(index+1)+'枠</strong><small>'+state+'</small></li>';
+   '<div class="slot-forge-art">'+cardSlotSigil(opened?'open':'locked')+'</div><strong>第'+(index+1)+'枠</strong><small>'+state+'</small></li>';
  }).join('')+'</ol>';
+}
+function cardSlotSigil(state){
+ return '<svg class="slot-sigil" viewBox="0 0 64 80" aria-hidden="true" focusable="false">'+
+ '<rect x="7" y="4" width="50" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>'+
+ '<path d="M21 10h22l8 8v44l-8 8H21l-8-8V18Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".55"/>'+
+ '<path d="M32 17 47 40 32 63 17 40Z" fill="none" stroke="currentColor" stroke-opacity=".48"/>'+
+ '<circle cx="32" cy="40" r="12" fill="currentColor" fill-opacity=".18"/>'+
+ (state==='open'?'<path d="m25 40 5 5 10-11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>':
+ state==='locked'?'<rect x="25" y="38" width="14" height="10" rx="2" fill="currentColor"/><path d="M28 38v-4a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/>':
+ '<path d="M26 40h12m-6-6v12" stroke="currentColor" stroke-opacity=".84" stroke-linecap="round" stroke-width="1.6"/>')+'</svg>';
 }
 function slotsForge(){
  if(!ownedCardCount())return '';
@@ -1277,14 +1308,14 @@ function materialList(){
   return '<li>'+name+' ×'+(progress.materials[i]||0)+'<small class="material-use">'+(uses.length?uses.join('・'):'装備レシピなし')+'</small></li>';
  }).join('');
 }
-function showForge(){
+function showForge(fromLoadout=false){
  if(!forgeTabOpen(forgeTab))forgeTab='b';
- root.innerHTML='<section class="card forge"><div class="catalog-top"><button data-home>← 拠点</button><h2>工房</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('forge','room-banner')+
+ root.innerHTML='<section class="card forge"><div class="catalog-top">'+(fromLoadout?'<button data-loadout-open>← 装備</button>':'<button data-home>← 拠点</button>')+'<h2>工房</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('forge','room-banner')+
   '<nav class="forge-tabs" aria-label="工房のカテゴリ">'+Object.entries(forgeTabs).filter(([key])=>forgeTabOpen(key)).map(([key,label])=>
    '<button type="button" data-forge-tab="'+key+'" aria-pressed="'+(forgeTab===key)+'">'+label+'</button>'
   ).join('')+'</nav><details class="forge-materials" '+(forgeTab==='exchange'?'hidden':'')+'><summary>素材袋</summary><ul class="material-bag">'+materialList()+'</ul></details>'+
   '<div id="forge-pane">'+forgeList()+'</div>'+transactionStatus()+'<dialog id="forge-detail" class="catalog-detail forge-detail" aria-labelledby="forge-detail-title"></dialog></section>';
- root.querySelector('[data-home]')?.focus({preventScroll:true});
+ root.querySelector('[data-home],[data-loadout-open]')?.focus({preventScroll:true});
  root.querySelector('.forge')?.scrollIntoView({block:'start'});
 }
 function switchForge(tab){

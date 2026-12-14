@@ -494,3 +494,44 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .loadout .equip-slot.equip-c{grid-template-rows:auto 36px minmax(25px,auto)}
 .loadout .equip-slot.equip-c .equip-art,.loadout .equip-slot.equip-c .equip-empty{height:36px}
 .loadout .equip-slot.equip-c .sealed-card.equip-art{width:47px}
+
+/* A live portrait of the current party kit, composed from the in-game sprites. */
+.loadout-door{position:relative;display:block;width:100%;min-width:0;overflow:hidden;margin-bottom:8px;padding:0;text-align:left;touch-action:manipulation;border-color:#8f7555;background:#241d2a}
+.loadout-scene{position:relative;display:grid;grid-template-columns:1fr 1.28fr 1fr;grid-template-rows:minmax(0,1fr);align-items:center;justify-items:center;height:clamp(108px,28vw,144px);padding:4px clamp(12px,5vw,36px) 17px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,#90664190,transparent 30%),repeating-linear-gradient(132deg,transparent 0 21px,#caa5820c 22px,transparent 23px 42px),radial-gradient(ellipse at 50% 5%,#5b4458,#292232 74%)}
+.loadout-scene.has-cards{grid-template-columns:.72fr 1.14fr .72fr 1.11fr}
+.loadout-orbit{position:absolute;z-index:-1;inset:6px 8px 12px;border:1px solid #ba936e64;border-radius:8px;background:repeating-radial-gradient(ellipse at center,transparent 0 32%,#eec38626 32.5% 33%,transparent 33.5% 42%)}
+.loadout-relic,.loadout-hero,.loadout-hand{display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0}
+.loadout-relic-art,.loadout-hero-art{display:block;width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 3px 3px #110d16)}
+.loadout-relic-art{width:min(80%,82px);height:75%}
+.loadout-hero-art{width:min(100%,136px)}
+.loadout-hand{display:flex;justify-content:center;gap:2px;align-items:center;padding-left:4px}
+.sealed-card.loadout-hand-card{flex:0 1 34px;width:min(31%,34px);height:clamp(31px,10vw,47px);padding:2px;border-radius:4px}
+.loadout-hand-card .seal-emblem{font-size:.55rem}
+.loadout-hand-card .sealed-creature{padding:0}
+.loadout-door .room-caption{align-items:center;flex-wrap:nowrap;padding:12px 10px 6px}
+.loadout-door .room-caption small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.loadout-chevron{margin-left:auto;color:#ffdea3;font-size:1.35rem;line-height:1}
+.loadout-door:active .loadout-scene{filter:brightness(1.15)}
+.loadout .catalog-top{margin-bottom:10px}
+.loadout .catalog-top h2{font-size:clamp(1.05rem,5vw,1.45rem);white-space:nowrap}
+.card-altar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.altar-tile{display:grid;grid-template-rows:auto 67px auto;justify-items:center;align-items:center;align-content:start;gap:1px;min-width:0;padding:4px 2px 6px;text-align:center;border:1px solid #514458;border-radius:8px;color:#bdb0c2;background:radial-gradient(ellipse at 50% 30%,#45364a,#2d2432 78%)}
+.altar-tile.is-empty{border-color:#92754d;color:#e9c693;background:radial-gradient(ellipse at 50% 30%,#544137,#302632 80%)}
+.altar-tile.is-filled{border-color:#778d7a;color:#bae6ca;background:radial-gradient(ellipse at 50% 30%,#3a5049,#292934 80%)}
+.altar-art{display:grid;place-items:center;width:80%;height:100%;isolation:isolate}
+.altar-art>*{grid-area:1/1}
+.altar-art .slot-sigil{width:100%;height:67px;filter:drop-shadow(0 2px 3px #191325)}
+.altar-tile.is-filled .slot-sigil{opacity:.64}
+.sealed-card.altar-card{width:39px;height:51px;padding:2px}
+.altar-num{font-size:.67rem;line-height:1.2}
+.altar-name{min-width:0;font-size:clamp(.63rem,2.65vw,.82rem);line-height:1.16;overflow-wrap:anywhere;color:#fff0de}
+.is-locked .altar-name{color:#bdb0c2}
+.card-picker .equip-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.card-picker .equip-choice{display:grid;align-content:start;gap:3px;min-width:0;padding:4px 3px 6px;text-align:center}
+.card-picker .equip-choice-image{height:65px;min-height:0;padding:0}
+.card-picker .equip-choice-image .sealed-card.equip-art{width:43px;height:57px;margin:auto;padding:2px}
+.card-picker .equip-choice-image .equip-empty{width:43px;height:57px;margin:auto;border-color:#9b7955;background:#49374a}
+.card-picker .equip-choice strong,.card-picker .equip-choice small{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+.card-picker .equip-choice strong{font-size:clamp(.67rem,2.7vw,.87rem)}
+.card-picker .equip-choice small{font-size:clamp(.61rem,2.55vw,.76rem)}
+.card-picker .equip-checked{font-size:.57rem;padding:1px 3px}
