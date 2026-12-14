@@ -194,7 +194,7 @@ function initSaveSlots(){
   if(i<0)return;
   slotCache.delete(i);
   if(activeSlot===i&&e.newValue===null)showTitle('別のタブでセーブ '+(i+1)+' が削除されました。');
-  else if(activeSlot===null&&!pendingDeletion)showTitle();
+  else if(activeSlot===null&&!pendingDeletion&&!root.querySelector('.opening-screen'))showTitle();
  });
  showTitle();
 }

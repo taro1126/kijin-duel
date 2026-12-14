@@ -406,6 +406,9 @@ function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpe
 }
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
+ if(b.hasAttribute('data-opening-start')){
+  showTitle();window.scrollTo(0,0);root.querySelector('[data-save-slot]')?.focus({preventScroll:true});return;
+ }
  if(b.hasAttribute('data-loadout-open')){showLoadout();return}
  if(b.hasAttribute('data-loadout-status')){showLoadoutStatus();return}
  if(b.hasAttribute('data-loadout-back')){home();root.querySelector('[data-loadout-open]')?.focus();return}
@@ -1505,4 +1508,13 @@ function supplyPanel(notice){
   goods.filter(x=>x.stat).map(x=>'<button type="button" data-supply="'+x.id+'" '+(availableSupply(x)?'':'disabled')+'>'+x.name+' ×'+shopOwned(x)+'</button>').join('')+'</div></div>';
 }
 
+function showOpening(){
+ root.innerHTML='<section class="opening-screen title-screen" aria-labelledby="opening-title">'+
+  '<button type="button" class="opening-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button>'+
+  '<div class="opening-content"><img class="opening-emblem" src="assets/ui/title-emblem.svg" width="420" height="336" alt="">'+
+  '<h1 id="opening-title" class="opening-wordmark"><strong>気刃決闘</strong><small aria-hidden="true">きじんけっとう</small></h1>'+
+  '<div class="opening-rule" aria-hidden="true"></div><p class="opening-motto">ためるか、守るか、斬り込むか。</p>'+
+  '<button type="button" class="opening-start" data-opening-start>冒険をはじめる <span class="arrow" aria-hidden="true">›</span></button></div></section>';
+}
 initSaveSlots();
+showOpening();

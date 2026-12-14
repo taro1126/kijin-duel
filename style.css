@@ -678,3 +678,24 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .equip-choice-image .break-medal,.battle-gear-grid .break-medal,.catalog-tile .break-medal{position:absolute;top:2px;left:3px}
 .catalog-tile .break-medal{left:auto;right:1px;top:1px;width:17px;height:17px}
 .break-detail-tag{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px auto 8px;color:#ffe0a0;font-weight:760;font-size:.84rem}
+
+/* Branded cold-open: no timer, no save writes, and one press to the usual slot screen. */
+.game-header .game-wordmark{display:inline-block;position:relative;color:#f1e1c5;text-shadow:0 1px #0b0d16;letter-spacing:.09em}
+.game-header .game-wordmark::after{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:1px;background:linear-gradient(90deg,#e6bc77,#9f704100)}
+body:has(.opening-screen) main{width:min(100%,780px);max-width:none;padding:0}
+body:has(.opening-screen) .game-header,body:has(.opening-screen) main>small{display:none}
+.opening-screen{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#413e62,#111320 67%);padding:max(20px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom));color:#fff0d0}
+.opening-screen::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#12131f 0%,#16152156 35%,#150e2269 58%,#100e19f5 93%),url("assets/stages/endless.webp") center 53%/cover no-repeat;opacity:.70}
+.opening-screen::after{content:"";position:absolute;inset:10px;z-index:-1;border:1px solid #deb67958;outline:1px solid #deb67922;outline-offset:-5px;border-radius:5px;background:radial-gradient(ellipse at 50% 43%,transparent 27%,#100d176e 87%)}
+.opening-audio{position:absolute;top:max(20px,env(safe-area-inset-top));right:20px;font-size:.77rem;min-height:44px;padding:4px 8px;background:#1d1a29cf;border-color:#947757;color:#ffe1a8}
+.opening-content{width:min(100%,540px);text-align:center;margin:auto}
+.opening-emblem{display:block;width:min(94%,418px);height:auto;margin:-10px auto -25%;filter:drop-shadow(0 0 12px #9aa9de45);pointer-events:none}
+.opening-wordmark{position:relative;z-index:1;display:grid;justify-items:center;gap:0;margin:0 auto 13px;padding:0;color:#ffe9b4;line-height:1.15;text-shadow:0 2px #755039,0 4px 12px #100916}
+.opening-wordmark strong{display:block;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:800;font-size:clamp(2.8rem,13vw,5.2rem);letter-spacing:.07em;white-space:nowrap;padding-left:.07em}
+.opening-wordmark small{display:block;padding:4px 0 5px;color:#e3c49d;font:600 clamp(.65rem,3vw,.88rem)/1.25 system-ui,sans-serif;letter-spacing:.36em}
+.opening-rule{width:min(78%,360px);height:7px;margin:0 auto 13px;background:radial-gradient(circle,#ffe6b1 0 2px,transparent 2.8px),linear-gradient(90deg,transparent,#dab887 43%,transparent 48% 52%,#dab887 57%,transparent) center/100% 1px no-repeat}
+.opening-motto{margin:0 0 24px;font-family:serif;letter-spacing:.14em;font-size:clamp(.81rem,3.7vw,1rem);color:#f1dabe;text-shadow:0 1px 6px #141017}
+.opening-start{position:relative;font-weight:760;min-height:52px;min-width:min(216px,88%);padding:10px 18px;border:1px solid #e3c084;border-radius:7px;color:#fff0cc;letter-spacing:.14em;background:linear-gradient(156deg,#5b4035,#362634 68%);box-shadow:inset 0 0 0 3px #2b1c2c,0 4px 24px #100915ae;touch-action:manipulation}
+.opening-start .arrow{position:absolute;right:10px;color:#ffd698;font-size:1.1em}
+.opening-start:active{background:#704935}
+@media(max-height:500px) and (orientation:landscape){.opening-screen{min-height:100vh;padding:26px 15px}.opening-content{width:min(75%,480px)}.opening-emblem{width:230px;margin:-25px auto -58px}.opening-wordmark strong{font-size:3rem}.opening-motto{margin-bottom:9px}}
