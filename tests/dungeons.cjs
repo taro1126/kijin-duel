@@ -151,6 +151,9 @@ check(()=>{
  progress.cards[15]=1;progress.openedCardSlots=1;progress.cardEquip=[15];showCatalog('card');
  assert.ok(rootMock.innerHTML.includes('assets/locations/archive.webp'));assert.ok(rootMock.innerHTML.includes('sealed-card'));assert.ok(rootMock.innerHTML.includes('gate-golem.webp'));
  assert.ok(catalogArt(catalogEntries('card')[15],'catalog-large-art').includes('sealed-window'));assert.ok(equipEntry('c0',15).image.includes('seal-emblem'));
+ assert.ok(allMonsters.every((f,i)=>{const key=spriteData.figures[enemySprites[f.name]].split('/').at(-1).split('.')[0];return cardPortraits[key]&&sealedCardArt(i,'sample').includes('seal-filigree')}));
+ progress.dungeonClears={forest:1,cave:1,underworld:1};shopTab='item';assert.ok(['heal','ki','mark','incense','talisman'].every(id=>shopControls().includes('assets/items/'+id+'.svg')));
+
 });
 check(()=>{
  startNew();showForge();assert.ok(rootMock.innerHTML.includes('data-forge-tab="b"'));assert.ok(rootMock.innerHTML.includes('data-forge-tab="a"'));

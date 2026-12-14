@@ -587,7 +587,7 @@ function catalogGrids(kind,entries){
  return catalogDisplay(kind,entries).map(({label,items})=>
    (label?'<h3 class="catalog-section">'+label+'</h3>':'')+
    '<ul class="catalog-grid'+(kind==='card'?' is-cards':'')+'" aria-label="'+(label||catalogTabs[kind])+'">'+items.map(x=>
-    '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+x.id+'"><span class="catalog-id">'+x.number+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+x.name+'</span></button>':
+    '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+x.id+'"><span class="catalog-id">'+x.number+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+(kind==='card'?x.name.replace(/のカード$/,''):x.name)+'</span></button>':
       '<div class="catalog-tile is-locked" aria-label="番号 '+x.number+'、未登録">'+x.number+'</div>')+'</li>').join('')+'</ul>'
  ).join('');
 }
@@ -1367,27 +1367,33 @@ function showForgeDetail(id,notice=''){
 }
 
 const cardRankMarks={common:'●',uncommon:'■',rare:'◆',boss:'★',legend:'✦'};
+// Focal point (x, y) and scale for each square enemy sprite; card framing never changes battle art.
+const cardPortraits={"armored-beetle":[43,46,165],"ash-guard":[55,34,175],"bone-crown-dragon":[31,40,166],"bone-raven":[32,55,168],"crystal-bat":[39,60,160],"crystal-centipede":[37,55,170],"eclipse-champion":[65,39,175],"ferryman":[56,33,175],"forest-veteran":[53,40,172],"frost-mask":[57,35,187],"gate-golem":[52,41,174],"ghost-fox":[34,57,170],"golden-shadow":[35,50,175],"grassland-charger":[38,53,169],"grave-hound":[31,58,172],"hollow-lantern":[51,46,174],"howling-wolf":[29,44,168],"kijin-god":[57,33,180],"kijin-odd":[53,33,186],"mirror-knight":[57,32,179],"mist-beast":[33,57,168],"moss-sentinel":[46,45,171],"ore-mimic":[54,52,164],"prism-mole":[36,52,165],"rocktail-scorpion":[44,58,153],"shadow-king":[52,34,182],"skeletal-sentry":[48,32,176],"spectral-wheels":[44,45,170],"stone-guardian":[53,52,170],"swamp-slime":[48,57,183],"weeping-tree":[52,48,161],"whitehorn":[52,37,171],"wind-weasel":[32,58,174]};
 function sealedCardArt(i,extra){
  const f=allMonsters[i],tone=isLegend(f)?'legend':isBoss(f)?'royal':f.rank;
- return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'"><span class="sealed-window">'+
- art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-emblem">'+cardRankMarks[f.rank]+'</span></span>';
+ const source=spriteData.figures[enemySprites[f.name]];
+ const key=source?.split('/').at(-1).split('.')[0];
+ const [x,y,zoom]=cardPortraits[key]||[50,48,155];
+ const focus='--portrait-x:'+(-x)+'%;--portrait-y:'+(-y)+'%;--portrait-scale:'+zoom+'%';
+ return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'" style="'+focus+'"><span class="sealed-window">'+
+ art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-trim"></span><svg class="seal-filigree" viewBox="0 0 60 80" preserveAspectRatio="none" focusable="false"><path d="M3 18V3h15M42 3h15v15M3 62v15h15m24 0h15V62M6 12l6-6 4 2-2 5-5 2-3-3Zm48 0-6-6-4 2 2 5 5 2 3-3ZM6 68l6 6 4-2-2-5-5-2-3 3Zm48 0-6 6-4-2 2-5 5-2 3 3ZM25 4l5 4 5-4m-9 71 4-3 4 3" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="seal-emblem">'+cardRankMarks[f.rank]+'</span></span>';
 }
 function catalogArt(entry,extra){
  return entry.cardId!==undefined?sealedCardArt(entry.cardId,extra):entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra);
 }
 
 const goods=[
- {id:'heal',name:'傷薬',mark:'＋',price:16,max:5,stat:'hp',amount:8,desc:'連戦の戦闘間にHPを8回復。'},
- {id:'ki',name:'気力薬',mark:'✦',price:22,max:5,stat:'mp',amount:3,desc:'連戦の戦闘間に気力を3回復。'},
+ {id:'heal',name:'傷薬',price:16,max:5,stat:'hp',amount:8,desc:'連戦の戦闘間にHPを8回復。'},
+ {id:'ki',name:'気力薬',price:22,max:5,stat:'mp',amount:3,desc:'連戦の戦闘間に気力を3回復。'},
  {id:'a3',name:'毛皮の外套',price:32,gear:true},
  {id:'b12',name:'黄金の重剣',price:110,gear:true,cave:true},
  {id:'b19',name:'風渡りの刃',price:75,gear:true,trailUnlock:'forest'},
  {id:'b20',name:'晶砕きの槌',price:135,gear:true,trailUnlock:'cave'},
  {id:'a19',name:'風旅の軽衣',price:80,gear:true,trailUnlock:'forest'},
  {id:'a20',name:'星鉄の胸甲',price:220,gear:true,trailUnlock:'underworld'},
- {id:'mark',name:'素材の目印',mark:'◎',price:35,max:3,trailUnlock:'forest',desc:'遭遇済みの敵に目印を設定。次の勝利で素材が必ず2個落ちる。カード・装備の確率はそのまま。'},
- {id:'incense',name:'誘い香',mark:'♨',price:55,max:3,trailUnlock:'cave',desc:'連戦の入口で使うと、その1周だけレア遭遇率＋15ポイント。カードと併用可。'},
- {id:'talisman',name:'身代わり札',mark:'札',price:110,max:2,trailUnlock:'underworld',desc:'通常の連戦で戦闘不能になると自動消費してHP1で耐える。1周に1回まで。無限連戦では使えない。'}
+ {id:'mark',name:'素材の目印',price:35,max:3,trailUnlock:'forest',desc:'遭遇済みの敵に目印を設定。次の勝利で素材が必ず2個落ちる。カード・装備の確率はそのまま。'},
+ {id:'incense',name:'誘い香',price:55,max:3,trailUnlock:'cave',desc:'連戦の入口で使うと、その1周だけレア遭遇率＋15ポイント。カードと併用可。'},
+ {id:'talisman',name:'身代わり札',price:110,max:2,trailUnlock:'underworld',desc:'通常の連戦で戦闘不能になると自動消費してHP1で耐える。1周に1回まで。無限連戦では使えない。'}
 ];
 const goldText=()=>'<strong>'+progress.gold.toLocaleString('ja-JP')+' G</strong>';
 function earnGold(state){
@@ -1450,7 +1456,7 @@ function shopControls(){
  const items=goods.filter(item=>shopVisible(item)&&belongsToShopTab(item,shopTab));
  return (items.length?'<div class="shop-list">'+items.map(x=>{
   const owned=shopOwned(x),label=shopLabel(x);
-  return '<article class="shop-item">'+(x.gear?gearArt(x.id[0],Number(x.id.slice(1)),'forge-icon'):'<span aria-hidden="true" class="supply-icon '+x.id+'">'+x.mark+'</span>')+
+  return '<article class="shop-item">'+(x.gear?gearArt(x.id[0],Number(x.id.slice(1)),'forge-icon'):'<img class="supply-icon '+x.id+'" src="assets/items/'+x.id+'.svg" alt="" width="48" height="48">')+
    '<div><h3>'+x.name+'</h3>'+(x.gear?gearStats(x.id[0],x.id[0]==='b'?effectiveWeapon(Number(x.id.slice(1))):itemFor(x.id)):'<p>'+x.desc+'</p>')+(x.max?'<small data-stock="'+x.id+'">所持 '+owned+' / '+x.max+'</small>':'')+
    '<button type="button" data-buy="'+x.id+'" '+(canBuy(x)?'':'disabled')+'>'+label+'</button></div></article>';
  }).join('')+'</div>':'<p class="muted">まだ商品がない。ダンジョンをクリアすると入荷する。</p>')+

@@ -535,3 +535,53 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .card-picker .equip-choice strong{font-size:clamp(.67rem,2.7vw,.87rem)}
 .card-picker .equip-choice small{font-size:clamp(.61rem,2.55vw,.76rem)}
 .card-picker .equip-checked{font-size:.57rem;padding:1px 3px}
+
+/* Collectible cards: sharply cropped creature portraits in engraved metal frames. */
+.sealed-card{--frame-dark:#261d27;padding:3px;border:1px solid var(--seal);border-radius:7px;background:linear-gradient(150deg,var(--seal-deep) 0%,var(--seal) 19%,var(--seal-deep) 38%,var(--frame-dark) 57%,var(--seal-glow) 85%,var(--seal-deep));box-shadow:0 2px 4px #110d18b0,inset 0 0 0 1px #180e20b8}
+.seal-common{--seal:#cac4be;--seal-deep:#42353c;--seal-glow:#8b7781}
+.seal-uncommon{--seal:#9ae2c6;--seal-deep:#153731;--seal-glow:#4e947b}
+.seal-rare{--seal:#ffadb8;--seal-deep:#4d203b;--seal-glow:#aa567c}
+.seal-royal{--seal:#ffe1a0;--seal-deep:#4e3219;--seal-glow:#b1863d}
+.seal-legend{--seal:#e5c6ff;--seal-deep:#34234c;--seal-glow:#a876d4}
+.sealed-window{display:block;isolation:isolate;border-radius:4px;border-color:#100c18c2;background:radial-gradient(ellipse at 48% 43%,var(--seal-glow),var(--seal-deep) 73%)}
+.sealed-window:before{content:"";position:absolute;z-index:-1;inset:5%;border-radius:50%;background:repeating-radial-gradient(ellipse at center,transparent 0 24%,#ffffff2a 25% 26%,transparent 27% 38%);opacity:.65}
+.sealed-window:after{background:linear-gradient(0deg,#130f1dd4,transparent 29%,transparent 86%,#150f192a);box-shadow:inset 0 0 4px #08051083}
+.sealed-creature{position:absolute;left:50%;top:46%;width:var(--portrait-scale,165%);max-width:none;height:auto;aspect-ratio:1;padding:0;transform:translate(var(--portrait-x,-50%),var(--portrait-y,-48%));object-fit:contain;filter:drop-shadow(0 2px 2px #160c19)}
+.sealed-card .seal-trim{position:absolute;inset:1px;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 8% 8%,var(--seal) 0 1px,transparent 1.6px),radial-gradient(circle at 92% 8%,var(--seal) 0 1px,transparent 1.6px),radial-gradient(circle at 8% 92%,var(--seal) 0 1px,transparent 1.6px),radial-gradient(circle at 92% 92%,var(--seal) 0 1px,transparent 1.6px)}
+.sealed-card .seal-emblem{z-index:1;display:grid;place-items:center;bottom:2px;min-width:1.4em;height:1.25em;padding:0 .13em;border:1px solid;color:var(--seal);border-radius:4px;background:var(--seal-deep);line-height:.95;text-shadow:none}
+.sealed-card.catalog-large-art{padding:6px;border-radius:12px}
+.sealed-card.catalog-large-art .sealed-window{border-radius:7px}
+.sealed-card.catalog-large-art .seal-trim{inset:3px;border:1px solid #f3d9a957;background-size:auto}
+.sealed-card.catalog-large-art .seal-emblem{right:7px;bottom:6px}
+.catalog-grid.is-cards{--card-art-height:clamp(50px,13.9vw,72px)}
+.catalog-grid.is-cards .catalog-tile{min-height:calc(var(--card-art-height) + 2.65rem)}
+.catalog-grid.is-cards .catalog-label{min-height:calc(2.4em + 3px);line-height:1.13}
+.sealed-card.catalog-art{width:98%;padding:2px}
+.sealed-card.catalog-art .seal-emblem{right:2px;bottom:2px;font-size:.58em}
+.sealed-card.catalog-art.seal-legend .seal-emblem{font-size:.81em}
+.altar-tile{grid-template-rows:auto 75px auto}
+.sealed-card.altar-card{width:51px;height:65px;padding:3px}
+.altar-art .slot-sigil{height:75px}
+.card-picker .equip-choice-image{height:77px}
+.card-picker .equip-choice-image .sealed-card.equip-art,.card-picker .equip-choice-image .equip-empty{width:55px;height:69px}
+.sealed-card.loadout-hand-card .seal-emblem,.sealed-card.battle-card-icon .seal-emblem{bottom:1px}
+
+/* Grimoire binding: a worn leather spine, burnished corner stamps, and a recessed portrait. */
+.sealed-card{background:linear-gradient(90deg,#231a20 0%,#895e40 6%,#3b2527 12%,transparent 17%),repeating-linear-gradient(163deg,#c9a27619 0 1px,transparent 1px 3px),linear-gradient(147deg,#95704e,var(--seal-deep) 42%,#251b25 76%,#76553d);border-color:#c3a274;box-shadow:0 2px 4px #100d16a9,inset 0 0 0 1px #3f2b2a}
+.sealed-card .sealed-window{border-color:#c59e626e;box-shadow:inset 0 0 0 1px #2a192480}
+.sealed-card .seal-trim{background:none;border:1px solid #cdab7355;border-left:2px solid #d7b07873}
+.sealed-card .seal-filigree{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);color:#f0ca88;opacity:.76;pointer-events:none;filter:drop-shadow(0 0 1px #3f2422)}
+.sealed-card .seal-emblem{box-shadow:0 1px 2px #130b19b0}
+.sealed-card.battle-card-icon .seal-filigree,.sealed-card.loadout-hand-card .seal-filigree{opacity:.54}
+.loadout-scene{padding-inline:clamp(4px,1.8vw,10px);grid-template-columns:.74fr 1fr .9fr}
+.loadout-scene.has-cards{grid-template-columns:.62fr 1fr .93fr 1.42fr}
+.loadout-relic-weapon .loadout-relic-art{width:67%;height:67%}
+.loadout-relic-armor .loadout-relic-art{width:100%;height:96%;transform:scale(1.08)}
+.loadout-hero-art{transform:scale(1.06)}
+.loadout-hand{padding-left:1px;gap:3px}
+.sealed-card.loadout-hand-card{flex:0 1 45px;width:min(32%,45px);height:clamp(37px,12.5vw,59px)}
+.shop-item .supply-icon{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;padding:1px;background:radial-gradient(ellipse at center,#6f423e,#352a34 76%);border:1px solid #9b775658;border-radius:8px}
+.shop-item .supply-icon.ki{background:radial-gradient(ellipse at center,#514b70,#2e2a42 76%)}
+.shop-item .supply-icon.mark{background:radial-gradient(ellipse at center,#4b5940,#302b33 76%)}
+.shop-item .supply-icon.incense{background:radial-gradient(ellipse at center,#554466,#332b39 76%)}
+.shop-item .supply-icon.talisman{background:radial-gradient(ellipse at center,#6b4c3e,#3a2c37 76%)}
