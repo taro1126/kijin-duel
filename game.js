@@ -708,16 +708,29 @@ function showArena(goal){
  }).join('')+'</div><p class="muted">勝利・7手以内・HPを40%以上残すと★3。'+(!saved?' このブラウザでは記録を保存できません。':'')+'</p></section>';
  (root.querySelector('[data-enemy="'+(goal??'')+'"]:not(:disabled)')||root.querySelector('[data-home]'))?.focus();
 }
+function directedHuntGroups(){
+ return monsterSections.flatMap(([label,ids])=>{
+  const targets=ids.filter(canHunt);
+  return targets.length?[{label,targets}]:[];
+ });
+}
+function directedHuntList(){
+ const groups=directedHuntGroups();
+ if(!groups.length)return '<p class="muted">指名できる敵がいない。</p>';
+ return groups.map(({label,targets})=>'<section data-hunt-group="'+label+'" aria-label="'+label+'"><h4 class="catalog-section">'+label+'</h4><div class="stack">'+targets.map(i=>{
+  const f=allMonsters[i];
+  return '<button class="challenge" data-hunt="'+i+'"><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+'</span></span><small class="gold">'+monsterDropTable(f)[0].name+' ×'+(progress.materials[i]||0)+'所持</small></button>';
+ }).join('')+'</div></section>').join('');
+}
 function showRoam(){
  g=null;run=null;
  const open=count()>0,directed=open&&dungeonClearCount('underworld')>0;
- const targets=allMonsters.flatMap((f,i)=>canHunt(i)?[{f,i}]:[]);
  root.innerHTML='<section class="card roam venue">'+venueHeader('遠征','roam')+
  '<p>探索を始めるときはHP満タン。素材やカードを集めよう。</p>'+
  '<div class="roam-panel"><h3>探索する</h3><p>相手はランダム。Lv.3から、勝利後にレア敵が乱入することも。</p><button data-roam '+(open?'':'disabled')+'>ランダム探索</button>'+(open?'':'<p class="muted">決闘の第一試合に勝つと解放。</p>')+'</div>'+
  '<div id="boss-ticket-panel">'+bossTicketPanel()+'</div>'+transactionStatus()+
  (directed?'<div class="roam-panel"><h3>敵を指名する</h3><p>発見済みのコモン・アンコモンを選んで素材を集められる。</p>'+
- (targets.length?'<div class="stack">'+targets.map(({f,i})=>'<button class="challenge" data-hunt="'+i+'"><span class="enemy-option">'+art('figures',enemySprites[f.name])+'<span>'+f.name+'</span></span><small class="gold">'+monsterDropTable(f)[0].name+' ×'+(progress.materials[i]||0)+'所持</small></button>').join('')+'</div>':'<p class="muted">指名できる敵がいない。</p>')+'</div>':'')+
+ directedHuntList()+'</div>':'')+
  '</section>';
  root.querySelector('[data-home]')?.focus();
 }

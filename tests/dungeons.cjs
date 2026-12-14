@@ -511,6 +511,18 @@ check(()=>{
  const foe={...f,hp:999,heavyBonus:3},kit=fresh(1,0,10);
  const state={...kit,foe:999,nextMove:'wall',endless:{wins:19,foe}};
  assert.equal(step(state,'guard',()=>.5).turnDamage.received,endlessPressure(20).damage);
+});check(()=>{
+ startNew();progress.best[0]=3;assert.deepEqual(directedHuntGroups(),[]);
+ progress.dungeonClears.underworld=1;
+ for(let i=0;i<foes.length;i++)progress.duelSeen[i]=true;
+ for(let i=0;i<wild.length;i++)progress.seen[i]=true;
+ for(let i=0;i<trail.length;i++)progress.trailSeen[i]=true;
+ const groups=directedHuntGroups();
+ assert.deepEqual(groups.map(x=>x.label),['闘技場','遠征','森','洞窟','冥界']);
+ assert.deepEqual(groups[0].targets,[0,1,2,27]);
+ assert.deepEqual(groups.flatMap(x=>x.targets).sort((a,b)=>a-b),allMonsters.flatMap((_,i)=>canHunt(i)?[i]:[]));
+ assert.ok(directedHuntList().includes('霜面の剣客'));
+ assert.ok(!directedHuntList().includes('蝕陽の闘王'));
 });console.log('PASS '+passed);
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v38.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
