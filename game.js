@@ -1072,10 +1072,11 @@ function forge(id){
  progress.gold-=entry.price;
  progress.loot[id]=true;save();return true;
 }
+const thirdSlotBossMaterials=dungeonData.dungeons.flatMap(def=>def.bosses.map(i=>[allMonsters.indexOf(trail[i]),3,def.name]));
 const slotUnlocks=[
  {types:0,clears:0,any:0,fixed:[],price:150},
  {types:3,clears:5,any:0,fixed:[[17,1],[10,1]],price:300},
- {types:5,clears:15,any:100,fixed:[[15,3],[16,3]],price:600}
+ {types:5,clears:30,underworld:true,any:100,fixed:thirdSlotBossMaterials,price:600}
 ];
 function ownedCardCount(){return allMonsters.filter((_,i)=>cardOwned(i)).length}
 function slotRequirements(cost){
@@ -1085,7 +1086,8 @@ function slotRequirements(cost){
   ['所持金（G）',progress.gold,cost.price],
   ...(cost.types?[['所有カードの種類',ownedCardCount(),cost.types]]:[]),
   ...(cost.clears?[['連戦クリア（累計）',progress.clears,cost.clears]]:[]),
-  ...(cost.fixed.map(([i,qty])=>[cardRows[i][0],progress.materials[i]||0,qty])),
+  ...(cost.underworld?[['冥界クリア',Math.min(1,dungeonClearCount('underworld')),1]]:[]),
+  ...cost.fixed.map(([i,qty,zone])=>[zone&&!huntSeen(allMonsters[i])&&!progress.materials[i]?zone+'のボス素材（未発見）':cardRows[i][0],progress.materials[i]||0,qty]),
   ...(cost.any?[[fixed?'上記ボス素材とは別に、好きな素材':'どれでも素材',Math.max(0,total-fixed),cost.any]]:[])
  ];
 }
@@ -1122,8 +1124,8 @@ function slotsForge(){
  if(!cost)return head+'<p class="gold">すべての枠を解放済み。</p></section>';
  const [funds,...conditions]=slotRequirements(cost);
  return head+'<div class="slot-forge-terms"><h4>第'+(i+1)+'枠を開ける</h4>'+
- (conditions.length?'<ul class="slot-forge-checks" aria-label="解放条件">'+conditions.map(([name,cur,need])=>'<li><span class="slot-forge-state'+(cur>=need?' is-met':'')+'">'+(cur>=need?'✓':'○')+'</span><span>'+name+'</span><strong>'+cur+' / '+need+'</strong></li>').join('')+'</ul><p class="muted">'+(cost.any?'カードは消費しない。指定素材を使ったあと、残りは在庫の多い素材から使う。':'カードは消費しない。')+'</p>':'')+
- '<div class="slot-forge-price"><span>費用 <strong>'+cost.price+' G</strong></span><small'+(funds[1]<funds[2]?' class="gold"':'')+'>所持 '+goldText()+'</small></div>'+
+ (conditions.length?'<ul class="slot-forge-checks" aria-label="解放条件">'+conditions.map(([name,cur,need])=>'<li><span class="slot-forge-state '+(cur>=need?'is-met':'is-unmet')+'">'+(cur>=need?'達成':'未達成')+'</span><span>'+name+'</span><strong>'+cur+' / '+need+'</strong></li>').join('')+'</ul><p class="muted">'+(cost.any?'カードは消費しない。指定素材を使ったあと、残りは在庫の多い素材から使う。':'カードは消費しない。')+'</p>':'')+
+ '<div class="slot-forge-price"><span>費用 <strong>'+cost.price+' G</strong></span><small'+(funds[1]<funds[2]?' class="gold"':'')+'>所持 '+goldText()+(funds[1]<funds[2]?' ・ 資金不足':'')+'</small></div>'+
  '<button type="button" data-slot-expand '+(canOpenSlot()?'':'disabled')+'>'+cost.price+' Gで解放</button></div></section>';
 }
 function roomArt(id,cls){

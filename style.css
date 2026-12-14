@@ -379,3 +379,5 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .slot-forge-terms{border:1px solid var(--line);border-radius:10px;padding:10px}.slot-forge-terms h4,.slot-forge-terms p{margin:0 0 8px}
 .slot-forge-checks{padding:0;margin:0 0 8px;list-style:none}.slot-forge-checks li{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:baseline;padding:4px 0;font-size:.85rem}.slot-forge-checks strong{white-space:nowrap}.slot-forge-state{color:var(--gold)}.slot-forge-state.is-met{color:#abe6c7}
 .slot-forge-price{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}.slot-forge-price strong{color:var(--gold)}.slot-forge-terms [data-slot-expand]{width:100%}
+
+.slot-forge-state{font-size:.68rem;line-height:1.35;padding:.12rem .32rem;border:1px solid transparent;border-radius:5px;white-space:nowrap}.slot-forge-state.is-met{color:#b2efd2;border-color:#477361;background:#253f37}.slot-forge-state.is-unmet{color:#ffd4b7;border-color:#946453;background:#512f2c}
