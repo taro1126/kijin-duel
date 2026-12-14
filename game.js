@@ -250,7 +250,7 @@ function recruitHints(){
  if(!rumor)return '';
  return '<details class="recruit-rumors"><summary>仲間のうわさ</summary><ul><li><strong>No. '+String(rumor.i+1).padStart(3,'0')+'</strong> '+rumor.clue+'</li></ul></details>';
 }
-function eligibleBlade(i){return Boolean(blades[i]&&(blades[i].godReward?progress.best[FINAL_DUEL]:blades[i].drop?progress.loot['b'+i]:i===STARTER_BLADE||i===0&&(progress.loot.b0||dungeonClearCount('forest')>0)||i===1&&dungeonClearCount('forest')>0||i===2&&dungeonClearCount('cave')>0))}
+function eligibleBlade(i){return Boolean(blades[i]&&(blades[i].godReward?progress.best[FINAL_DUEL]:blades[i].drop?progress.loot['b'+i]:i===STARTER_BLADE||i===0&&(progress.loot.b0||progress.best[0]||dungeonClearCount('forest')>0)||i===1&&dungeonClearCount('forest')>0||i===2&&dungeonClearCount('cave')>0))}
 function eligibleArmor(i){const a=armors[i];return a&&(a.godReward?Boolean(progress.best[FINAL_DUEL]):a.drop?Boolean(progress.loot['a'+i]):a.level<=level(progress.xp)&&(i!==2||dungeonClearCount('forest')>0))}
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const equipmentGroups={
@@ -536,6 +536,9 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
    else {
     const rematchWin=Boolean(progress.best[g.e]);xp=rematchWin?(foeOf(g).repeatXp||2):(foeOf(g).xp||3);
     progress.best[g.e]=Math.max(progress.best[g.e]||0,medal(g));
+    if(!rematchWin&&g.e===0&&!progress.loot.b0){
+     progress.loot.b0=true;g.gearReward=blades[0].name;
+    }
     if(g.e===3&&!progress.loot.b16){
      progress.loot.b16=true;g.gearReward=blades[16].name;
     }
@@ -640,7 +643,7 @@ const monsterSections=[
  ['洞窟',[18,11,13,19,29,15,20]],['冥界',[22,21,12,23,24,30,16,25,26]]
 ];
 const catalogSections={
- weapon:[['旅立ち・遠征',[STARTER_BLADE,5,6]],['森',[0,1,13]],
+ weapon:[['旅立ち・遠征',[STARTER_BLADE,0,5,6]],['森',[1,13]],
   ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16,18]],['道具屋',[19,20]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
   ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]],['道具屋',[19,20]]],
@@ -737,8 +740,8 @@ function duelOpen(i){
  return Boolean(dungeonClearCount('underworld')&&(i===3||progress.best[i-1]));
 }
 function campaignNext(){
- if(!progress.best[0])return {key:'duel1',title:'決闘1',attr:'data-arena="0"',desc:'闘技場の第一試合で基本を覚える。'};
- if(!dungeonClearCount('forest'))return {key:'forest',title:'森・3連戦',attr:'data-dungeons="forest"',desc:'初クリア報酬は「火紋の剣」と「巨樹の枝剣」。'};
+ if(!progress.best[0])return {key:'duel1',title:'決闘1',attr:'data-arena="0"',desc:'闘技場の第一試合。初勝利報酬は「火紋の剣」。'};
+ if(!dungeonClearCount('forest'))return {key:'forest',title:'森・3連戦',attr:'data-dungeons="forest"',desc:'初クリア報酬は「巨樹の枝剣」。'};
  if(!progress.best[1])return {key:'duel2',title:'決闘2',attr:'data-arena="1"',desc:'森で手に入れた装備を試す。勝てば洞窟へ。★3は任意。'};
  if(!dungeonClearCount('cave'))return {key:'cave',title:'洞窟・5連戦',attr:'data-dungeons="cave"',desc:'森で装備を整えて挑戦。初クリア報酬は「晶洞の穿槍」。'};
  if(!progress.best[2])return {key:'duel3',title:'決闘3',attr:'data-arena="2"',desc:'洞窟で手に入れた装備を試す。勝てば冥界へ。★3は任意。'};
@@ -988,8 +991,8 @@ function winTrail(){
   if(!dungeonClearCount(id))g.shopUnlock=goods.filter(item=>item.trailUnlock===id).map(item=>item.name).join('・');
   progress.clears++;progress.dungeonClears[id]=dungeonClearCount(id)+1;
   unlockFromTrail(id,g);
-  const rewards=[...(id==='forest'&&dungeonClearCount(id)===1?['b0']:[]),dungeonRewards[id]].filter(key=>key&&!progress.loot[key]);
-  if(rewards.length){for(const key of rewards)progress.loot[key]=true;g.gearReward=rewards.map(key=>itemFor(key).name).join('・')}
+  const reward=dungeonRewards[id];
+  if(reward&&!progress.loot[reward]){progress.loot[reward]=true;g.gearReward=itemFor(reward).name}
  }
  return f.xp
 }

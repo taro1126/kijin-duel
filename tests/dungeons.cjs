@@ -56,7 +56,7 @@ check(()=>{
    if(r<def.rounds-1){assert.equal(progress.clears,before);click({},'data-next')}
    else{assert.equal(progress.clears,before+1);assert.equal(g.modeUnlock,after);assert.equal(dungeonClearCount(id),1);assert.equal(run.history.length,def.rounds);assert.ok(rootMock.innerHTML.includes(def.rounds+'連戦クリア'));click({act:'attack'});assert.equal(dungeonClearCount(id),1)}
   }
-  if(id!=='underworld'){const i=id==='forest'?1:2;assert.ok(duelOpen(i));assert.equal(g.gearReward,id==='forest'?'火紋の剣・巨樹の枝剣':itemFor('b14').name);if(id==='forest')assert.ok(eligibleBlade(0)&&progress.loot.b0);progress.best[i]=1;}
+  if(id!=='underworld'){const i=id==='forest'?1:2;assert.ok(duelOpen(i));assert.equal(g.gearReward,id==='forest'?itemFor('b13').name:itemFor('b14').name);if(id==='forest')assert.ok(eligibleBlade(0)&&progress.loot.b0);progress.best[i]=1;}
  }
 });
 check(()=>{assert.equal(cardRows[26][0],'骸冠竜の角');assert.equal(allMonsters[15].name,'鉱脈ゴーレム');assert.equal(allMonsters[16].name,'影喰いの王');for(const [f] of dungeonData.additions){assert.ok(art('figures',enemySprites[f.name]).endsWith('.webp">'));assert.equal(monsterDropTable(f).at(-1).rate,cardDropRate(f))}});
@@ -143,6 +143,13 @@ check(()=>{
  assert.equal(step({...knight,nextMove:'wall'},'attack',()=>.5).turnDamage.dealt,1);
 });
 check(()=>{
+ const old=normalProgress({xp:3,weapon:STARTER_BLADE,best:{0:1},loot:{}});progress=old;assert.ok(eligibleBlade(0));assert.equal(progress.weapon,STARTER_BLADE);
+ startNew();assert.ok(!eligibleBlade(0));assert.ok(campaignNext().desc.includes('火紋の剣'));
+ begin(0);finish();assert.equal(g.gearReward,'火紋の剣');assert.ok(rootMock.innerHTML.includes('攻略報酬：火紋の剣'));assert.ok(progress.loot.b0&&eligibleBlade(0));assert.equal(progress.weapon,STARTER_BLADE);
+ assert.ok(slotRead(activeSlot).progress.loot.b0);assert.ok(!campaignNext().desc.includes('火紋の剣'));
+ begin(0);finish();assert.equal(g.gearReward,undefined);assert.ok(progress.loot.b0);
+});
+check(()=>{
  startNew();showArena();assert.ok(rootMock.innerHTML.includes('第五試合'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));assert.ok(!duelOpen(3));
  begin(0);g.hp=1;g.nextMove='jab';click({act:'charge'});assert.equal(g.end,'loss');showArena();assert.ok(rootMock.innerHTML.includes(foes[0].name));assert.ok(rootMock.innerHTML.includes('ash-guard.webp'));assert.ok(!rootMock.innerHTML.includes(foes[1].name));
  progress.dungeonClears.underworld=1;assert.ok(duelOpen(3));assert.ok(!duelOpen(4));begin(3);assert.equal(foeOf(g).hp,48);finish();assert.equal(g.gold,70);assert.equal(g.gearReward,'絶霜の剣');assert.ok(eligibleBlade(16));assert.ok(duelOpen(4));assert.ok(canHunt(27));assert.ok(!canHunt(28));assert.ok(slotRead(activeSlot).progress.duelSeen[3]);
@@ -219,7 +226,7 @@ check(()=>{
   assert.ok(flat.every((x,i)=>x.number===catalogNumber(i)));
  }
  const by=(kind,id)=>catalogDisplay(kind).flatMap(s=>s.items).find(e=>e.id===id);
- assert.equal(by('weapon',5).number,'002');assert.equal(by('weapon',16).number,'019');
+ assert.equal(by('weapon',0).number,'002');assert.equal(by('weapon',5).number,'003');assert.equal(by('weapon',16).number,'019');
  assert.equal(by('enemy',25).number,by('card',25).number);assert.equal(by('enemy',25).name,'冥府の渡し守');
  assert.equal(catalogDisplay('enemy').find(s=>s.label==='洞窟').items.at(-1).id,20);
  assert.ok(!showLockedEnemy());
