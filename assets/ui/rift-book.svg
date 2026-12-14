@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 248"><defs><linearGradient id="paper" x2="0.9" y2="1"><stop stop-color="#93744f"/><stop offset=".47" stop-color="#4c354a"/><stop offset="1" stop-color="#1f172c"/></linearGradient><linearGradient id="edge"><stop stop-color="#6c4b56"/><stop offset=".5" stop-color="#eacc96"/><stop offset="1" stop-color="#805e71"/></linearGradient><radialGradient id="shine"><stop stop-color="#e8bafb" stop-opacity=".86"/><stop offset=".45" stop-color="#8e55c6" stop-opacity=".38"/><stop offset="1" stop-color="#784bc1" stop-opacity="0"/></radialGradient><pattern id="ink" width="26" height="11" patternUnits="userSpaceOnUse"><path d="M1 5h17m3 0h3m-14 3h12" stroke="#ead6ae" stroke-width=".8" opacity=".28"/></pattern></defs>
+<ellipse cx="405" cy="207" rx="332" ry="30" fill="#090816" opacity=".8"/>
+<path d="M83 51Q237 28 397 86 547 25 718 50l49 132c-125-6-251 8-345 53h-50c-99-41-220-59-345-53z" fill="#26192b" stroke="#ac7e5f" stroke-width="4"/>
+<path d="M89 38Q225 17 399 77 552 20 711 37l44 129q-188-3-356 59Q233 169 43 166z" fill="url(#paper)" stroke="url(#edge)" stroke-width="2"/>
+<path d="M101 50Q243 37 391 87L381 202Q223 147 60 153Zm309 37Q562 34 698 49l42 101Q576 150 415 202Z" fill="url(#ink)" stroke="#d3ad7c" stroke-opacity=".5"/>
+<path d="M101 58Q244 43 381 91m-14 107Q215 151 68 158m376 33Q591 151 733 158m-20-106Q568 45 422 91" fill="none" stroke="#c99e78" opacity=".53" stroke-dasharray="2 4"/>
+<ellipse cx="400" cy="127" rx="154" ry="114" fill="url(#shine)"/>
+<path d="m403 11-16 55 26 24-33 38 21 33-12 35 11 35 22-50-15-26 34-34-24-35 16-48z" fill="#d1a0fd" opacity=".38" stroke="#b899ff" stroke-width="9"/>
+<path d="m405 14-11 53 24 23-29 39 17 33-15 34 11 34 11-48-12-26 29-33-17-36 12-48z" fill="#f9e3ff"/>
+<path d="m395 60-27 9-31-13m53 76-37 3-28 18m92-61 36-14 25 7m-73 75 28 8 28-13" fill="none" stroke="#e2b7ff" stroke-opacity=".75" stroke-width="1.8"/>
+<path d="m241 48 8 3 2 5-8-2zm310 89 13-5-2 8-10 3zm-98-96 8-5 1 8-6 3zM315 188l7-4 6 5-12 4z" fill="#e3baff" opacity=".83"/></svg>

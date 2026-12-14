@@ -241,7 +241,7 @@ function unlockFromTrail(id,state){
  }
 }
 function recruitHints(){
- const rumor=recruitRumors.find(r=>!eligibleHero(r.i));
+ const rumor=eligibleHero(1)?recruitRumors.find(r=>!eligibleHero(r.i)):{i:1,clue:'闘技場で最初の一勝を挙げれば、盾を携えた旅人が仲間になる。'};
  if(!rumor)return '';
  return '<details class="recruit-rumors"><summary>仲間のうわさ</summary><ul><li><strong>No. '+String(rumor.i+1).padStart(3,'0')+'</strong> '+rumor.clue+'</li></ul></details>';
 }
@@ -443,7 +443,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
   if(forge(id)){playGameSound('craft');refreshForge();showForgeDetail(id,'作成した！ 拠点で装備できる。')}
   return;
  }
- if(b.hasAttribute('data-rift-enter')){showRift();return}
+ if(b.hasAttribute('data-rift-enter')){showRift(true);return}
  if(b.hasAttribute('data-rift-battle')){if(riftOpen())begin(ODD_DUEL,false,true);return}
  if(b.hasAttribute('data-catalog-open')){showCatalog();return}
  if(b.dataset.catalogTab!==undefined){showCatalog(b.dataset.catalogTab);return}
@@ -607,16 +607,31 @@ function catalogGrids(kind,entries){
 }
 function catalogComplete(){return catalogKeys.every(k=>catalogEntries(k).every(x=>x.known))}
 function riftOpen(){return progress.best[FINAL_DUEL]===3&&(duelKnown(ODD_DUEL)||catalogComplete())}
-function showRift(){
+function riftDoor(){
+ return '<button type="button" class="rift-door" data-rift-enter><img src="assets/ui/rift-book.svg" width="800" height="248" alt="">'+
+  '<span class="rift-door-label"><small>存在しない頁 · No. 000</small><strong>空間の狭間</strong><span>頁をめくる　›</span></span></button>';
+}
+function oddCardRecord(seen){
+ const owned=cardOwned(ODD_CATALOG_ID);
+ if(!seen&&!owned)return '';
+ return '<aside class="rift-relic"><div class="rift-relic-art">'+(owned?sealedCardArt(ODD_CATALOG_ID,'rift-card'):cardSlotSigil('locked'))+'</div>'+
+  '<div><p class="kicker">図鑑外のカード</p><h3>奇人のカード</h3>'+
+  (owned?'<span class="rift-legend">レジェンド</span><p>'+cardRows[ODD_CATALOG_ID][3]+'</p>':'<p class="muted">未入手</p>')+'</div></aside>';
+}
+function showRift(reveal=false){
  if(!riftOpen())return;
  g=null;run=null;
  const seen=duelKnown(ODD_DUEL),f=foes[ODD_DUEL];
- root.innerHTML='<section class="card rift-battle"><div class="catalog-top"><button data-catalog-open>← 図鑑</button><h2>空間の狭間</h2><span></span></div><p class="kicker">存在しない頁</p>'+
- '<div class="rift-page"><strong class="rift-number">No. 000</strong>'+(seen?art('figures',enemySprites[f.name],'catalog-large-art'):'<span class="rift-mark" aria-hidden="true">◇</span>')+
- '<h3>'+(seen?f.name:'登録なし')+'</h3><p class="muted">すべての頁を埋めたはずなのに、まだ一枚だけ、めくれる。</p></div>'+
- (progress.oddWins?'<p class="gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(breakSealsEarned(progress)))+'</p>':'')+
- '<button type="button" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button></section>';
- root.querySelector('[data-rift-battle]')?.focus();
+ root.innerHTML='<section class="card rift-battle rift-chamber'+(reveal?' rift-arrival':'')+'"><div class="catalog-top"><button data-catalog-open>← 図鑑</button><h2>空間の狭間</h2><span></span></div>'+
+ '<div class="rift-tableau"><img class="rift-landscape" src="assets/ui/rift-space.svg" width="900" height="510" alt="">'+
+ '<strong class="rift-number">No. 000</strong>'+art('figures',enemySprites[f.name],'rift-figure'+(seen?'':' is-unknown'))+
+ '<div class="rift-inscription"><p class="kicker">存在しない頁</p><h3>'+(seen?f.name:'登録なし')+'</h3></div></div>'+
+ '<p class="rift-flavor">閉じたはずの図鑑に、まだ一頁だけ残っている。</p>'+
+ (progress.oddWins?'<p class="rift-odds gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(breakSealsEarned(progress)))+'</p>':'')+
+ '<button type="button" class="rift-challenge" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button>'+oddCardRecord(seen)+'</section>';
+ const button=root.querySelector('[data-rift-battle]');
+ if(reveal)button?.closest('.rift-chamber')?.scrollIntoView({block:'start',behavior:'instant'});
+ button?.focus({preventScroll:true});
 }
 function catalogHome(){
  const counts=Object.keys(catalogTabs).map(k=>catalogEntries(k));
@@ -631,7 +646,7 @@ function showCatalog(kind=catalogTab,focus=true){
  const entering=!root.querySelector('.catalog');
  root.innerHTML='<section class="card catalog"><div class="catalog-top"><button type="button" data-home>← 拠点</button><h2>図鑑</h2><span class="gold" role="status">'+known+' / '+entries.length+'</span></div>'+roomArt('archive','room-banner')+
   '<nav class="catalog-tabs" aria-label="図鑑カテゴリ">'+Object.entries(catalogTabs).map(([k,text])=>'<button type="button" data-catalog-tab="'+k+'" aria-pressed="'+(k===kind)+'">'+text+'</button>').join('')+'</nav>'+
-  '<p class="catalog-swipe-hint">‹　左右にスワイプでカテゴリ切替　›</p>'+(riftOpen()?'<button type="button" class="rift-door" data-rift-enter>図鑑外 ・ 空間の狭間へ</button>':'')+catalogGrids(kind,entries)+
+  '<p class="catalog-swipe-hint">‹　左右にスワイプでカテゴリ切替　›</p>'+(riftOpen()?riftDoor():'')+catalogGrids(kind,entries)+
   '<dialog id="catalog-detail" class="catalog-detail" aria-labelledby="catalog-detail-title"></dialog></section>';
  if(focus)(root.querySelector(entering?'[data-home]':'[data-catalog-tab="'+kind+'"]'))?.focus();
 }
@@ -1260,10 +1275,14 @@ function breakWeapon(i){
  if(!forgeTabOpen('limit')||!Number.isInteger(i)||!eligibleBlade(i)||breakBonus(i)||!progress.breakSeals)return false;
  progress.breakthroughs[i]=true;progress.breakSeals--;save();return true;
 }
+function breakTileContent(i){
+ const done=breakBonus(i);
+ return '<span class="forge-break-art">'+gearArt('b',i,'forge-icon')+(done?breakthroughMark():'')+'</span>'+
+  '<span class="forge-tile-text"><strong>'+blades[i].name+'</strong><small class="forge-break-status">'+(done?'突破済み':progress.breakSeals?'強化可能':'印が必要')+'</small></span>';
+}
 function breakList(){
  return '<p class="muted">所持武器を各1回だけ強化。通常攻撃＋'+BREAK_ATTACK+'、必殺攻撃＋'+BREAK_SPELL+'。1本につき限界突破の印を1個使う。</p><p class="gold" data-break-stock>限界突破の印 '+progress.breakSeals+' 個</p><div class="forge-list">'+
- blades.map((w,i)=>eligibleBlade(i)?'<button class="forge-tile" data-break-preview="'+i+'" aria-haspopup="dialog">'+gearArt('b',i,'forge-icon')+
- '<span class="forge-tile-text"><strong>'+w.name+'</strong><small>'+(breakBonus(i)?'✓ 限界突破済み':progress.breakSeals?'限界突破できる':'印が必要')+'</small></span></button>':'').join('')+'</div>';
+ blades.map((_,i)=>eligibleBlade(i)?'<button class="forge-tile forge-break-tile'+(breakBonus(i)?' is-broken':'')+'" data-break-preview="'+i+'" aria-haspopup="dialog">'+breakTileContent(i)+'</button>':'').join('')+'</div>';
 }
 function showBreakDetail(i,notice=''){
  const dialog=root.querySelector('#forge-detail');
@@ -1357,7 +1376,9 @@ function refreshForge(){
  if(forgeTab==='slots'||forgeTab==='limit'){
   if(forgeTab==='limit'){
    pane.querySelector('[data-break-stock]').textContent='限界突破の印 '+progress.breakSeals+' 個';
-   for(const b of pane.querySelectorAll('[data-break-preview]'))b.querySelector('small').textContent=breakBonus(Number(b.dataset.breakPreview))?'✓ 限界突破済み':progress.breakSeals?'限界突破できる':'印が必要';
+   for(const b of pane.querySelectorAll('[data-break-preview]')){
+    const i=Number(b.dataset.breakPreview);b.classList.toggle('is-broken',Boolean(breakBonus(i)));b.innerHTML=breakTileContent(i);
+   }
   }
   else pane.innerHTML=forgeList();return
  }
@@ -1391,8 +1412,9 @@ function sealedCardArt(i,extra){
  const key=source?.split('/').at(-1).split('.')[0];
  const [x,y,zoom]=cardPortraits[key]||[50,48,155];
  const focus='--portrait-x:'+(-x)+'%;--portrait-y:'+(-y)+'%;--portrait-scale:'+zoom+'%';
+ const emblem=tone==='legend'?'<span class="visually-hidden">✦</span><svg class="legend-glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 .8 12.6 7.4 19.2 10 12.6 12.6 10 19.2 7.4 12.6 .8 10 7.4 7.4Z" fill="currentColor"/><path d="m10 5 1.5 3.5L15 10l-3.5 1.5L10 15l-1.5-3.5L5 10l3.5-1.5z" fill="#fff4df"/></svg>':cardRankMarks[f.rank];
  return '<span aria-hidden="true" class="sealed-card seal-'+tone+' '+extra+'" style="'+focus+'"><span class="sealed-window">'+
- art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+cardRankMarks[f.rank]+'</span></span>';
+ art('figures',enemySprites[f.name],'sealed-creature')+'</span><span class="seal-trim"></span><img class="seal-filigree" src="assets/ui/grimoire-frame.svg" alt=""><span class="seal-emblem">'+emblem+'</span></span>';
 }
 function catalogArt(entry,extra){
  return entry.cardId!==undefined?sealedCardArt(entry.cardId,extra):entry.gear?gearArt(entry.gear,entry.sprite,extra):art(entry.set,entry.sprite,extra);
@@ -1465,7 +1487,7 @@ function refreshShop(){
  });
  const marks=shop.querySelector('[data-mark-panel]');if(marks)marks.innerHTML=materialMarkPanel();
 }
-const shopTabs={b:'武器',a:'防具',item:'アイテム'};
+const shopTabs={item:'アイテム',b:'武器',a:'防具'};
 let shopTab='item';
 const belongsToShopTab=(item,tab)=>item.gear?item.id[0]===tab:tab==='item';
 function shopControls(){
@@ -1511,8 +1533,8 @@ function supplyPanel(notice){
 function showOpening(){
  root.innerHTML='<section class="opening-screen title-screen" aria-labelledby="opening-title">'+
   '<button type="button" class="opening-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button>'+
-  '<div class="opening-content"><img class="opening-emblem" src="assets/ui/title-emblem.svg" width="420" height="336" alt="">'+
-  '<h1 id="opening-title" class="opening-wordmark"><strong>気刃決闘</strong><small aria-hidden="true">きじんけっとう</small></h1>'+
+  '<div class="opening-content"><img class="opening-emblem opening-brand" src="assets/ui/title-brand.webp" width="750" height="500" alt="">'+
+  '<h1 id="opening-title" class="visually-hidden">気刃決闘</h1><p class="opening-reading" aria-hidden="true">きじんけっとう</p>'+
   '<div class="opening-rule" aria-hidden="true"></div><p class="opening-motto">ためるか、守るか、斬り込むか。</p>'+
   '<button type="button" class="opening-start" data-opening-start>冒険をはじめる <span class="arrow" aria-hidden="true">›</span></button></div></section>';
 }

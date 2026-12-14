@@ -6,7 +6,7 @@ const mem={'tame-no-itte-slot-1':JSON.stringify({progress:{xp:9,best:{0:2},loot:
 const context=vm.createContext({rootMock:root,document:{getElementById:()=>root},localStorage:{getItem:k=>mem[k]??null,setItem:(k,v)=>mem[k]=v,removeItem:k=>{delete mem[k]}},assert,console});
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
-assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('data-opening-start'));assert.ok(rootMock.innerHTML.includes('title-emblem.svg'));showTitle();assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
+assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('data-opening-start'));assert.ok(rootMock.innerHTML.includes('title-brand.webp'));showTitle();assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
 check(()=>{assert.equal(blades.length,21);assert.equal(armors.length,21);assert.equal(forgeRecipes.length,25)});
 check(()=>{assert.equal(allMonsters.length,33);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
@@ -123,8 +123,8 @@ check(()=>{
  click({start:'forest'},'data-start');assert.equal(run.def.id,'forest');assert.ok(rootMock.innerHTML.includes('どっちと戦う？'));
 });
 check(()=>{
- startNew();assert.equal(heroes.length,5);assert.deepEqual(equipmentChoices('hero'),[0]);assert.ok(recruitHints().includes('苔をまとった'));assert.ok(!recruitHints().includes(heroes[2].name));
- progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);progress.clears=99;assert.equal(eligibleHero(2),false);
+ startNew();assert.equal(heroes.length,5);assert.deepEqual(equipmentChoices('hero'),[0]);assert.ok(recruitHints().includes('No. 002'));assert.ok(!recruitHints().includes('No. 003'));
+ progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);assert.ok(recruitHints().includes('苔をまとった'));assert.ok(!recruitHints().includes('No. 002'));progress.clears=99;assert.equal(eligibleHero(2),false);
  const boss=(id,c,b,a)=>{startTrail(id);run.c=c;run.b=b;run.a=a;run.round=run.def.rounds-1;run.options=optionsFor(run.def,run.round,[]);beginTrail(run.options[0]);finish();};
  boss('forest',1,0,0);assert.equal(eligibleHero(2),false);
  boss('forest',1,0,5);assert.ok(eligibleHero(2));assert.ok(rootMock.innerHTML.includes('仲間になった：火術師'));
