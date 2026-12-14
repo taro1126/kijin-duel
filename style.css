@@ -83,7 +83,17 @@
 .dungeon-tile button{min-height:44px}
 .theme-endless{--theme-bg:#493032;--theme-border:#996253;--theme-ink:#ffd0aa}
 .dungeon-stage-art{display:block;width:100%;height:auto;max-height:148px;aspect-ratio:8/3;object-fit:cover;margin:.65rem 0 .55rem;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-bg)}
-.dungeon-stage-art.is-locked{filter:saturate(.45) brightness(.67)}
+.stage-locked-art{position:relative;overflow:hidden;margin:.65rem 0 .55rem;border:1px solid var(--theme-border);border-radius:8px;isolation:isolate}
+.stage-locked-art .dungeon-stage-art.is-locked{margin:0;border:0;border-radius:0;filter:saturate(.45) brightness(.54)}
+.stage-seal{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#1e162a18,#140e2375);pointer-events:none}
+.stage-seal::before,.stage-seal::after{content:"";position:absolute;left:-12%;right:-12%;top:calc(50% - 6px);height:12px;transform:rotate(19deg);border-block:2px solid #bd9d706e;background:repeating-linear-gradient(90deg,#19171d 0 8px,#3e3541 8px 13px,#1c1922 13px 17px);box-shadow:0 3px 4px #100b15bf}
+.stage-seal::after{transform:rotate(-19deg)}
+.stage-seal svg{position:absolute;z-index:1;height:96%;width:auto;max-height:122px;overflow:visible;filter:drop-shadow(0 5px 4px #130c17ee)}
+.stage-seal-shackle{fill:none;stroke:#70472f;stroke-width:15}
+.stage-seal-shine{fill:none;stroke:#efd19a;stroke-width:8}
+.stage-seal-body{fill:#8f613e;stroke:#f4cc8c;stroke-width:3}
+.stage-seal-inset{fill:none;stroke:#be915c;stroke-width:2;stroke-linecap:round}
+.stage-seal-keyhole{fill:#291d23;stroke:#6a4632;stroke-width:1}
 .dungeon-pick{border-color:var(--theme-border)}
 .dungeon-pick .kicker{color:var(--theme-ink)}
 .dungeon-pick .faceoff{background:radial-gradient(ellipse at 50% 65%,var(--theme-bg),#211f27 75%)}

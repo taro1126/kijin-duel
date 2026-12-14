@@ -796,7 +796,13 @@ function dungeonForEnemy(f){
  return dungeonData.dungeons.find(d=>[...d.normal,...d.rare,...d.bosses].includes(i));
 }
 function stageArt(id,locked=false){
- return '<img class="dungeon-stage-art'+(locked?' is-locked':'')+'" src="assets/stages/'+id+'.webp" alt="" width="640" height="240" loading="lazy" decoding="async">';
+ const art='<img class="dungeon-stage-art'+(locked?' is-locked':'')+'" src="assets/stages/'+id+'.webp" alt="" width="640" height="240" loading="lazy" decoding="async">';
+ if(!locked)return art;
+ return '<div class="stage-locked-art">'+art+'<div class="stage-seal" aria-hidden="true"><svg viewBox="0 0 96 96" focusable="false">'+
+  '<path class="stage-seal-shackle" d="M30 46V29a18 18 0 0 1 36 0v17"/><path class="stage-seal-shine" d="M30 44V29a18 18 0 0 1 36 0v15"/>'+
+  '<rect class="stage-seal-body" x="17" y="42" width="62" height="44" rx="9"/><path class="stage-seal-inset" d="M26 50h44M27 79h42"/>'+
+  '<path class="stage-seal-keyhole" d="M48 53a7 7 0 0 0-3.5 13.1L43 75h10l-1.5-8.9A7 7 0 0 0 48 53Z"/>'+
+  '<circle cx="26" cy="57" r="1.6" fill="#f5d39e"/><circle cx="70" cy="57" r="1.6" fill="#f5d39e"/></svg></div></div>';
 }
 function showDungeons(goal){
  g=null;run=null;
