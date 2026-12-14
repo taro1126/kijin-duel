@@ -1074,7 +1074,7 @@ function forge(id){
 }
 const slotUnlocks=[
  {types:0,clears:0,any:0,fixed:[],price:150},
- {types:3,clears:0,zone:'forest',any:0,fixed:[[17,1],[10,1]],price:300},
+ {types:3,clears:5,any:0,fixed:[[17,1],[10,1]],price:300},
  {types:5,clears:15,any:100,fixed:[[15,3],[16,3]],price:600}
 ];
 function ownedCardCount(){return allMonsters.filter((_,i)=>cardOwned(i)).length}
@@ -1084,8 +1084,7 @@ function slotRequirements(cost){
  return [
   ['所持金（G）',progress.gold,cost.price],
   ...(cost.types?[['所有カードの種類',ownedCardCount(),cost.types]]:[]),
-  ...(cost.clears?[['連戦クリア',progress.clears,cost.clears]]:[]),
-  ...(cost.zone?[['森の連戦クリア',dungeonClearCount(cost.zone),1]]:[]),
+  ...(cost.clears?[['連戦クリア（累計）',progress.clears,cost.clears]]:[]),
   ...(cost.fixed.map(([i,qty])=>[cardRows[i][0],progress.materials[i]||0,qty])),
   ...(cost.any?[[fixed?'上記ボス素材とは別に、好きな素材':'どれでも素材',Math.max(0,total-fixed),cost.any]]:[])
  ];
