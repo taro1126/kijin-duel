@@ -27,7 +27,7 @@ for(let lv=13;lv<=LEVEL_MAX;lv++)levels.push(levels.at(-1)+24+(lv-13)*3);
 const MP_MAX=12, weaponCost=b=>b.cost||3, spellCost=g=>weaponCost(blades[g.b]);
 const weaponAttack=b=>5+(b.attack||0);
 const breakBonus=i=>progress.breakthroughs[i]===true?1:0;
-const BREAK_ATTACK=3,BREAK_SPELL=4;
+const BREAK_ATTACK=5,BREAK_SPELL=9;
 const effectiveWeapon=i=>breakBonus(i)?{...blades[i],attack:(blades[i].attack||0)+BREAK_ATTACK,spell:blades[i].spell+BREAK_SPELL,limitBroken:true}:blades[i];
 const armorGain=a=>a.gain??2;
 const isLegend=f=>f.rank==='legend';

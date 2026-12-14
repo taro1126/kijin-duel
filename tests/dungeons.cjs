@@ -391,9 +391,11 @@ check(()=>{
  finish();assert.ok(rootMock.innerHTML.includes('気刃決闘、完全制覇')&&rootMock.innerHTML.includes('限界突破の印'));assert.ok(normalProgress(progress).best[6]);
  assert.ok(forgeTabOpen('limit'));const base=fresh(0);const oldHit=step({...base,nextMove:'wall',foe:99,mp:5},'spell',()=>.5).turnDamage.dealt;
  assert.ok(breakWeapon(0));assert.ok(!breakWeapon(0));assert.ok(normalProgress(progress).breakthroughs[0]);
- assert.equal(weaponAttack(effectiveWeapon(0)),weaponAttack(blades[0])+3);
- assert.equal(effectiveWeapon(0).spell,blades[0].spell+4);
- assert.equal(step({...base,nextMove:'wall',foe:99,mp:5},'spell',()=>.5).turnDamage.dealt,oldHit+4);
+ assert.equal(weaponAttack(effectiveWeapon(0)),weaponAttack(blades[0])+5);
+ assert.equal(effectiveWeapon(0).spell,blades[0].spell+9);
+ assert.equal(step({...base,nextMove:'wall',foe:99,mp:5},'spell',()=>.5).turnDamage.dealt,oldHit+9);
+ assert.equal(step({...base,nextMove:'jab',foe:99},'attack',()=>.5).turnDamage.dealt,weaponAttack(blades[0])+5);
+ assert.equal(spellCost(base),3);
  assert.equal(progress.breakSeals,0);assert.equal(progress.oddWins,1);
  assert.ok(!breakWeapon(18));assert.ok(!breakWeapon(100));assert.equal(effectiveWeapon(18).cardRate,4);
  const rates=Array.from({length:10},(_,i)=>breakSealRate(i));assert.equal(rates.join(','),'1,0.5,0.25,0.125,0.0625,0.03125,0.015625,0.01,0.01,0.01');
