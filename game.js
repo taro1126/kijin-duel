@@ -271,13 +271,13 @@ function equipmentChoices(key){
  return [...owned,-1];
 }
 function equipButton(key){
- const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key);
- return '<button type="button" class="gear-dock dock-'+key+'" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="'+label+'を変更：'+x.name+'"><span class="dock-art">'+x.image+'</span><span class="dock-caption"><small>'+(key==='hero'?'キャラ':label)+'</small><strong>'+x.name+'</strong></span></button>';
+ const x=equipEntry(key,equipCurrent(key)),label=equipSlotName(key),broken=key==='weapon'&&breakBonus(equipCurrent(key));
+ return '<button type="button" class="gear-dock dock-'+key+(broken?' has-breakthrough':'')+'" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="'+label+'を変更：'+x.name+(broken?'、限界突破済み':'')+'"><span class="dock-art">'+x.image+(broken?breakthroughMark():'')+'</span><span class="dock-caption gear-plaque"><small>'+(broken?'限界突破':key==='hero'?'キャラ':label)+'</small><strong>'+x.name+'</strong></span></button>';
 }
 function loadoutScene(){
  const slots=loadoutCards();
  return '<span class="loadout-scene'+(slots.length?' has-cards':'')+'" aria-hidden="true">'+
-  '<span class="loadout-orbit"></span><span class="loadout-relic loadout-relic-weapon">'+gearArt('b',progress.weapon,'loadout-relic-art')+'</span>'+
+  '<span class="loadout-orbit"></span><span class="loadout-relic loadout-relic-weapon">'+gearArt('b',progress.weapon,'loadout-relic-art')+(breakBonus(progress.weapon)?breakthroughMark():'')+'</span>'+
   '<span class="loadout-hero">'+art('figures',heroSprite(progress.hero),'loadout-hero-art')+'</span>'+
   '<span class="loadout-relic loadout-relic-armor">'+gearArt('a',progress.armor,'loadout-relic-art')+'</span>'+
   (slots.length?'<span class="loadout-hand">'+slots.map(i=>sealedCardArt(i,'loadout-hand-card')).join('')+'</span>':'')+'</span>';
@@ -287,12 +287,20 @@ function loadoutDoor(){
  '<span class="room-caption"><strong>成長と装備</strong><small>Lv. '+level(progress.xp)+' ・ '+heroes[progress.hero].name+'</small><span class="loadout-chevron" aria-hidden="true">›</span></span></button>';
 }
 function showLoadout(){
- root.innerHTML='<section class="card loadout" id="loadout"><div class="catalog-top"><button type="button" data-loadout-back>← 拠点</button><h2>成長と装備</h2><span></span></div>'+
+ root.innerHTML='<section class="card loadout" id="loadout"><div class="catalog-top"><button type="button" data-loadout-back>← 拠点</button><h2>成長と装備</h2><button type="button" class="loadout-status-open" data-loadout-status aria-haspopup="dialog">ステータス</button></div>'+
  '<div id="loadout-content">'+loadoutContent()+'</div>'+
- '<p class="visually-hidden" id="equip-notice" role="status"></p><dialog class="equip-sheet" id="equip-picker" aria-labelledby="equip-picker-title"></dialog></section>';
+ '<p class="visually-hidden" id="equip-notice" role="status"></p><dialog class="equip-sheet" id="equip-picker" aria-labelledby="equip-picker-title"></dialog><dialog class="battle-panel loadout-status-panel" id="loadout-status" aria-labelledby="loadout-status-title"></dialog></section>';
  const back=root.querySelector('[data-loadout-back]');
  back.focus({preventScroll:true});
  back.closest('.card').scrollIntoView({block:'start',behavior:'instant'});
+}
+function showLoadoutStatus(){
+ const box=root.querySelector('#loadout-status');if(!box||box.open)return;
+ const state=fresh(0,progress.weapon,progress.armor,level(progress.xp),false,progress.hero,loadoutCards());
+ const metrics=[['最大HP',state.max],['開始気力',state.mp+' / '+MP_MAX],['ための気力','＋'+chargeGain(state)],['ため中の被弾','＋'+chargeRisk(state)]];
+ box.innerHTML='<div class="loadout-status-head"><div><p class="kicker">Lv. '+state.lv+' · '+heroes[state.c].name+'</p><h3 id="loadout-status-title">装備とステータス</h3></div><form method="dialog"><button type="submit" aria-label="閉じる" autofocus>✕</button></form></div>'+
+  '<dl class="loadout-metrics">'+metrics.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'+battleGear(state,true);
+ box.showModal();box.scrollTop=0;
 }
 function loadoutContent(){
  const lv=level(progress.xp),next=levels[lv],start=levels[lv-1],c=loadoutCards();
@@ -307,8 +315,8 @@ function openEquip(key){
  dialog.classList.toggle('card-picker',!equipmentGroups[key]);
  dialog.innerHTML='<div class="equip-sheet-head"><div><p class="kicker">装備</p><h2 id="equip-picker-title">'+equipSlotName(key)+'を選ぶ</h2></div><button type="button" data-equip-close aria-label="閉じる" autofocus>✕</button></div>'+
  '<p class="equip-instruction">画像をタップすると切り替わる。'+(key==='weapon'||key==='armor'?' 数値は装備の基礎値。':'')+'</p><div class="equip-grid">'+choices.map(i=>{
-  const x=equipEntry(key,i),selected=i===equipCurrent(key);
-  return '<button type="button" class="equip-choice" data-equip-choice="'+i+'" aria-pressed="'+selected+'"><span class="equip-choice-image">'+x.image+(selected?'<span class="equip-checked">'+(i<0?'選択中':key==='hero'?'✓ 選択中':'✓ 装備中')+'</span>':'')+'</span><strong>'+x.name+'</strong>'+(x.stats||'<small>'+x.desc+'</small>')+'</button>';
+  const x=equipEntry(key,i),selected=i===equipCurrent(key),broken=key==='weapon'&&breakBonus(i);
+  return '<button type="button" class="equip-choice'+(broken?' has-breakthrough':'')+'" data-equip-choice="'+i+'" aria-pressed="'+selected+'"><span class="equip-choice-image">'+x.image+(broken?breakthroughMark():'')+(selected?'<span class="equip-checked">'+(i<0?'選択中':key==='hero'?'✓ 選択中':'✓ 装備中')+'</span>':'')+'</span><strong>'+x.name+'</strong>'+(x.stats||'<small>'+x.desc+'</small>')+'</button>';
  }).join('')+'</div>'+(key==='hero'?recruitHints():'');
  dialog.showModal();
  dialog.scrollTop=0;
@@ -345,12 +353,14 @@ function battleOverview(g){
   '<button type="button" class="battle-loadout" data-battle-panel="gear" aria-haspopup="dialog" aria-label="装備の詳細">'+held.join('')+'</button>'+
   (firstDuel(g)&&!g.end?'<button type="button" class="battle-help" data-battle-panel="tutorial" aria-haspopup="dialog">戦い方</button>':'')+'</div>';
 }
-function battleGear(g){
- const tile=(image,name)=>'<figure>'+image+'<figcaption>'+name+'</figcaption></figure>';
- return '<div class="battle-gear-grid">'+tile(gearArt('b',g.b,'battle-detail-icon'),blades[g.b].name)+tile(gearArt('a',g.a,'battle-detail-icon'),armors[g.a].name)+
+function battleGear(g,expanded=false){
+ const tile=(image,name,broken=false)=>'<figure class="'+(broken?'has-breakthrough':'')+'">'+image+(broken?breakthroughMark():'')+'<figcaption>'+name+'</figcaption></figure>';
+ return '<div class="battle-gear-grid">'+tile(gearArt('b',g.b,'battle-detail-icon'),blades[g.b].name,breakBonus(g.b))+tile(gearArt('a',g.a,'battle-detail-icon'),armors[g.a].name)+
   (g.cards||[]).map(i=>tile(sealedCardArt(i,'battle-detail-card'),cardName(i))).join('')+'</div>'+
-  '<details class="battle-gear-effects"><summary>効果を見る</summary>'+gearStats('b',effectiveWeapon(g.b))+gearStats('a',armors[g.a])+
-   ((g.cards||[]).length?'<ul>'+[...new Set(g.cards)].map(i=>'<li>'+cardName(i)+' ×'+g.cards.filter(id=>id===i).length+'：'+cardRows[i][3]+'</li>').join('')+'</ul>':'')+'</details>';
+  '<details class="battle-gear-effects"'+(expanded?' open':'')+'><summary>'+(expanded?'装備の効果':'効果を見る')+'</summary>'+
+  (expanded?'<h4>武器 · '+blades[g.b].name+'</h4>':'')+gearStats('b',effectiveWeapon(g.b))+
+  (expanded?'<h4>防具 · '+armors[g.a].name+'</h4>':'')+gearStats('a',armors[g.a])+
+   ((g.cards||[]).length?(expanded?'<h4>カード</h4>':'')+'<ul>'+[...new Set(g.cards)].map(i=>'<li>'+cardName(i)+(expanded?'':' ×'+g.cards.filter(id=>id===i).length)+'：'+cardRows[i][3]+'</li>').join('')+'</ul>':'')+'</details>';
 }
 function showBattlePanel(kind){
  const box=root.querySelector('#battle-panel');if(!box||!g||box.open)return false;
@@ -397,6 +407,7 @@ function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpe
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
  if(b.hasAttribute('data-loadout-open')){showLoadout();return}
+ if(b.hasAttribute('data-loadout-status')){showLoadoutStatus();return}
  if(b.hasAttribute('data-loadout-back')){home();root.querySelector('[data-loadout-open]')?.focus();return}
  if(b.hasAttribute('data-loadout-forge')){forgeTab='slots';showForge(true);return}
  if(b.dataset.battlePanel!==undefined){showBattlePanel(b.dataset.battlePanel);return}
@@ -587,7 +598,7 @@ function catalogGrids(kind,entries){
  return catalogDisplay(kind,entries).map(({label,items})=>
    (label?'<h3 class="catalog-section">'+label+'</h3>':'')+
    '<ul class="catalog-grid'+(kind==='card'?' is-cards':'')+'" aria-label="'+(label||catalogTabs[kind])+'">'+items.map(x=>
-    '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+'" data-catalog-item="'+x.id+'"><span class="catalog-id">'+x.number+'</span>'+catalogArt(x,'catalog-art')+'<span class="catalog-label">'+(kind==='card'?x.name.replace(/のカード$/,''):x.name)+'</span></button>':
+    '<li>'+(x.known?'<button type="button" class="catalog-tile is-known cat-'+kind+(kind==='weapon'&&breakBonus(x.sprite)?' has-breakthrough':'')+'" data-catalog-item="'+x.id+'"><span class="catalog-id">'+x.number+'</span>'+catalogArt(x,'catalog-art')+(kind==='weapon'&&breakBonus(x.sprite)?breakthroughMark():'')+'<span class="catalog-label">'+(kind==='card'?x.name.replace(/のカード$/,''):x.name)+'</span></button>':
       '<div class="catalog-tile is-locked" aria-label="番号 '+x.number+'、未登録">'+x.number+'</div>')+'</li>').join('')+'</ul>'
  ).join('');
 }
@@ -626,7 +637,7 @@ function showCatalogDetail(i){
  if(!entry?.known||!box)return;
  box.dataset.entry=i;
  box.innerHTML='<p class="kicker">No. '+entry.number+(entry.group?' ・'+entry.group:'')+'</p>'+
- '<h2 id="catalog-detail-title">'+entry.name+'</h2>'+catalogArt(entry,'catalog-large-art')+(entry.gear?gearStats(entry.gear,entry.gear==='b'?effectiveWeapon(entry.sprite):armors[entry.sprite]):'<p>'+entry.desc+'</p>')+dropDetails(entry.f)+
+ '<h2 id="catalog-detail-title">'+entry.name+'</h2>'+catalogArt(entry,'catalog-large-art')+(entry.gear==='b'&&breakBonus(entry.sprite)?'<p class="break-detail-tag">'+breakthroughMark()+'限界突破済み</p>':'')+(entry.gear?gearStats(entry.gear,entry.gear==='b'?effectiveWeapon(entry.sprite):armors[entry.sprite]):'<p>'+entry.desc+'</p>')+dropDetails(entry.f)+
  '<div class="catalog-page-nav"><button type="button" data-catalog-step="-1" '+(adjacentCatalogEntry(entries,position,-1)<0?'disabled':'')+' aria-label="前の登録済み項目">← 前へ</button>'+
  '<form method="dialog"><button type="submit" autofocus>閉じる</button></form>'+
  '<button type="button" data-catalog-step="1" '+(adjacentCatalogEntry(entries,position,1)<0?'disabled':'')+' aria-label="次の登録済み項目">次へ →</button></div>';
@@ -1068,8 +1079,9 @@ armors.push(
 // The original Gatekeeper Armor sets the reference angle; all other portraits match it.
 const LEFT_FACING_ARMOR=new Set([12]);
 const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18]);
+function breakthroughMark(){return '<span class="break-medal" role="img" aria-label="限界突破済み"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 22 12 12 22 2 12Z" fill="#472827" stroke="#ffdb8c" stroke-width="1.6"/><path d="m12 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffe2a0"/><path d="m12 8 4 4-4 4-4-4z" fill="#ff9c6b"/></svg></span>'}
 function gearArt(type,i,extra=''){
- const cls=type==='a'&&LEFT_FACING_ARMOR.has(i)?(extra+' armor-face-right').trim():extra;
+ const cls=(extra+(type==='a'&&LEFT_FACING_ARMOR.has(i)?' armor-face-right':'')+(type==='b'&&breakBonus(i)?' break-weapon-art':'')).trim();
  const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
  if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
  return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
@@ -1096,7 +1108,7 @@ function cardsHome(){
   '<div class="card-altar" aria-label="カード装備枠">'+Array.from({length:3},(_,i)=>{
    const key='c'+i,open=i<opened,id=open?equipCurrent(key):-1,name=!open?'未解放':id>=0?cardName(id):'空き';
    const inner='<span class="altar-art">'+(id>=0?sealedCardArt(id,'altar-card'):cardSlotSigil(open?'empty':'locked'))+
-    '</span><span class="altar-name">'+(id>=0?name.replace(/のカード$/,''):name)+'</span>';
+    '</span><span class="altar-name gear-plaque '+(id>=0?'seal-'+cardSealTone(allMonsters[id]):'')+'">'+(id>=0?name.replace(/のカード$/,''):name)+'</span>';
    return open?'<button type="button" data-equip-open="'+key+'" aria-haspopup="dialog" aria-label="カード '+(i+1)+' を変更：'+name+'" class="altar-tile '+(id>=0?'is-filled':'is-empty')+'">'+inner+'</button>':
     '<div class="altar-tile is-locked">'+inner+'</div>';
   }).join('')+'</div></section>';
@@ -1368,9 +1380,10 @@ function showForgeDetail(id,notice=''){
 
 const cardRankMarks={common:'●',uncommon:'■',rare:'◆',boss:'★',legend:'✦'};
 // Focal point (x, y) and scale for each square enemy sprite; card framing never changes battle art.
-const cardPortraits={"armored-beetle":[43,46,165],"ash-guard":[55,34,175],"bone-crown-dragon":[31,40,166],"bone-raven":[32,55,168],"crystal-bat":[39,60,160],"crystal-centipede":[37,55,170],"eclipse-champion":[65,39,175],"ferryman":[56,33,175],"forest-veteran":[53,40,172],"frost-mask":[57,35,187],"gate-golem":[52,41,174],"ghost-fox":[34,57,170],"golden-shadow":[35,50,175],"grassland-charger":[38,53,169],"grave-hound":[31,58,172],"hollow-lantern":[51,46,174],"howling-wolf":[29,44,168],"kijin-god":[57,33,180],"kijin-odd":[53,33,186],"mirror-knight":[57,32,179],"mist-beast":[33,57,168],"moss-sentinel":[46,45,171],"ore-mimic":[54,52,164],"prism-mole":[36,52,165],"rocktail-scorpion":[44,58,153],"shadow-king":[52,34,182],"skeletal-sentry":[48,32,176],"spectral-wheels":[44,45,170],"stone-guardian":[53,52,170],"swamp-slime":[48,57,183],"weeping-tree":[52,48,161],"whitehorn":[52,37,171],"wind-weasel":[32,58,174]};
+const cardPortraits={"armored-beetle":[43,46,165],"ash-guard":[52,24,205],"bone-crown-dragon":[26,32,186],"bone-raven":[32,55,168],"crystal-bat":[39,60,160],"crystal-centipede":[37,55,170],"eclipse-champion":[54,29,226],"ferryman":[55,23,215],"forest-veteran":[50,30,195],"frost-mask":[53,24,216],"gate-golem":[50,36,187],"ghost-fox":[34,57,170],"golden-shadow":[35,50,175],"grassland-charger":[38,53,169],"grave-hound":[27,56,190],"hollow-lantern":[50,46,185],"howling-wolf":[24,34,190],"kijin-god":[54,20,235],"kijin-odd":[51,18,229],"mirror-knight":[57,22,210],"mist-beast":[33,57,168],"moss-sentinel":[43,38,185],"ore-mimic":[54,52,164],"prism-mole":[36,52,165],"rocktail-scorpion":[44,58,153],"shadow-king":[47,22,215],"skeletal-sentry":[44,22,218],"spectral-wheels":[44,45,170],"stone-guardian":[45,33,213],"swamp-slime":[48,57,183],"weeping-tree":[52,48,161],"whitehorn":[50,29,194],"wind-weasel":[32,58,174]};
+const cardSealTone=f=>isLegend(f)?'legend':isBoss(f)?'royal':f.rank;
 function sealedCardArt(i,extra){
- const f=allMonsters[i],tone=isLegend(f)?'legend':isBoss(f)?'royal':f.rank;
+ const f=allMonsters[i],tone=cardSealTone(f);
  const source=spriteData.figures[enemySprites[f.name]];
  const key=source?.split('/').at(-1).split('.')[0];
  const [x,y,zoom]=cardPortraits[key]||[50,48,155];

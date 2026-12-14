@@ -622,3 +622,59 @@ button.trail-portrait:hover:not(:disabled),button.trail-portrait:active{border-c
 .sealed-card .seal-emblem{border-radius:30% 30% 35% 35%;border-color:#c5a777;background:radial-gradient(ellipse at 50% 12%,var(--seal-glow),var(--seal-deep) 80%);box-shadow:0 1px 3px #170f20,inset 0 0 0 1px #32232c}
 .sealed-card.catalog-large-art{width:clamp(138px,42vw,175px);height:auto;aspect-ratio:3/4}
 .sealed-card.catalog-large-art .seal-emblem{left:50%;right:auto;bottom:6%;transform:translateX(-50%);border-width:1.5px}
+
+/* Brass-edged nameplates sit in front of the stand and keep labels off the illustration. */
+.gear-sanctum{padding-bottom:6px}
+.dock-hero .dock-art{isolation:isolate}
+.dock-hero .dock-art::before,.dock-hero .dock-art::after{content:"";position:absolute;z-index:-1;pointer-events:none;left:50%;transform:translateX(-50%)}
+.dock-hero .dock-art::before{width:90%;height:15%;bottom:-10%;background:radial-gradient(ellipse,#100f1add 13%,#10121a9c 40%,transparent 72%)}
+.dock-hero .dock-art::after{width:73%;height:8%;bottom:-3%;border:1px solid #be9f6f77;border-radius:50%;box-shadow:inset 0 0 0 3px #2b50464f,0 0 9px #7fbba31f}
+.dock-hero .equip-art{transform:translateY(clamp(13px,5vw,22px)) scale(1.04);filter:drop-shadow(0 4px 3px #14111c) drop-shadow(0 0 7px #aab78a35)}
+.gear-plaque{--plate-accent:#b08a60;position:relative;isolation:isolate;z-index:1;display:grid;align-content:center;justify-items:center;gap:2px;width:100%;min-width:0;min-height:35px;margin:0;padding:3px 7px 4px;text-align:center;line-height:1.15;color:#ffecd4;overflow-wrap:anywhere}
+.gear-plaque::before,.gear-plaque::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.gear-plaque::before{inset:0;border:1px solid var(--plate-accent);border-radius:4px 4px 6px 6px;background:linear-gradient(165deg,#413533 0%,#261f27 44%,#221d26 72%,#372c32);box-shadow:0 2px 4px #16111baa,inset 0 0 0 2px #150e1b8c}
+.gear-plaque::after{inset:0 2px;background:radial-gradient(circle at 2px 50%,var(--plate-accent) 0 1px,transparent 1.5px),radial-gradient(circle at calc(100% - 2px) 50%,var(--plate-accent) 0 1px,transparent 1.5px);opacity:.87}
+.dock-caption small{color:#e5c89e;font-size:clamp(.65rem,2.65vw,.78rem);line-height:1.08}
+.dock-caption strong{font-size:clamp(.75rem,3.04vw,.94rem);font-weight:750;line-height:1.16;max-width:100%}
+.dock-hero .dock-caption{--plate-accent:#92b9a4;width:82%;min-height:38px;margin-top:-3px}
+.dock-hero .dock-caption::before{background:linear-gradient(160deg,#31504a,#1c272e 53%,#263b3b)}
+.dock-hero .dock-caption small{color:#c4ebd7}
+.dock-hero .dock-caption strong{font-size:clamp(.85rem,3.7vw,1.08rem);letter-spacing:.06em}
+.card-altar .altar-tile{grid-template-rows:auto 1fr;padding-bottom:3px}
+.card-altar .altar-name{--plate-accent:#a18061;width:93%;min-height:28px;margin-top:-4px;font-size:clamp(.75rem,3.03vw,.92rem);font-weight:740}
+.card-altar .is-filled .altar-name{--plate-accent:var(--seal,#b08a60)}
+.card-altar .is-locked .altar-name{--plate-accent:#705d69;color:#d2c2cf;font-weight:600}
+@media(max-width:350px){.gear-plaque{padding-inline:5px}.dock-caption small{font-size:.62rem}}
+
+.loadout .catalog-top{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}
+.loadout .catalog-top .loadout-status-open{min-height:44px;padding:3px 6px;color:#ffe0a8;border-color:#987751;background:#382d35;font-size:clamp(.68rem,2.9vw,.84rem);white-space:nowrap}
+.loadout .catalog-top h2{font-size:clamp(.97rem,4.5vw,1.42rem)}
+.loadout-status-panel{width:min(405px,calc(100% - 24px));max-height:85vh;max-height:85dvh;padding:0 11px 11px;overscroll-behavior:contain}
+.loadout-status-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #6d5648;background:#29242d}
+.loadout-status-head h3{margin:0}
+.loadout-status-head form{flex:0 0 44px;margin:0}
+.loadout-status-head button{min-height:44px;padding:0}
+.loadout-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:7px 0 0}
+.loadout-metrics div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px;padding:5px 6px;border:1px solid #624a55;border-radius:6px;background:#332a34}
+.loadout-metrics dt{font-size:.76rem;color:#e5c7b2}
+.loadout-metrics dd{margin:0;color:#ffe6bd;font-size:.89rem;font-weight:760}
+.loadout-status-panel h4{margin:.55rem 0 .25rem;color:#ffdfac;font-size:.85rem}
+.loadout-status-panel .battle-gear-effects ul{margin:0;padding-inline-start:1.25em}
+.loadout-status-panel .battle-gear-effects li{margin:.25rem 0}
+
+.loadout .catalog-top h2{text-align:center}
+
+.break-medal{display:inline-grid;place-items:center;width:22px;height:22px;vertical-align:middle;filter:drop-shadow(0 0 4px #d4894fa0);flex:none}
+.break-medal svg{display:block;width:100%;height:100%}
+.break-weapon-art{filter:drop-shadow(0 0 4px #ffc774a8) drop-shadow(0 2px 3px #211021)}
+.loadout-relic-weapon,.battle-gear-grid figure{position:relative}
+.loadout-relic-weapon .break-medal{position:absolute;right:1px;bottom:7%;width:17px;height:17px}
+.gear-dock.has-breakthrough .dock-art{filter:drop-shadow(0 0 4px #e3ab53b0)}
+.gear-dock.has-breakthrough .dock-art .break-medal{position:absolute;right:1px;top:1px}
+.gear-dock.has-breakthrough .dock-caption{--plate-accent:#ffe0a0}
+.gear-dock.has-breakthrough .dock-caption::before{background:linear-gradient(155deg,#694c32,#3a2531 65%,#32212a)}
+.equip-choice.has-breakthrough,.catalog-tile.cat-weapon.has-breakthrough,.battle-gear-grid .has-breakthrough{border-color:#d4a960;background:radial-gradient(ellipse at 50% 27%,#624837,#302634 76%)}
+.equip-choice.has-breakthrough .equip-choice-image{background:radial-gradient(ellipse at 50% 52%,#936d3d,#412d39 82%)}
+.equip-choice-image .break-medal,.battle-gear-grid .break-medal,.catalog-tile .break-medal{position:absolute;top:2px;left:3px}
+.catalog-tile .break-medal{left:auto;right:1px;top:1px;width:17px;height:17px}
+.break-detail-tag{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px auto 8px;color:#ffe0a0;font-weight:760;font-size:.84rem}
