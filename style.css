@@ -368,3 +368,14 @@ body:has(.equip-sheet[open]){overflow:hidden}
 .trail-incense{margin-left:.4rem;margin-top:.35rem}.shop-mark-panel:not(:empty){margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:10px}.shop-mark-panel summary{cursor:pointer}.shop-mark-panel details p{margin:.45rem 0}
 
 .lock-glyph{display:inline-block;vertical-align:-.18em;flex:none;color:var(--gold)}.room-lock{position:absolute;top:6px;right:6px;display:grid;place-items:center;background:#211a27e8;border:1px solid #a88358;border-radius:7px;padding:4px}.dungeon-heading .lock-glyph{margin-right:.35em}
+
+.slot-forge h3{margin:.25rem 0 .65rem}.slot-forge h3 small{margin-left:.35em}
+.slot-forge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px;padding:0;list-style:none}
+.slot-forge-tile{min-width:0;display:grid;justify-items:center;gap:2px;padding:8px 3px 6px;border:1px solid #594b64;border-radius:10px;background:radial-gradient(ellipse at 50% 26%,#45384f,#2d2533 75%);color:#c2adc8}
+.slot-forge-tile.is-next{border-color:#d4a76b;background:radial-gradient(ellipse at 50% 24%,#654634,#362731 77%);color:#ffd793}
+.slot-forge-tile.is-open{border-color:#79af99;background:radial-gradient(ellipse at 50% 24%,#325348,#283333 77%);color:#abe6c7}
+.slot-forge-art{width:min(66px,85%);aspect-ratio:4/5}.slot-forge-art svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 5px #181321)}
+.slot-forge-tile strong{font-size:.86rem}.slot-forge-tile small{font-size:.67rem;color:inherit}
+.slot-forge-terms{border:1px solid var(--line);border-radius:10px;padding:10px}.slot-forge-terms h4,.slot-forge-terms p{margin:0 0 8px}
+.slot-forge-checks{padding:0;margin:0 0 8px;list-style:none}.slot-forge-checks li{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:baseline;padding:4px 0;font-size:.85rem}.slot-forge-checks strong{white-space:nowrap}.slot-forge-state{color:var(--gold)}.slot-forge-state.is-met{color:#abe6c7}
+.slot-forge-price{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}.slot-forge-price strong{color:var(--gold)}.slot-forge-terms [data-slot-expand]{width:100%}

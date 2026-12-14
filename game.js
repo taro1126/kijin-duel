@@ -1073,7 +1073,7 @@ function forge(id){
  progress.loot[id]=true;save();return true;
 }
 const slotUnlocks=[
- {types:1,clears:0,any:1,fixed:[],price:15},
+ {types:0,clears:0,any:0,fixed:[],price:150},
  {types:2,clears:3,any:30,fixed:[],price:120},
  {types:5,clears:15,any:100,fixed:[[15,3],[16,3]],price:600}
 ];
@@ -1083,13 +1083,13 @@ function slotRequirements(cost){
  const fixed=cost.fixed.reduce((n,[,qty])=>n+qty,0);
  return [
   ['所持金（G）',progress.gold,cost.price],
-  ['所有カードの種類',ownedCardCount(),cost.types],
+  ...(cost.types?[['所有カードの種類',ownedCardCount(),cost.types]]:[]),
   ...(cost.clears?[['連戦クリア',progress.clears,cost.clears]]:[]),
   ...(cost.fixed.map(([i,qty])=>[cardRows[i][0],progress.materials[i]||0,qty])),
-  [fixed?'上記ボス素材とは別に、好きな素材':'どれでも素材',Math.max(0,total-fixed),cost.any]
+  ...(cost.any?[[fixed?'上記ボス素材とは別に、好きな素材':'どれでも素材',Math.max(0,total-fixed),cost.any]]:[])
  ];
 }
-function canOpenSlot(){const cost=slotUnlocks[cardSlots()];return Boolean(cost&&slotRequirements(cost).every(([,n,need])=>n>=need))}
+function canOpenSlot(){const cost=slotUnlocks[cardSlots()];return Boolean(ownedCardCount()>0&&cost&&slotRequirements(cost).every(([,n,need])=>n>=need))}
 function openSlot(){
  if(!canOpenSlot())return false;
  const cost=slotUnlocks[cardSlots()];
@@ -1101,14 +1101,30 @@ function openSlot(){
  progress.gold-=cost.price;
  progress.openedCardSlots=cardSlots()+1;save();return true;
 }
+function slotForgeArt(){
+ return '<ol class="slot-forge-grid" aria-label="カード装備枠">'+slotUnlocks.map((_,index)=>{
+  const opened=index<cardSlots(),next=index===cardSlots(),state=opened?'解放済み':next?'次に解放':'未解放';
+  return '<li class="slot-forge-tile '+(opened?'is-open':next?'is-next':'is-locked')+'"'+(next?' aria-current="step"':'')+'>'+
+   '<div class="slot-forge-art"><svg viewBox="0 0 64 80" aria-hidden="true" focusable="false">'+
+   '<rect x="7" y="4" width="50" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>'+
+   '<path d="M21 10h22l8 8v44l-8 8H21l-8-8V18Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".55"/>'+
+   '<path d="M32 17 47 40 32 63 17 40Z" fill="none" stroke="currentColor" stroke-opacity=".48"/>'+
+   '<circle cx="32" cy="40" r="12" fill="currentColor" fill-opacity=".18"/>'+
+   (opened?'<path d="m25 40 5 5 10-11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>':
+    '<rect x="25" y="38" width="14" height="10" rx="2" fill="currentColor"/><path d="M28 38v-4a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/>')+
+   '</svg></div><strong>第'+(index+1)+'枠</strong><small>'+state+'</small></li>';
+ }).join('')+'</ol>';
+}
 function slotsForge(){
  if(!ownedCardCount())return '';
  const i=cardSlots(),cost=slotUnlocks[i];
- if(!cost)return '<div class="drop-panel"><h3>カード枠の拡張</h3><p>3 / 3 枠解放済み。</p></div>';
- return '<div class="drop-panel"><h3>カード枠の拡張 ・ '+i+' / 3 解放</h3><p>第'+(i+1)+'枠の条件</p><ul>'+
- slotRequirements(cost).map(([name,cur,need])=>'<li>'+name+'：<strong>'+cur+' / '+need+'</strong></li>').join('')+
- '</ul><p class="muted">カードは消費しない。指定分の素材を使ったあと、残りは在庫の多い素材から使う。</p>'+
- '<button data-slot-expand '+(canOpenSlot()?'':'disabled')+'>第'+(i+1)+'枠を開ける</button></div>';
+ const head='<section class="slot-forge"><h3>カード枠の拡張 <small>'+i+' / 3 枠解放</small></h3>'+slotForgeArt();
+ if(!cost)return head+'<p class="gold">すべての枠を解放済み。</p></section>';
+ const [funds,...conditions]=slotRequirements(cost);
+ return head+'<div class="slot-forge-terms"><h4>第'+(i+1)+'枠を開ける</h4>'+
+ (conditions.length?'<ul class="slot-forge-checks" aria-label="解放条件">'+conditions.map(([name,cur,need])=>'<li><span class="slot-forge-state'+(cur>=need?' is-met':'')+'">'+(cur>=need?'✓':'○')+'</span><span>'+name+'</span><strong>'+cur+' / '+need+'</strong></li>').join('')+'</ul><p class="muted">カードは消費しない。指定素材を使ったあと、残りは在庫の多い素材から使う。</p>':'')+
+ '<div class="slot-forge-price"><span>費用 <strong>'+cost.price+' G</strong></span><small'+(funds[1]<funds[2]?' class="gold"':'')+'>所持 '+goldText()+'</small></div>'+
+ '<button type="button" data-slot-expand '+(canOpenSlot()?'':'disabled')+'>'+cost.price+' Gで解放</button></div></section>';
 }
 function roomArt(id,cls){
  return '<img class="'+cls+'" src="assets/locations/'+id+'.webp" alt="" width="720" height="230">';
