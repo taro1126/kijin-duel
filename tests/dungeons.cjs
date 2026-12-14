@@ -314,11 +314,35 @@ check(()=>{
  for(const stat of Object.keys(cardEffectsText)){
   for(let n=1;n<tier.length;n++)assert.ok(cardTierEffects[tier[n]][stat]>=cardTierEffects[tier[n-1]][stat]);
  }
- assert.ok(cardRows.every((x,i)=>x[2]===cardTierEffects[allMonsters[i].rank][x[1]]&&x[3].endsWith(String(x[2]))));
+ assert.ok(cardRows.every((x,i)=>x[2]===cardTierEffects[allMonsters[i].rank][x[1]]&&x[3].includes(String(x[2]))));
  const ranks=Object.fromEntries(tier.map(r=>[r,allMonsters.filter(f=>f.rank===r).map(cardDropRate)]));
  for(let n=1;n<tier.length;n++)assert.ok(Math.min(...ranks[tier[n-1]])>Math.max(...ranks[tier[n]]));
  assert.ok(sealedCardArt(0,'').includes('seal-common'));assert.ok(sealedCardArt(1,'').includes('seal-uncommon'));
  assert.ok(sealedCardArt(7,'').includes('seal-rare'));assert.ok(sealedCardArt(28,'').includes('seal-royal'));
+});
+check(()=>{
+ startNew();
+ assert.equal(cardName(4),'風切りイタチのカード');
+ assert.equal(cardDropRate(allMonsters[4]),.035);
+ assert.equal(cardBoost([4]).rareFind,10);
+ assert.notEqual(encounter(3,()=>.24),4);
+ assert.equal(encounter(3,()=>.24,false,cardBoost([4])),4);
+ assert.notEqual(encounter(2,()=>.01,false,cardBoost([4])),4);
+ progress.xp=8;progress.cards[4]=1;progress.openedCardSlots=1;progress.cardEquip=[4];
+ assert.equal(roamEncounter(()=>.24),4);
+ begin(0,true);let state={...g,end:'win'};
+ assert.equal(rollInvasion(state,()=>.15),7);assert.equal(rollInvasion({...state,perks:{}},()=>.15),null);
+ for(const def of dungeonData.dungeons){
+  const room={def,round:1,rareRoom:1,history:[def.normal[0]]};
+  assert.ok(!trailOptionsFor(room,()=>def.rareRate+.05).some(i=>def.rare.includes(i)));
+  assert.ok(trailOptionsFor({...room,perks:cardBoost([4])},()=>def.rareRate+.05).some(i=>def.rare.includes(i)));
+ }
+ const groups=catalogDisplay('card');
+ assert.deepEqual(groups.find(x=>x.label.startsWith('遠征')).items.map(x=>x.id),[3,4,5,6,7]);
+ assert.ok(groups.find(x=>x.label==='森').items.some(x=>x.id===14));
+ assert.ok(catalogEntries('card')[4].desc.includes('入手：遠征の探索'));
+ progress.dungeonClears.underworld=1;showRoam();
+ assert.ok(rootMock.innerHTML.includes('boss-ticket-panel'));assert.ok(rootMock.innerHTML.includes('180 Gで3枚買う'));
 });
 check(()=>{
  startNew();const entry=forgeRecipes.find(x=>x.id==='a15');assert.equal(entry.price,105);

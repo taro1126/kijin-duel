@@ -47,14 +47,14 @@ const role=g=>heroes[g.c]||heroes[0];
 const chargeRisk=g=>Math.max(0,armors[g.a].charge+(g.c===3?5:0)-(g.perks?.risk||0));
 function level(xp){return levels.filter(n=>n<=xp).length}
 const ROAM_RARE_CHANCE=.15,ROAM_RARE_LIMIT=7,TRAIL_RARE_LIMIT=5;
-function encounter(lv,rand=Math.random,force=false){
- const n=lv>=2?4:3,rareChance=lv>=3?ROAM_RARE_CHANCE:0,roll=rand();
+function encounter(lv,rand=Math.random,force=false,perks={}){
+ const n=lv>=2?4:3,rareChance=lv>=3?rareEncounterRate(ROAM_RARE_CHANCE,perks):0,roll=rand();
  if(lv>=3&&(force||roll<rareChance))return 4;
  return Math.min(n-1,Math.floor((roll-rareChance)/(1-rareChance)*n));
 }
 function roamEncounter(rand=Math.random){
  const lv=level(progress.xp),misses=progress.rareMisses.roam;
- const i=encounter(lv,rand,misses>=ROAM_RARE_LIMIT-1);
+ const i=encounter(lv,rand,misses>=ROAM_RARE_LIMIT-1,cardBoost(loadoutCards()));
  if(lv>=3)progress.rareMisses.roam=isRare(wild[i])?0:misses+1;
  return i;
 }
@@ -493,7 +493,7 @@ function catalogEntries(kind){
  if(kind==='hero')return heroes.map((x,i)=>({...x,known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
  if(kind==='weapon')return equip(blades,'b',eligibleBlade);
  if(kind==='armor')return equip(armors,'a',eligibleArmor);
- if(kind==='card')return bookMonsters().map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]}));
+ if(kind==='card')return bookMonsters().map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]+(dungeonForEnemy(f)?" ／ 入手："+dungeonForEnemy(f).name:wild.includes(f)?" ／ 入手：遠征の探索":" ／ 入手：闘技場")}));
  const enemy=(f,known,group,record)=>({f,name:f.name,known,group:isLegend(f)?'レジェンド':isBoss(f)?'ボス':isRare(f)?'レア':group,
    desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
  return bookMonsters().map(f=>{
@@ -516,7 +516,7 @@ const catalogSections={
   ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16,18]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
   ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]]],
- enemy:monsterSections,card:monsterSections
+ enemy:monsterSections,card:monsterSections.map(([label,ids])=>[label==='遠征'?'遠征の探索（専用の敵）':label,ids])
 };
 function catalogDisplay(kind,entries=catalogEntries(kind)){
  const used=new Set(),result=[];let cursor=0;
@@ -649,8 +649,9 @@ function beginBossHunt(zone,rand=Math.random){
  progress.bossTickets--;
  return startSpecialRoam(i,'boss');
 }
+function rareEncounterRate(base,perks){return Math.min(.95,base+(perks?.rareFind||0)/100)}
 function rollInvasion(state,rand=Math.random){
- if(!state.wild||state.run||state.targeted||state.end!=='win'||state.lv<3||isRare(foeOf(state))||rand()>=INVASION_RATE)return null;
+ if(!state.wild||state.run||state.targeted||state.end!=='win'||state.lv<3||isRare(foeOf(state))||rand()>=rareEncounterRate(INVASION_RATE,state.perks))return null;
  const pool=allMonsters.flatMap((f,i)=>isRare(f)&&(wild.includes(f)||huntSeen(f))?[i]:[]);
  return pool.length?pool[Math.floor(rand()*pool.length)]:null;
 }
@@ -749,7 +750,7 @@ function trailOptionsFor(state,rand=Math.random){
  }
  if(round!==state.rareRoom||round===def.rounds-1)return optionsFor(def,round,history,rand,false);
  const misses=progress.rareMisses[def.id];
- const offered=misses>=TRAIL_RARE_LIMIT-1||rand()<def.rareRate;
+ const offered=misses>=TRAIL_RARE_LIMIT-1||rand()<rareEncounterRate(def.rareRate,state.perks);
  const choices=optionsFor(def,round,history,rand,offered);
  progress.rareMisses[def.id]=choices.some(i=>def.rare.includes(i))?0:Math.min(TRAIL_RARE_LIMIT-1,misses+1);
  save();return choices;
@@ -877,17 +878,17 @@ const cardSourceRows=[...lootData.rows,...dungeonData.additions.slice(0,PRE_RARE
 ];
 const cardRankNames={common:'コモン',uncommon:'アンコモン',rare:'レア',boss:'ボス',legend:'レジェンド'};
 const cardTierEffects={
- common:  {atk:1,spell:1,hp:3,start:1,def:1,risk:1,guard:1,heal:1,reward:1,guardKi:1},
- uncommon:{atk:2,spell:2,hp:4,start:1,def:1,risk:2,guard:2,heal:2,reward:1,guardKi:1},
- rare:    {atk:3,spell:3,hp:5,start:2,def:1,risk:2,guard:2,heal:3,reward:2,guardKi:1},
- boss:    {atk:4,spell:4,hp:6,start:3,def:2,risk:3,guard:3,heal:4,reward:3,guardKi:2},
- legend:  {atk:5,spell:5,hp:8,start:4,def:3,risk:4,guard:4,heal:5,reward:4,guardKi:3}
+ common:  {rareFind:10,atk:1,spell:1,hp:3,start:1,def:1,risk:1,guard:1,heal:1,reward:1,guardKi:1},
+ uncommon:{rareFind:12,atk:2,spell:2,hp:4,start:1,def:1,risk:2,guard:2,heal:2,reward:1,guardKi:1},
+ rare:    {rareFind:14,atk:3,spell:3,hp:5,start:2,def:1,risk:2,guard:2,heal:3,reward:2,guardKi:1},
+ boss:    {rareFind:16,atk:4,spell:4,hp:6,start:3,def:2,risk:3,guard:3,heal:4,reward:3,guardKi:2},
+ legend:  {rareFind:18,atk:5,spell:5,hp:8,start:4,def:3,risk:4,guard:4,heal:5,reward:4,guardKi:3}
 };
 const cardEffectsText={atk:'通常攻撃＋',spell:'必殺ダメージ＋',hp:'最大HP＋',start:'開始時の気力＋',def:'受けるダメージ−',
- risk:'ため中の追加ダメージ−',guard:'まもり時の被ダメージ−',heal:'必殺時のHP回復＋',reward:'勝利時の経験値＋',guardKi:'まもりで気力＋'};
+ risk:'ため中の追加ダメージ−',guard:'まもり時の被ダメージ−',heal:'必殺時のHP回復＋',reward:'勝利時の経験値＋',guardKi:'まもりで気力＋',rareFind:'レア遭遇率＋'};
 const cardRows=cardSourceRows.map(([material,stat,,, ...drops],i)=>{
  const value=cardTierEffects[allMonsters[i].rank][stat];
- return [material,stat,value,cardEffectsText[stat]+value,...drops];
+ return [material,stat,value,cardEffectsText[stat]+value+(stat==='rareFind'?'ポイント（遠征・乱入・連戦）':''),...drops];
 });
 for(const i of [2,6])delete trail[i].loot;
 trail[7].loot='b3';
