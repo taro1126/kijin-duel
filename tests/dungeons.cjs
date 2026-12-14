@@ -438,7 +438,7 @@ check(()=>{
  assert.notEqual(endlessFoe(10,null,boss,()=>0).base,boss);
  const low=endlessFoe(1,null,null,()=>0).foe,high=endlessFoe(21,null,null,()=>0).foe;
  assert.equal(endlessPressure(10).heal,10);assert.equal(endlessPressure(10).damage,0);
- assert.equal(endlessPressure(11).heal,9);assert.equal(endlessPressure(15).heal,5);assert.equal(endlessPressure(20).heal,0);
+ assert.equal(endlessPressure(11).heal,9);assert.equal(endlessPressure(11).damage,1);assert.equal(endlessPressure(15).heal,6);assert.equal(endlessPressure(20).heal,3);assert.equal(endlessPressure(20).damage,3);assert.equal(endlessPressure(23).heal,0);assert.equal(endlessPressure(25).damage,4);assert.ok(endlessPressure(50).damage>endlessPressure(25).damage);
  const regen=armors.findIndex(a=>a.regen),healB=blades.findIndex(b=>b.heal);
  assert.ok(regen>=0&&healB>=0);
  const kit=fresh(0,healB,regen,60,false,1,[7,7,7]);

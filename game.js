@@ -822,7 +822,7 @@ function showEndless(){
  root.querySelector('[data-endless-start]')?.focus();
 }
 // Enemy HP keeps rising; eventually no loadout can one-shot a foe or heal through erosion.
-const endlessPressure=round=>({heal:Math.max(0,Math.min(10,20-round)),damage:Math.max(0,Math.floor((round-8)/3))});
+const endlessPressure=round=>round<11?{heal:10,damage:0}:{heal:Math.max(0,9-Math.floor((round-11)*3/4)),damage:1+Math.floor((round-11)/4)};
 function endlessPressureText(round){
  const rate=endlessPressure(round);
  return rate.damage?'<p class="endless-pressure">侵食：回復 <strong>'+rate.heal*10+'%</strong> ・ 非決着ターンにHP <strong>−'+rate.damage+'</strong></p>':'';
