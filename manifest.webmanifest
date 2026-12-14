@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "気刃決闘",
+  "short_name": "気刃決闘",
+  "description": "ためるか、守るか、斬り込むか。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#171420",
+  "theme_color": "#211a2c",
+  "icons": [
+    {
+      "src": "assets/ui/kijin-home-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/ui/kijin-home-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

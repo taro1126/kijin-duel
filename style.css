@@ -843,3 +843,14 @@ body:has(#screen > .battle-screen) .game-header{display:none}
  .battle-screen .turn-center{width:46px;height:46px}
  .battle-screen .turn-pad{row-gap:2px}
 }
+
+/* Distinguish contact from commitment without relying on vibration. */
+.turn-pad[data-contact=up] .turn-spell,.turn-pad[data-contact=left] .turn-guard,.turn-pad[data-contact=right] .turn-attack,.turn-pad[data-contact=down] .turn-charge{
+ border-color:#fff0c4;color:#fff7df;box-shadow:inset 0 0 0 1px var(--accent),0 0 12px var(--accent);background:#66503f
+}
+.turn-pad[data-contact] .turn-center{background:radial-gradient(ellipse at 44% 36%,#b8917a,#54394e 80%);color:#ffebbc}
+.turn-confirm{display:block;position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:5px 12px;border:1px solid #ffe1a2;border-radius:7px;color:#fff4d9;background:#35263a;text-shadow:0 1px 2px #2a182a;box-shadow:0 0 13px #f5c076a0;letter-spacing:.05em;pointer-events:none;white-space:nowrap}
+.turn-confirm[hidden]{display:none}
+.turn-pad{position:relative}
+.turn-last-action{display:inline-flex;align-items:baseline;gap:5px;background:#3a2b36;border:1px solid #a98165;border-radius:5px;color:#ffe1a8;font-size:.78rem;font-weight:800;padding:1px 6px;margin:0 0 3px}
+.turn-last-action small{color:#d4bba9;font-size:.65rem;font-weight:550}

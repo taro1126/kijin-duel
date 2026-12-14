@@ -405,9 +405,9 @@ function turnControls(g,base,hidden){
  const detail={spell:'気力 −'+cost,guard:'気力 ＋'+lo+(hi!==lo?'〜'+hi:''),charge:'気力 ＋'+cap(chargeGain(g))};
  return '<div class="turn-pad" data-turn-pad role="group" aria-label="4つの技：タップまたはフリック">'+flickCommands.map(([id,dir,arrow,label])=>{
   const disabled=id==='spell'&&g.mp<cost;
-  return '<button type="button" class="turn-command turn-'+id+'" data-act="'+id+'" data-turn-dir="'+dir+'" '+(disabled?'disabled':'')+'><span class="turn-glyph">'+battleCommandIcon(id)+'</span><span class="turn-label">'+
+  return '<button type="button" class="turn-command turn-'+id+'" data-act="'+id+'" data-turn-dir="'+dir+'" data-turn-label="'+label+'" '+(disabled?'disabled':'')+'><span class="turn-glyph">'+battleCommandIcon(id)+'</span><span class="turn-label">'+
    '<span class="turn-arrow" aria-hidden="true">'+arrow+'</span> '+label+'</span>'+(detail[id]?'<small>'+detail[id]+'</small>':'')+'</button>';
- }).join('')+'<span class="turn-center" data-turn-center aria-hidden="true"><span>◇</span></span></div>'+
+ }).join('')+'<span class="turn-center" data-turn-center aria-hidden="true"><span>◇</span></span><strong class="turn-confirm" data-turn-confirm role="status" hidden></strong></div>'+
  '<p class="turn-hint">中央からフリック、または技をタップ</p>';
 }
 function enemyOmen(g,move,base){
@@ -432,6 +432,7 @@ function fight(focus){
  (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
  (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
  (g.end&&g.endless?endlessResult(g):g.end&&g.run?trailResult(reward):g.end?'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g)):enemyOmen(g,move,base)+turnControls(g,base,isHidden(g))+'<p class="battle-risk">ため中の被弾 <strong>＋'+chargeRisk(g)+'</strong>'+(g.c===3&&g.mp===MP_MAX?' ・ 満タンの必殺 <strong>＋8</strong>':'')+'</p>')+
+ (g.turn>0&&g.lastAction?'<p class="turn-last-action"><small>選んだ技</small> '+flickCommands.find(([id])=>id===g.lastAction)[3]+'</p>':'')+
  '<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+(g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+(!g.end?'<div class="btnrow">'+(g.endless?'<button data-endless>中断する（記録なし）</button>':'<button data-home>拠点へ戻る</button>')+'</div>':'')+'<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(entering)root.querySelector?.('.battle-screen')?.scrollIntoView?.({block:'start',behavior:'instant'});
  if(g.end==='loss'){
@@ -503,7 +504,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  else if(b.hasAttribute('data-roam')&&count()>0)begin(roamEncounter(),true);
  else if(b.hasAttribute('data-home')){home();root.querySelector('[data-loadout-open]')?.focus()}
  else if(b.hasAttribute('data-retry')&&g?.end)begin(g.e,false,g.rift);
- else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;
+ else if(b.dataset.act){const n=step(g,b.dataset.act);if(n===g)return;g=n;g.lastAction=b.dataset.act;
   playGameSound(b.dataset.act);
   if(g.end)playGameSound(g.end);
   else if(g.talismanSpent)playGameSound('item');
