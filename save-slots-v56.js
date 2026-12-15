@@ -4,7 +4,7 @@ let activeRaw=null, saveFailure=null;
 const slotFormat='tame-no-itte-save';
 let activeSlot=null, importSlot=null, pendingDeletion=null;
 function blankProgress(){
- return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0,mark:0,incense:0,talisman:0},materialTarget:null,best:{},wildWins:{},seen:{},weapon:STARTER_BLADE,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};
+ return {xp:0,gold:0,bossTickets:0,tutorialRead:false,endlessRecords:[],breakthroughs:{},godEngravings:{},breakSeals:0,oddWins:0,rareMisses:{forest:0,cave:0,underworld:0,roam:0},supplies:{heal:0,ki:0,mark:0,incense:0,talisman:0},materialTarget:null,best:{},wildWins:{},seen:{},weapon:STARTER_BLADE,armor:0,hero:0,heroUnlocks:{},loot:{},trailSeen:{},trailWins:{},duelSeen:{},clears:0,dungeonClears:null,materials:{},cards:{},cardShards:0,cardEquip:[],openedCardSlots:0,dropSeen:{}};
 }
 const countValue=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
 function validCardEquipment(source,size,counts){
@@ -42,6 +42,7 @@ function normalProgress(v){
  out.wildWins=ints(v.wildWins,wild.length);out.trailWins=ints(v.trailWins,trail.length);
  out.seen=flags(v.seen,range(wild.length));out.trailSeen=flags(v.trailSeen,range(trail.length));out.duelSeen=flags(v.duelSeen,range(foes.length));
  out.loot=flags(v.loot,gearKeys);
+ if(out.best[FINAL_DUEL])out.godEngravings=flags(v.godEngravings,["b18","a18"]);
  if(out.best[ODD_DUEL]){
   out.breakthroughs=flags(v.breakthroughs,range(blades.length));
   out.oddWins=Math.max(1,countValue(v.oddWins));
@@ -68,9 +69,11 @@ function normalProgress(v){
  out.cards=Object.fromEntries(Object.keys(copies).map(id=>[id,1]));
  out.cardShards=Math.min(1000000000,countValue(v.cardShards)+Object.values(copies).reduce((n,c)=>n+c-1,0));
  out.openedCardSlots=Math.min(3,countValue(v.openedCardSlots));
+ if(globalThis.kijinSlotKeys)out.slotKeys=globalThis.kijinSlotKeys.normalize(v.slotKeys,out.openedCardSlots);
  out.cardEquip=validCardEquipment(v.cardEquip,out.openedCardSlots,out.cards);
  const monsterKeys=range(allMonsters.length);
  out.dropSeen=flags(v.dropSeen,gearKeys.map(k=>'gear:'+k).concat(monsterKeys.flatMap(i=>['material:'+i,'card:'+i])));
+ const race=globalThis.kijinRTA?.normalize(v.rta);if(race)out.rta=race;
  return out;
 }
 function slotState(i){
@@ -100,20 +103,23 @@ function slotWrite(i,p,at=new Date().toISOString(),checkpoint=null,expected=null
  try{
   if(localStorage.getItem(key)!==expected){setSaveFailure('changed');return false}
   const raw=JSON.stringify({progress:p,at,checkpoint});
-  localStorage.setItem(key,raw);
+  localStorage.setItem(key,raw);globalThis.kijinRTA?.commit(p);
   if(i===activeSlot)activeRaw=raw;
   setSaveFailure(null);return true;
  }catch{setSaveFailure('storage');return false}
 }
 function save(){
+ globalThis.kijinRTA?.observe(progress);
  return activeSlot===null||slotWrite(activeSlot,progress,new Date().toISOString(),encodeCheckpoint(),activeRaw);
 }
-function openSlotAtTitle(i){
+function openSlotAtTitle(i,race=false){
  if(activeSlot!==null||!slotStorageKeys[i])return false;
  const original=slotState(i);
+ if(race&&original.kind!=='empty')return false;
  if(original.kind!=='ready'&&original.kind!=='empty'){showTitle();return false}
  g=null;run=null;progress=original.progress||normalProgress(blankProgress());
  activeSlot=i;activeRaw=original.raw;setSaveFailure(null);
+ if(race)globalThis.kijinRTA?.start(progress);
  if(original.kind==='empty'&&!save()){showTitle('新しいセーブを作成できませんでした。');return false}
  if(original.checkpoint){({g,run}=original.checkpoint);if(g)fight();else pickTrail("",false);return true}
  home();return true;
@@ -124,10 +130,11 @@ function prettySaveDate(at){
  return Number.isNaN(value.getTime())?'':new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(value);
 }
 function homeNavigation(){
- return '<div class="save-bar"><span>セーブ '+(activeSlot===null?'—':activeSlot+1)+' ・ '+goldText()+'</span><div class="save-bar-tools"><button type="button" data-settings>設定</button><button type="button" data-title>タイトルへ</button></div></div>';
+ return '<div class="save-bar"><span>セーブ '+(activeSlot===null?'—':activeSlot+1)+' ・ '+goldText()+'</span><div class="save-bar-tools"><button type="button" data-settings>設定</button><button type="button" data-title>タイトルへ</button></div></div>'+(globalThis.kijinRTA?.track(progress,Boolean(progress.duelSeen[ODD_DUEL]))||'');
 }
 function showTitle(notice='',deletion=null){
  activeSlot=null;activeRaw=null;g=null;run=null;importSlot=null;pendingDeletion=deletion;
+ const raceSlots=slotStorageKeys.map((_,i)=>slotRead(i)?.progress);
  root.innerHTML='<section class="card title-screen"><p class="kicker">冒険の記録</p><h2>セーブデータを選ぶ</h2><p>3つの枠はそれぞれ独立。遊んでいる枠に自動保存される。</p><button type="button" data-settings>設定</button>'+
  (notice?'<p role="status" class="gold">'+notice+'</p>':'')+(!saved?'<p role="status" class="gold">ブラウザに保存できなかった。ページを閉じる前にセーブを書き出してね。</p>':'')+
  '<div class="save-grid">'+slotStorageKeys.map((_,i)=>{
@@ -141,8 +148,8 @@ function showTitle(notice='',deletion=null){
     :'<div class="save-actions">'+
      (d||data.kind==='empty'?'<button type="button" data-save-slot="'+i+'">'+(data.checkpoint?'中断から再開':d?'つづきから':'はじめから')+'</button>':'')+
      (d||data.kind==='damaged'?'<button type="button" class="save-secondary" data-save-export="'+i+'">'+(d?'書き出す':'復旧用に書き出す')+'</button><button type="button" class="save-delete" data-save-delete="'+i+'" aria-label="セーブ '+(i+1)+' を削除">削除</button>'
-       :data.kind==='empty'?'<button type="button" class="save-secondary" data-save-import="'+i+'">読み込む</button>':'')+'</div>')+'</article>';
- }).join('')+'</div><p class="muted">別の機種へは、書き出したファイルを空き枠に読み込む。中断中の戦闘は同じブラウザにだけ残る。</p>'+
+       :data.kind==='empty'?'<button type="button" class="save-secondary" data-save-import="'+i+'">読み込む</button>'+(globalThis.kijinRTA?'<button type="button" class="save-secondary" data-save-rta="'+i+'">RTAを始める</button>':''):'')+'</div>')+'</article>';
+ }).join('')+'</div><p class="muted">別の機種へは、書き出したファイルを空き枠に読み込む。中断中の戦闘は同じブラウザにだけ残る。</p>'+(globalThis.kijinRTA?.board(raceSlots,raceSlots.some(p=>p?.duelSeen[ODD_DUEL]))||'')+
  '<input type="file" id="save-import-file" accept=".json,application/json" hidden></section>';
 }
 function requestSlotDeletion(i){
@@ -180,13 +187,14 @@ function downloadSave(raw,name){
 }
 function exportSlot(i){
  const rec=slotState(i);
- if(i===activeSlot||rec.kind==='ready')downloadSave(JSON.stringify({format:slotFormat,version:1,progress:i===activeSlot?progress:rec.progress},null,2),'kijin-duel-save-'+(i+1)+'.json');
+ if(i===activeSlot||rec.kind==='ready'){const {rta,...transferable}=i===activeSlot?progress:rec.progress;downloadSave(JSON.stringify({format:slotFormat,version:1,progress:transferable},null,2),'kijin-duel-save-'+(i+1)+'.json')}
  else if(rec.kind==='damaged')downloadSave(rec.raw,'kijin-duel-recovery-'+(i+1)+'.json');
 }
 function importedProgress(raw){
  try{
   const obj=JSON.parse(raw);
-  return obj?.format===slotFormat&&obj.version===1?normalProgress(obj.progress):null;
+  const p=obj?.format===slotFormat&&obj.version===1?normalProgress(obj.progress):null;
+  if(p)delete p.rta;return p;
  }catch{return null}
 }
 async function importToSlot(i,file){
@@ -207,6 +215,7 @@ function initSaveSlots(){
   if(b.hasAttribute('data-save-cancel')){cancelSlotDeletion();return}
   if(b.dataset.saveDelete!==undefined){requestSlotDeletion(Number(b.dataset.saveDelete));return}
   if(b.dataset.saveConfirm!==undefined){confirmSlotDeletion(Number(b.dataset.saveConfirm));return}
+  if(b.dataset.saveRta!==undefined){openSlotAtTitle(Number(b.dataset.saveRta),true);return}
   if(b.dataset.saveSlot!==undefined){openSlotAtTitle(Number(b.dataset.saveSlot));return}
   if(b.dataset.saveExport!==undefined){exportSlot(Number(b.dataset.saveExport));return}
   if(b.dataset.saveImport!==undefined){importSlot=Number(b.dataset.saveImport);root.querySelector('#save-import-file')?.click()}

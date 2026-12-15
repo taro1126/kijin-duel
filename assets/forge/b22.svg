@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img">
+<defs>
+ <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#fff3dd"/><stop offset=".42" stop-color="#b2bed9"/><stop offset=".64" stop-color="#58496a"/><stop offset="1" stop-color="#332941"/></linearGradient>
+ <linearGradient id="steel"><stop stop-color="#201b31"/><stop offset=".53" stop-color="#715b88"/><stop offset=".8" stop-color="#c6bfdf"/><stop offset="1" stop-color="#e8d7c6"/></linearGradient>
+ <linearGradient id="brass"><stop stop-color="#543b39"/><stop offset=".5" stop-color="#dfbd83"/><stop offset="1" stop-color="#815757"/></linearGradient>
+</defs>
+<g transform="translate(96 98) rotate(37) translate(-96 -98)" stroke-linejoin="round">
+ <path d="M103 6 113 23 115 62 111 99 103 135 93 143 79 137 85 101 88 61 87 35Z" fill="#22192b" stroke="#191324" stroke-width="4"/>
+ <path d="M103 6 113 23 115 62 111 99 103 135 93 143 79 137 85 101 88 61 87 35Z" fill="url(#edge)" stroke="#f7dccc" stroke-width="1.3"/>
+ <path d="M103 9 106 29 104 63 100 99 89 136 83 137 89 98 91 55 90 36Z" fill="url(#steel)" stroke="#777695" stroke-width="1"/>
+ <path d="M104 27v31l-4 27-1 15-10 30m18-94 2 19m-14-8-1 20m-3 30-4 20" fill="none" stroke="#ead3ef" stroke-opacity=".8" stroke-width="1.3"/>
+ <path d="m85 79 11 5 3-7m-5 21 5 3-5 5m12-43 5 4-6 5" fill="none" stroke="#ab82ce" stroke-width="1.4"/>
+ <path d="m86 137 12 2-5 35-8 2-4-5Z" fill="#3a293a" stroke="#b18d7d" stroke-width="2"/>
+ <path d="m81 148 13 5m-14 2 13 5m-13 2 12 5" fill="none" stroke="#b090bc" stroke-width="2"/>
+ <path d="m70 135 11-4 10 6 9-4 10 6-7 5-9-2-10 3-11-4Z" fill="url(#brass)" stroke="#eed2a0" stroke-width="1.4"/>
+ <path d="m82 169 7 1 7 6-5 6-8-1-5-6Z" fill="url(#brass)" stroke="#c8a68d"/>
+ <path d="m88 136 4-4 5 5-5 5Z" fill="#e5c5ff" stroke="#765388"/>
+ <path d="M104 143q17 11 10 27 2-13-13-22m1-2q13 5 20 4-10 5-22 0" fill="#645273" stroke="#a987bd" stroke-width="1"/>
+</g></svg>
