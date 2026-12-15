@@ -959,10 +959,10 @@ body:has(.battle-live) main>small{display:none}
 .rta-track strong,.rta-board strong,.rta-finish{font-variant-numeric:tabular-nums}
 .rta-board summary{cursor:pointer;color:var(--gold);min-height:32px}
 
-.slot-forge-checks.slot-key-list li{grid-template-columns:34px minmax(0,1fr) max-content}
-.slot-key-icon{width:30px;height:30px;color:#a7b9da}
-.slot-key-list .key-owned .slot-key-icon,.slot-key-drop .slot-key-icon{filter:drop-shadow(0 0 4px currentColor)}
-.slot-key-list li:not(.key-owned) .slot-key-icon{opacity:.65}
+.slot-forge-checks.slot-key-list li{grid-template-columns:44px minmax(0,1fr) max-content}
+.slot-key-icon{display:block;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 2px #100d13)}
+.slot-key-list .key-owned .slot-key-icon,.slot-key-drop .slot-key-icon{filter:drop-shadow(0 1px 4px #e9be7566)}
+.slot-key-list .slot-key-icon.is-mystery{filter:grayscale(1) brightness(.36) drop-shadow(0 0 1px #d4bd9e);opacity:.78}
 .drop-panel .slot-key-drop{display:flex;align-items:center;gap:8px;padding:5px 0}
 .slot-key-drop small{font-weight:normal}
 .slot-key-stock h4{margin:.55em 0}

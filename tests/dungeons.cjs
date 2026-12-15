@@ -813,7 +813,9 @@ check(()=>{
  const id=run.options[0];progress.slotKeys={held:{},misses:{[id]:4}};beginTrail(id);finish();
  assert.ok(g.drops.some(x=>x.kind==='slotKey'));assert.equal(kijinSlotKeys.count(progress,2),1);
  assert.ok(dropResult().includes('工房 → カード枠'));
- assert.ok(dropResult().includes('slot-key-icon'));
+ assert.ok(dropResult().includes('slot-key-icon')&&dropResult().includes('assets/keys/'+id+'.webp'));
+ for(const i of [7,12,8,17,18])assert.ok(slotKeyIcon(i).includes('assets/keys/'+i+'.webp'));
+ assert.ok(slotKeyIcon().includes('is-mystery'));
  assert.ok(slotsForge().includes('晶石の鍵'));
  progress.openedCardSlots=0;assert.ok(slotsForge().includes('持っている鍵'));progress.openedCardSlots=1;
  assert.ok(slotRead(activeSlot).progress.slotKeys.held[id]);

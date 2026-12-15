@@ -1431,7 +1431,6 @@ function openSlot(){
  else if(!globalThis.kijinSlotKeys.consume(progress,cost.keySlot))return false;
  progress.openedCardSlots=cardSlots()+1;save();return true;
 }
-const keyGems={7:['#96ddf6','m30 10 5 4-3 8-5-5Z'],12:['#b8a3fe','m29 10 6 2 3 6-8 4-4-5Z'],8:['#be8cf0','M35 11a6 6 0 1 0 1 10c-5 .5-7-5-1-10Z'],17:['#7fdec1','M27 15q4-6 9 0-4 9-9 4Z'],18:['#f2bb83','m25 13 4 3 3-6 3 6 4-3-2 9H27Z']};
 function keyDropResult(drop){
  const name=drop.name.replace('硝石','晶石');
  const id=drop.keyId??Object.values(globalThis.kijinSlotKeys.config).flatMap(g=>g.keys).find(k=>k.name===name)?.id;
@@ -1443,8 +1442,8 @@ function extraSlotKeys(current){
  return keys.length?'<section class="slot-key-stock"><h4>持っている鍵</h4><ul class="slot-forge-checks slot-key-list">'+keys.map(key=>'<li class="key-owned">'+slotKeyIcon(key.id)+'<span>'+key.name+'</span><strong>入手済み</strong></li>').join('')+'</ul></section>':'';
 }
 function slotKeyIcon(id){
- const [ink,cut]=keyGems[id]||['#a7a6ae','m31 10 5 6-5 6-5-6Z'];
- return '<svg class="slot-key-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false" style="color:'+ink+'"><path d="M29 20 15 34l1 6-8 2-4-4 2-6 16-16" fill="#8b6a52" stroke="#f2d5a0" stroke-width="1.8" stroke-linejoin="round"/><path d="m32 4 9 8-1 10-9 6-10-6-1-10Z" fill="#463952" stroke="#f2d5a0" stroke-width="2"/><path d="'+cut+'" fill="currentColor"/></svg>';
+ const known=[7,12,8,17,18].includes(id);
+ return '<img alt="" class="slot-key-icon'+(known?'':' is-mystery')+'" width="44" height="44" src="assets/keys/'+(known?id:7)+'.webp">';
 }
 function slotForgeArt(){
  return '<ol class="slot-forge-grid" aria-label="カード装備枠">'+slotUnlocks.map((_,index)=>{
