@@ -1326,7 +1326,7 @@ function breakthroughMark(){return '<span class="break-medal" role="img" aria-la
 function gearArt(type,i,extra=''){
  const cls=(extra+(type==='a'&&LEFT_FACING_ARMOR.has(i)?' armor-face-right':'')+(type==='b'&&breakBonus(i)?' break-weapon-art':'')+(hasGodEngraving(type+i)?' god-engraved':'')).trim();
  const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
- if(type==='b'&&i===STARTER_BLADE)return '<img alt="" class="'+cls+'" src="assets/weapons/traveler-sword.svg">';
+ if(type==='b'&&i===STARTER_BLADE)return '<img alt="" class="'+cls+'" src="assets/weapons/traveler-sword.webp">';
  if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
  return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
 }
