@@ -28,7 +28,8 @@ const LEVEL_MAX=60;
 for(let lv=13;lv<=LEVEL_MAX;lv++)levels.push(levels.at(-1)+24+(lv-13)*3);
 const MP_MAX=12, weaponCost=b=>b.cost||3, spellCost=g=>weaponCost(blades[g.b]);
 const weaponAttack=b=>5+(b.attack||0);
-const breakBonus=i=>progress.breakthroughs[i]===true?1:0;
+// Historic Odd sword seals still count as spent, but the bonus is now built in.
+const breakBonus=i=>i!==ODD_BLADE&&progress.breakthroughs[i]===true?1:0;
 const BREAK_ATTACK=5,BREAK_SPELL=9;
 const effectiveWeapon=i=>breakBonus(i)?{...blades[i],attack:(blades[i].attack||0)+BREAK_ATTACK,spell:blades[i].spell+BREAK_SPELL,limitBroken:true}:blades[i];
 const armorGain=a=>a.gain??2;
@@ -205,7 +206,7 @@ function gearStats(type,x){
   x.guardHeal&&'敵の攻撃をまもるとHP＋'+x.guardHeal,x.wallGuardHeal&&'敵の盾構えにまもりを合わせるとHP＋'+x.wallGuardHeal,
   x.lastStand&&'ターン開始時、HP半分以下で被ダメ−'+x.lastStand,x.riposte&&'攻撃をまもると反撃 '+x.riposte
  ];
- const chips=[...effects,x.cardRate&&'カードドロップ率 ×'+x.cardRate,x.limitBroken&&'限界突破済み'].filter(Boolean);
+ const chips=[...effects,x.cardRate&&'カードドロップ率 ×'+x.cardRate,x.limitBroken&&'限界突破済み',x.completeBlade&&'限界突破不可'].filter(Boolean);
  return '<span class="gear-stats gear-stats-'+type+'"><span class="gear-metrics">'+metrics.map(([label,value,note])=>
   '<span class="gear-metric"><small>'+label+'</small><strong>'+value+'</strong>'+(note?'<small class="gear-cost">'+note+'</small>':'')+'</span>'
  ).join('')+'</span>'+
@@ -1309,7 +1310,7 @@ for(let j=forgeRecipes.length-1;j>=0;j--){
   delete itemFor(id).recipe;forgeRecipes.splice(j,1);
  }
 }
-blades.push({name:'奇人の残響刀',attack:4,spell:12,cost:4,afterSpell:4,drop:true,tip:'必殺の直後に通常攻撃を重ねると残響が走る。'});
+blades.push({name:'奇人の残響刀',attack:9,spell:21,cost:4,afterSpell:4,drop:true,completeBlade:true,tip:'必殺の直後に通常攻撃を重ねると残響が走る。'});
 armors.push({name:'奇人の面影衣',mp:2,flat:2,charge:2,block:4,max:6,wallGuardHeal:2,drop:true});
 for(const [id,recipe,price] of [
  ['b22',[[ODD_CATALOG_ID,10],[31,3],[16,4]],1200],
@@ -1326,7 +1327,6 @@ function gearArt(type,i,extra=''){
  const cls=(extra+(type==='a'&&LEFT_FACING_ARMOR.has(i)?' armor-face-right':'')+(type==='b'&&breakBonus(i)?' break-weapon-art':'')+(hasGodEngraving(type+i)?' god-engraved':'')).trim();
  const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
  if(type==='b'&&i===STARTER_BLADE)return '<img alt="" class="'+cls+'" src="assets/weapons/traveler-sword.svg">';
- if(type==='b'&&i===ODD_BLADE||type==='a'&&i===ODD_ARMOR)return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.svg">';
  if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
  return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
 }
@@ -1507,7 +1507,7 @@ function rollBreakSeal(state,rand=Math.random){
  state.breakRoll=rate;state.breakAward=rate===1||rand()<rate;
  if(state.breakAward)progress.breakSeals=Math.min(1000000000,progress.breakSeals+1);
 }
-function breakAllowed(i){return i!==GOD_BLADE}
+function breakAllowed(i){return i!==GOD_BLADE&&i!==ODD_BLADE}
 function breakWeapon(i){
  if(!forgeTabOpen('limit')||!Number.isInteger(i)||!eligibleBlade(i)||!breakAllowed(i)||breakBonus(i)||!progress.breakSeals)return false;
  progress.breakthroughs[i]=true;progress.breakSeals--;save();return true;
@@ -1518,7 +1518,7 @@ function breakTileContent(i){
   '<span class="forge-tile-text"><strong>'+blades[i].name+'</strong><small class="forge-break-status">'+(done?(!breakAllowed(i)?'旧仕様で突破済み':'突破済み'):!breakAllowed(i)?'限界突破不可':progress.breakSeals?'強化可能':'印が必要')+'</small></span>';
 }
 function breakList(){
- return '<p class="muted">所持武器を各1回だけ強化。通常攻撃＋'+BREAK_ATTACK+'、必殺攻撃＋'+BREAK_SPELL+'。1本につき限界突破の印を1個使う。</p><p class="gold" data-break-stock>限界突破の印 '+progress.breakSeals+' 個</p><div class="forge-list">'+
+ return '<p class="muted">対象の所持武器を各1回だけ強化。通常攻撃＋'+BREAK_ATTACK+'、必殺攻撃＋'+BREAK_SPELL+'。1本につき限界突破の印を1個使う。</p><p class="gold" data-break-stock>限界突破の印 '+progress.breakSeals+' 個</p><div class="forge-list">'+
  blades.map((_,i)=>eligibleBlade(i)?'<button class="forge-tile forge-break-tile'+(breakBonus(i)?' is-broken':'')+'" data-break-preview="'+i+'" aria-haspopup="dialog">'+breakTileContent(i)+'</button>':'').join('')+'</div>';
 }
 function showBreakDetail(i,notice=''){
@@ -1527,7 +1527,7 @@ function showBreakDetail(i,notice=''){
  const weapon=effectiveWeapon(i),done=breakBonus(i);
  dialog.innerHTML='<button type="button" data-forge-close aria-label="閉じる" autofocus>✕</button>'+gearArt('b',i,'catalog-large-art')+
  '<h3 id="forge-detail-title">'+weapon.name+'</h3>'+gearStats('b',weapon)+
- '<p class="gold" role="status">'+notice+'</p>'+(done?'<p>'+(!breakAllowed(i)?'旧仕様の強化は維持されます。':'限界突破済み')+'</p>':!breakAllowed(i)?'<p>鬼神の封剣は限界突破できません。鬼神の刻印は別の見た目専用強化です。</p>':'<p>通常攻撃 '+weaponAttack(weapon)+' → '+(weaponAttack(weapon)+BREAK_ATTACK)+'<br>必殺攻撃 '+weapon.spell+' → '+(weapon.spell+BREAK_SPELL)+'</p><button data-break-weapon="'+i+'" '+(progress.breakSeals?'':'disabled')+'>'+(progress.breakSeals?'印を1個使って限界突破':'限界突破の印が必要')+'</button>');
+ '<p class="gold" role="status">'+notice+'</p>'+(done?'<p>'+(!breakAllowed(i)?'旧仕様の強化は維持されます。':'限界突破済み')+'</p>':!breakAllowed(i)?(i===ODD_BLADE?'<p>奇人の残響刀は作成時点で完成品です。限界突破できません。</p>':'<p>鬼神の封剣は限界突破できません。鬼神の刻印は別の見た目専用強化です。</p>'):'<p>通常攻撃 '+weaponAttack(weapon)+' → '+(weaponAttack(weapon)+BREAK_ATTACK)+'<br>必殺攻撃 '+weapon.spell+' → '+(weapon.spell+BREAK_SPELL)+'</p><button data-break-weapon="'+i+'" '+(progress.breakSeals?'':'disabled')+'>'+(progress.breakSeals?'印を1個使って限界突破':'限界突破の印が必要')+'</button>');
  if(!dialog.open)dialog.showModal();else dialog.querySelector('[data-forge-close]')?.focus({preventScroll:true});
 }
 const cardShardCosts={common:5,uncommon:8,rare:12,boss:18,legend:25};

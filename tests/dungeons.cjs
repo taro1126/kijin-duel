@@ -759,9 +759,9 @@ check(()=>{
  startNew();const odd=forgeRecipes.find(x=>x.id==='b22');assert.equal(forgeRecipeVisible(odd),false);assert.equal(forge('b22'),false);
  progress.best[ODD_DUEL]=1;assert.ok(forgeRecipeVisible(odd));progress.gold=1500;
  for(const [id,n] of odd.recipe)progress.materials[id]=n;
- assert.ok(forge('b22'));assert.equal(progress.gold,300);assert.equal(progress.materials[32],0);assert.ok(eligibleBlade(22));assert.ok(gearArt('b',22).includes('b22.svg'));
+ assert.ok(forge('b22'));assert.equal(progress.gold,300);assert.equal(progress.materials[32],0);assert.ok(eligibleBlade(22));assert.ok(gearArt('b',22).includes('b22.webp'));
  const a=forgeRecipes.find(x=>x.id==='a21');progress.gold=1500;for(const [id,n] of a.recipe)progress.materials[id]=n;
- assert.ok(forge('a21'));assert.ok(eligibleArmor(21));assert.ok(gearArt('a',21).includes('a21.svg'));
+ assert.ok(forge('a21'));assert.ok(eligibleArmor(21));assert.ok(gearArt('a',21).includes('a21.webp'));
  const state={...fresh(0,22,21),foe:80,hp:15,nextMove:'jab'};
  assert.equal(step({...state,lastAction:'spell'},'attack',()=>.5).turnDamage.dealt-step(state,'attack',()=>.5).turnDamage.dealt,4);
  assert.equal(step({...state,nextMove:'wall',lastAction:'spell'},'attack',()=>.5).turnDamage.dealt,1);
@@ -832,6 +832,18 @@ check(()=>{
  assert.ok(!step({...shield,mp:11},'charge',()=>.5).logs[0].includes('霞の獣'));
  assert.ok(turnControls(shield,0,false).includes('気力 ＋'+(gain+1)));
  assert.ok(turnControls(shield,0,true).includes('気力 ＋'+gain+'〜'+(gain+1)));
+});
+check(()=>{
+ startNew();progress.best[ODD_DUEL]=3;progress.loot.b22=true;progress.breakSeals=1;
+ assert.equal(breakAllowed(ODD_BLADE),false);assert.equal(breakWeapon(ODD_BLADE),false);assert.equal(progress.breakSeals,1);
+ assert.equal(weaponAttack(effectiveWeapon(ODD_BLADE)),14);assert.equal(effectiveWeapon(ODD_BLADE).spell,21);assert.equal(effectiveWeapon(ODD_BLADE).afterSpell,4);
+ progress.breakthroughs[ODD_BLADE]=true;assert.equal(breakSealsEarned(progress),2);
+ assert.equal(weaponAttack(effectiveWeapon(ODD_BLADE)),14);assert.equal(effectiveWeapon(ODD_BLADE).spell,21);
+ assert.ok(breakTileContent(ODD_BLADE).includes('限界突破不可'));
+ const g={...fresh(0,ODD_BLADE),mp:12,nextMove:'jab'};
+ assert.equal(step(g,'attack',()=>.5).turnDamage.dealt,14);
+ assert.equal(step(g,'spell',()=>.5).turnDamage.dealt,21);
+ assert.equal(step({...g,lastAction:'spell'},'attack',()=>.5).turnDamage.dealt,18);
 });
 console.log('PASS '+passed);
 
