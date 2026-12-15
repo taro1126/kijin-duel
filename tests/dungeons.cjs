@@ -761,7 +761,11 @@ check(()=>{
  assert.ok(gearStats('b',effectiveWeapon(GOD_BLADE)).includes('鬼神の刻印で強化済み'));
  progress=normalProgress(progress);assert.equal(effectiveWeapon(GOD_BLADE).attack,before.attack+2);
  assert.ok(gearArt('b',18).includes('god-engraved'));
- assert.ok(faceoff({...step({...fresh(0,GOD_BLADE),nextMove:'jab'},'attack',()=>.5)},foes[0]).includes('god-engraving-flash slash'));
+ const godAttack=faceoff(step({...fresh(0,GOD_BLADE),nextMove:'jab'},'attack',()=>.5),foes[0]);
+ const godSpecial=faceoff(step({...fresh(0,GOD_BLADE),nextMove:'jab',mp:12},'spell',()=>.5),foes[0]);
+ assert.ok(godAttack.includes('god-engraving-flash slash')&&!godAttack.includes('god-engraving-special'));
+ assert.ok(godSpecial.includes('god-engraving-special')&&godSpecial.includes('god-special-sigil')&&!godSpecial.includes('god-engraving-flash slash'));
+ assert.ok(!faceoff(step({...fresh(0,GOD_BLADE),nextMove:'jab'},'charge',()=>.5),foes[0]).includes('god-engraving-special'));
  assert.deepEqual(normalProgress(progress).godEngravings,{b18:true,a18:true});
  progress.breakthroughs[GOD_BLADE]=true;
  assert.equal(normalProgress(progress).breakthroughs[GOD_BLADE],true);assert.equal(effectiveWeapon(GOD_BLADE).spell,before.spell+9);assert.equal(effectiveWeapon(GOD_BLADE).attack,before.attack+5);
@@ -877,7 +881,7 @@ check(()=>{
 check(()=>{
  startNew();const ice={...fresh(0,ABSOLUTE_FROST_BLADE),foe:99,mp:12,nextMove:'heavy'};
  const stopped=step(ice,'spell',()=>.5);assert.equal(stopped.gearProc,'frost');assert.equal(stopped.turnDamage.received,0);
- assert.ok(faceoff(stopped,foes[0],true).includes('gear-proc-frost'));assert.ok(!faceoff(stopped,foes[0]).includes('gear-proc-frost'));
+ assert.ok(faceoff(stopped,foes[0],true).includes('gear-proc-frost'));assert.ok(faceoff(stopped,foes[0],true).includes('frost-crystals'));assert.ok(!faceoff(stopped,foes[0]).includes('gear-proc-frost'));
  assert.equal(step({...ice,nextMove:'wall'},'spell',()=>.5).gearProc,null);
  assert.equal(step({...ice,foe:1},'spell',()=>.5).gearProc,null);
  assert.equal(step({...ice,b:1},'spell',()=>.5).gearProc,null);

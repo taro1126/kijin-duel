@@ -240,15 +240,36 @@ function damagePop(value,kind){
  return value>0?'<span class="damage-pop damage-'+kind+'">−'+value+'</span>':'';
 }
 function gearProcArt(proc){
- if(proc==='frost')return '<svg class="gear-proc gear-proc-frost" viewBox="0 0 130 45" aria-hidden="true" focusable="false"><path class="frost-branches" d="M9 38 40 36l19-7 20 6 35 2M29 36l-7-9m29 5-9-12m22 10 3-13 9-8m4 25 11-9m8 10 10-6"/><path class="frost-spires" d="m39 35 4-17 6 15zm20-4 8-23 4 22zm23 3 9-11-1 13z"/></svg>';
+ if(proc==='frost')return '<svg class="gear-proc gear-proc-frost" viewBox="0 0 150 44" aria-hidden="true" focusable="false">'+
+ '<defs><linearGradient id="frost-ground" x2="0" y2="1"><stop stop-color="#307399" stop-opacity=".23"/><stop offset=".62" stop-color="#86d4f2" stop-opacity=".83"/><stop offset="1" stop-color="#367fa8" stop-opacity=".49"/></linearGradient>'+
+ '<linearGradient id="frost-facet" x2=".9" y2="1"><stop stop-color="#f1fdff"/><stop offset=".38" stop-color="#a3eaff"/><stop offset="1" stop-color="#468eb9"/></linearGradient></defs>'+
+ '<g class="frost-sheet"><path fill="url(#frost-ground)" stroke="#a2e5f5" stroke-opacity=".58" stroke-width=".68" d="M4 34 15 31 11 29l19-2 10-6 14 2 13-5 12 4 12-3 11 6 13-2 7 5 17 1-6 3 13 3-16 3-9 4-17-2-17 2-14-3-16 3-19-3-15 1-8-4Z"/> '+
+ '<path fill="#d9f6ff" fill-opacity=".34" d="m14 33 21-3 18 1 11-7 11 5 14-4 12 5 22 2-17 3-9 3-17-2-12 3-17-3-13 2-13-2z"/>'+
+ '<path fill="none" stroke="#e5faff" stroke-width=".9" stroke-linejoin="bevel" d="M7 34 33 32l12 3 15-4 11 3 15-4 10 3 15-2 18 4 13 1M45 35l-7 4-11-1m44-4-4 6m30-7 6 5 12-1m-30-7 10-5"/></g>'+
+ '<g class="frost-crystals" stroke="#b8efff" stroke-width=".7" stroke-linejoin="round"><path fill="url(#frost-facet)" d="m17 31 5-8 5 1 2 8-8 2zm13 0 6-14 5 5 1 9-7 4zm13 2 7-18 5 7 1 10-6 4zm12-2 10-26 6 7-1 20-9 4zm12 2 4-15 5-5 7 20-8 5zm14 1 8-20 6 5-3 16-7 3zm16 0 3-16 6 6 3 11-7 3zm13-2 6-10 5 5 1 7-6 2zm12 4 4-8 7 5-3 4z"/>'+
+ '<path fill="#55a5cf" stroke="none" d="m35 35 6-13 1 9zm15 1 5-14 1 10zm11 0 10-24-1 20zm14 2 1-25 7 20zm10 0 10-19-3 16zm17 0 4-14 3 11z"/>'+
+ '<path fill="none" stroke="#f4fdff" stroke-width="1" d="m38 19-5 12m31-23-6 20m18-12-6 14m20-14-6 15m18-11-2 10"/></g>'+
+ '<g class="frost-snow" fill="#e4faff"><path d="M21 17h2v2h-2zm24-6h2v2h-2zm39-6h2v2h-2zm25 7h2v2h-2zm25 10h2v2h-2z"/><path opacity=".7" d="M33 24h1v1h-1zm19-17h1v1h-1zm22 3h1v1h-1zm24 2h1v1h-1zm17 4h1v1h-1z"/></g></svg>';
  if(proc==='echo')return '<svg class="gear-proc gear-proc-echo" viewBox="0 0 130 95" aria-hidden="true" focusable="false"><path class="echo-cut" d="M18 77Q52 59 113 15 74 64 18 77Z"/><path class="echo-trail" d="M14 82Q53 66 110 25 68 69 14 82Z"/></svg>';
  return '';
 }
+function godEngravingArt(kind){
+ if(!kind)return '';
+ if(kind!=='special')return '<span class="god-engraving-flash '+kind+'"></span>';
+ return '<svg class="god-engraving-special" viewBox="0 0 120 104" aria-hidden="true" focusable="false">'+
+  '<g class="god-special-sigil"><circle cx="58" cy="55" r="33" fill="#8e1b23" fill-opacity=".19" stroke="#e36c4d" stroke-width="1.5"/>'+
+  '<circle cx="58" cy="55" r="28" fill="none" stroke="#f8b465" stroke-width=".9" stroke-dasharray="2 3"/>'+
+  '<path fill="none" stroke="#f8a265" stroke-width="1.3" d="m58 19 4 7-4 5-4-5zm0 62 4 5-4 7-4-7zM22 55l6-4 4 4-4 4zm62 0 4-4 6 4-6 4zM36 56l22-22 22 22-22 22Z"/></g>'+
+  '<g class="god-special-edge"><path fill="#732027" stroke="#e35346" stroke-width="1.5" d="M7 93Q49 66 118 7C100 42 70 80 7 93Z"/>'+
+  '<path fill="#ffc78c" d="M14 87Q55 63 113 14 92 54 14 87Z"/><path fill="#ffefcb" d="M24 83Q62 58 109 21 79 57 24 83Z"/>'+
+  '<path fill="#e36f52" d="m83 30 4-9 5-2zm16 10 11-4-5 5zM36 85l-13 6 7-6z"/></g></svg>';
+}
 function faceoff(g,f,animateGear=false){
- const flash=g.turnDamage&&(g.lastAction==='guard'&&g.a===GOD_ARMOR&&hasGodEngraving('a18')?'ward':(g.lastAction==='attack'||g.lastAction==='spell')&&g.b===GOD_BLADE&&hasGodEngraving('b18')?'slash':'');
+ const flash=g.turnDamage&&(g.lastAction==='guard'&&g.a===GOD_ARMOR&&hasGodEngraving('a18')?'ward':(g.lastAction==='attack'||g.lastAction==='spell')&&g.b===GOD_BLADE&&hasGodEngraving('b18')?(g.lastAction==='spell'?'special':'slash'):'');
  const sprite=art('figures',enemySprites[f.name])||'<span class="badge" aria-hidden="true">'+f.symbol+'</span>';
  return '<div class="faceoff" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+art('figures',heroSprite(g.c??0))+
- (flash?'<span class="god-engraving-flash '+flash+'"></span>':'')+damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist">'+sprite+(animateGear?gearProcArt(g.gearProc):'')+
+ godEngravingArt(flash) +damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist"><div class="duelist-portrait">'+sprite+
+ (animateGear&&g.gearProc==='frost'?gearProcArt('frost'):'')+'</div>'+(animateGear&&g.gearProc==='echo'?gearProcArt('echo'):'')+
  damagePop(g.turnDamage?.dealt,'dealt')+'<figcaption>'+f.name+'</figcaption></figure></div>';
 }
 function defeatBanner(g){

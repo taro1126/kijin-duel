@@ -988,13 +988,18 @@ body:has(.battle-live) main>small{display:none}
 .rift-gear-record .gear-stats{margin:.25rem 0}
 
 .gear-proc{pointer-events:none;position:absolute;left:50%;width:88%;max-width:130px;overflow:visible;z-index:1;transform:translateX(-50%)}
-.gear-proc-frost{bottom:1.5rem;animation:gear-frost .48s ease-out both}
-.frost-branches{fill:none;stroke:#bbebfd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #65c7fb)}
-.frost-spires{fill:#bdedff;fill-opacity:.8;stroke:#e8faff;stroke-width:1}
+.duelist-portrait{display:flow-root;position:relative;width:max-content;max-width:100%;margin-inline:auto}
+.gear-proc-frost{bottom:-3px;width:clamp(78px,30vw,117px);max-width:none;animation:gear-frost .48s ease-out both}
+.frost-sheet{filter:drop-shadow(0 1px 3px #67d8fc8f);transform-box:fill-box;transform-origin:center bottom;animation:frost-spread .33s cubic-bezier(.14,.58,.24,1) both}
+.frost-crystals{transform-box:fill-box;transform-origin:center bottom;animation:frost-rise .27s .025s cubic-bezier(.19,.7,.25,1) both}
+.frost-snow{animation:frost-lift .44s ease-out both}
+@keyframes frost-spread{from{scale:.30 .70;opacity:.35}to{scale:1;opacity:1}}
+@keyframes frost-rise{from{scale:.88 .23;opacity:0}to{scale:1;opacity:1}}
+@keyframes frost-lift{0%{opacity:0;translate:0 6px}35%{opacity:.82}100%{opacity:0;translate:0 -3px}}
 .gear-proc-echo{bottom:1.6rem}
 .echo-cut,.echo-trail{fill:#e9d1ff;stroke:#b593dc;stroke-width:1.3;animation:gear-echo .37s ease-out both;filter:drop-shadow(0 0 3px #9579ce)}
 .echo-trail{fill:#b98fef;animation-delay:.09s;transform:translateY(3px)}
-@keyframes gear-frost{0%{opacity:0;scale:.7 .55}24%{opacity:.93;scale:1}76%{opacity:.42}100%{opacity:0}}
+@keyframes gear-frost{0%{opacity:0}19%{opacity:1}60%{opacity:.9}100%{opacity:0}}
 @keyframes gear-echo{0%{opacity:0}20%{opacity:.9}100%{opacity:0}}
 .reduce-effects .gear-proc{display:none}
 @media(prefers-reduced-motion:reduce){.gear-proc{display:none}}
@@ -1008,3 +1013,11 @@ body:has(.battle-live) main>small{display:none}
 .rift-shadow-b,.rift-shadow-a{-webkit-mask:var(--shadow-shape) center/contain no-repeat;mask:var(--shadow-shape) center/contain no-repeat}
 .rift-shadow-b{--shadow-shape:url("assets/forge/b22.webp")}
 .rift-shadow-a{--shadow-shape:url("assets/forge/a21.webp")}
+
+.god-engraving-special{position:absolute;pointer-events:none;left:50%;top:0;width:94%;height:87%;max-width:152px;overflow:visible;transform:translateX(-50%);z-index:1}
+.god-special-sigil{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 4px #ec604fa0);animation:god-sign-open .58s ease-out both}
+.god-special-edge{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 5px #e735465e);animation:god-heavy-cut .49s .11s cubic-bezier(.15,.65,.28,1) both}
+@keyframes god-sign-open{0%{scale:.58;opacity:0}20%{scale:1;opacity:.9}50%{opacity:.65}100%{scale:1.11;opacity:0}}
+@keyframes god-heavy-cut{0%{translate:-14px 7px;scale:.64 .83;opacity:0}22%{translate:0 0;scale:1;opacity:1}53%{opacity:.77}100%{translate:8px -4px;opacity:0}}
+.reduce-effects .god-engraving-special{display:none}
+@media(prefers-reduced-motion:reduce){.god-engraving-special{display:none}}
