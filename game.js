@@ -101,9 +101,9 @@ function step(g,a,rand=Math.random){
   if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained)msg+=' 気力＋'+gained+'。'}
  }
  if(a==='charge'){
-  const gained=addKi(chargeGain(g));hurt=d?d+chargeRisk(g):0;
+  const baseKi=chargeGain(g),gained=addKi(chargeGain(g,m==='wall'));hurt=d?d+chargeRisk(g):0;
   const heal=m==='wall'?healHp(armor.chargeWallHeal||0):0;
-  msg='ため：気力＋'+gained+'。'+(d?' 無防備で被ダメージ＋'+chargeRisk(g)+'。':'')+(heal?' HP＋'+heal+'。':'');
+  msg='ため：気力＋'+gained+(gained>baseKi?'（霞の獣 ＋'+(gained-baseKi)+'）':'')+'。'+(d?' 無防備で被ダメージ＋'+chargeRisk(g)+'。':'')+(heal?' HP＋'+heal+'。':'');
  }
  if(a==='guard'){
   hurt=Math.ceil(d/armor.block)-(perks.guard||0);msg='まもり：被ダメージを抑えた。';
@@ -171,7 +171,7 @@ const trailTuning={
 };
 for(const [i,tuning] of Object.entries(trailTuning))Object.assign(trail[i],tuning,{pressure:[3,5,7,10,11,12].includes(Number(i))?10:8});
 function isHidden(g){return Boolean(foeOf(g).masked&&g.turn%3===1)}
-function chargeGain(g){return armorGain(armors[g.a])+(g.c===3?1:0)}
+function chargeGain(g,enemyGuards=false){return armorGain(armors[g.a])+(g.c===3?1:0)+(enemyGuards?(g.perks?.wallCharge||0):0)}
 function guardGain(g,isAttack){
  const w=effectiveWeapon(g.b),a=armors[g.a];
  return (g.c===1?1:0)+(g.perks?.guardKi||0)+(isAttack?((w.guardKi||0)+(a.guardKi||0)):(a.wallGuardKi||0));
@@ -513,7 +513,8 @@ function turnControls(g,base,hidden){
  const room=Math.max(0,MP_MAX-g.mp),cap=x=>Math.min(room,x);
  const guards=hidden?[cap(guardGain(g,false)),cap(guardGain(g,true))]:[cap(guardGain(g,base>0))];
  const lo=Math.min(...guards),hi=Math.max(...guards),cost=spellCost(g);
- const detail={spell:'気力 −'+cost,guard:'気力 ＋'+lo+(hi!==lo?'〜'+hi:''),charge:'気力 ＋'+cap(chargeGain(g))};
+ const chargeMin=cap(chargeGain(g,!hidden&&base===0)),chargeMax=hidden?cap(chargeGain(g,true)):chargeMin;
+ const detail={spell:'気力 −'+cost,guard:'気力 ＋'+lo+(hi!==lo?'〜'+hi:''),charge:'気力 ＋'+chargeMin+(chargeMax!==chargeMin?'〜'+chargeMax:'')};
  return '<div class="turn-pad" data-turn-pad role="group" aria-label="4つの技：タップまたはフリック">'+flickCommands.map(([id,dir,arrow,label])=>{
   const disabled=id==='spell'&&g.mp<cost, recommended=tutorialMove(g,base)?.[0]===id;
   return '<button type="button" class="turn-command turn-'+id+(recommended?' is-recommended':'')+'" data-act="'+id+'" data-turn-dir="'+dir+'" data-turn-label="'+label+'" '+(disabled?'disabled':'')+'><span class="turn-glyph">'+battleCommandIcon(id)+'</span><span class="turn-label">'+
@@ -1218,9 +1219,11 @@ const cardTierEffects={
  legend:  {rareFind:18,atk:5,spell:5,hp:8,start:4,def:3,risk:4,guard:4,heal:5,reward:4,guardKi:3}
 };
 const cardEffectsText={atk:'通常攻撃＋',spell:'必殺ダメージ＋',hp:'最大HP＋',start:'開始時の気力＋',def:'受けるダメージ−',
- risk:'ため中の追加ダメージ−',guard:'まもり時の被ダメージ−',heal:'必殺時のHP回復＋',reward:'勝利時の経験値＋',guardKi:'まもりで気力＋',rareFind:'レア遭遇率＋'};
-const cardRows=cardSourceRows.map(([material,stat,,, ...drops],i)=>{
- const value=cardTierEffects[allMonsters[i].rank][stat];
+ risk:'ため中の追加ダメージ−',guard:'まもり時の被ダメージ−',heal:'必殺時のHP回復＋',reward:'勝利時の経験値＋',wallCharge:'敵の盾構えに「ため」を合わせると気力＋',guardKi:'まもりで気力＋',rareFind:'レア遭遇率＋'};
+const customCardEffects=new Set([foes[3],trail[4]]);
+const cardRows=cardSourceRows.map(([material,stat,sourceValue,, ...drops],i)=>{
+ // Named card variants use their explicit source value rather than the rank default.
+ const value=customCardEffects.has(allMonsters[i])?sourceValue:cardTierEffects[allMonsters[i].rank][stat];
  return [material,stat,value,cardEffectsText[stat]+value+(stat==='rareFind'?'ポイント（遠征・乱入・連戦）':''),...drops];
 });
 for(const i of [2,6])delete trail[i].loot;

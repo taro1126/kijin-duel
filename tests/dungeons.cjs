@@ -354,10 +354,10 @@ check(()=>{
 });
 check(()=>{
  const tier=['common','uncommon','rare','boss','legend'];
- for(const stat of Object.keys(cardEffectsText)){
+ for(const stat of Object.keys(cardTierEffects.common)){
   for(let n=1;n<tier.length;n++)assert.ok(cardTierEffects[tier[n]][stat]>=cardTierEffects[tier[n-1]][stat]);
  }
- assert.ok(cardRows.every((x,i)=>x[2]===cardTierEffects[allMonsters[i].rank][x[1]]&&x[3].includes(String(x[2]))));
+ assert.ok(cardRows.every((x,i)=>x[2]===(customCardEffects.has(allMonsters[i])?cardSourceRows[i][2]:cardTierEffects[allMonsters[i].rank][x[1]])&&x[3].includes(String(x[2]))));
  const ranks=Object.fromEntries(tier.map(r=>[r,allMonsters.filter(f=>f.rank===r).map(cardDropRate)]));
  for(let n=1;n<tier.length;n++)assert.ok(Math.min(...ranks[tier[n-1]])>Math.max(...ranks[tier[n]]));
  assert.ok(sealedCardArt(0,'').includes('seal-common'));assert.ok(sealedCardArt(1,'').includes('seal-uncommon'));
@@ -818,6 +818,20 @@ check(()=>{
  progress.openedCardSlots=0;assert.ok(slotsForge().includes('持っている鍵'));progress.openedCardSlots=1;
  assert.ok(slotRead(activeSlot).progress.slotKeys.held[id]);
  assert.equal(kijinSlotKeys.roll(progress,run.def.bosses[1],'bossHunt',()=>0),null);
+});
+check(()=>{
+ const [bat,frost,mist]=['晶翼コウモリ','霜面の剣客','霞の獣'].map(name=>allMonsters.findIndex(x=>x.name===name));
+ const base=fresh(0,STARTER_BLADE),b=fresh(0,STARTER_BLADE,0,1,false,0,[bat]),f=fresh(0,STARTER_BLADE,0,1,false,0,[frost]),m=fresh(0,STARTER_BLADE,0,1,false,0,[mist]);
+ assert.equal(b.mp,base.mp+1);assert.equal(f.mp,base.mp+2);assert.equal(m.mp,base.mp);
+ assert.equal(cardRows[mist][2],1);assert.equal(cardRows[frost][3],'開始時の気力＋2');
+ const shield={...m,nextMove:'wall'},jab={...m,nextMove:'jab'};
+ const gain=chargeGain(base);assert.equal(step(shield,'charge',()=>.5).mp,m.mp+gain+1);
+ assert.equal(step(jab,'charge',()=>.5).mp,m.mp+gain);
+ assert.ok(step(shield,'charge',()=>.5).logs[0].includes('霞の獣'));
+ assert.equal(step({...shield,mp:11},'charge',()=>.5).mp,12);
+ assert.ok(!step({...shield,mp:11},'charge',()=>.5).logs[0].includes('霞の獣'));
+ assert.ok(turnControls(shield,0,false).includes('気力 ＋'+(gain+1)));
+ assert.ok(turnControls(shield,0,true).includes('気力 ＋'+gain+'〜'+(gain+1)));
 });
 console.log('PASS '+passed);
 
