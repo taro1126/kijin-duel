@@ -30,8 +30,13 @@ const MP_MAX=12, weaponCost=b=>b.cost||3, spellCost=g=>weaponCost(blades[g.b]);
 const weaponAttack=b=>5+(b.attack||0);
 // Historic Odd sword seals still count as spent, but the bonus is now built in.
 const breakBonus=i=>i!==ODD_BLADE&&progress.breakthroughs[i]===true?1:0;
-const BREAK_ATTACK=5,BREAK_SPELL=9;
-const effectiveWeapon=i=>breakBonus(i)?{...blades[i],attack:(blades[i].attack||0)+BREAK_ATTACK,spell:blades[i].spell+BREAK_SPELL,limitBroken:true}:blades[i];
+const BREAK_ATTACK=5,BREAK_SPELL=9,GOD_ENGRAVE_ATTACK=2,GOD_ENGRAVE_SPELL=4;
+function effectiveWeapon(i){
+ const blade=blades[i];
+ if(breakBonus(i))return {...blade,attack:(blade.attack||0)+BREAK_ATTACK,spell:blade.spell+BREAK_SPELL,limitBroken:true};
+ if(i===GOD_BLADE&&hasGodEngraving('b18'))return {...blade,attack:(blade.attack||0)+GOD_ENGRAVE_ATTACK,spell:blade.spell+GOD_ENGRAVE_SPELL,engravedBoost:true};
+ return blade;
+}
 const armorGain=a=>a.gain??2;
 const isLegend=f=>f.rank==='legend';
 const isBoss=f=>f.rank==='boss'||isLegend(f), isRare=f=>f.rank==='rare';
@@ -209,7 +214,7 @@ function gearStats(type,x){
   x.guardHeal&&'敵の攻撃をまもるとHP＋'+x.guardHeal,x.wallGuardHeal&&'敵の盾構えにまもりを合わせるとHP＋'+x.wallGuardHeal,
   x.lastStand&&'ターン開始時、HP半分以下で被ダメ−'+x.lastStand,x.riposte&&'攻撃をまもると反撃 '+x.riposte
  ];
- const chips=[...effects,x.cardRate&&'カードドロップ率 ×'+x.cardRate,x.limitBroken&&'限界突破済み',x.completeBlade&&'限界突破不可'].filter(Boolean);
+ const chips=[...effects,x.cardRate&&'カードドロップ率 ×'+x.cardRate,x.limitBroken&&'限界突破済み',x.engravedBoost&&'鬼神の刻印で強化済み',x.completeBlade&&'限界突破不可'].filter(Boolean);
  return '<span class="gear-stats gear-stats-'+type+'"><span class="gear-metrics">'+metrics.map(([label,value,note])=>
   '<span class="gear-metric"><small>'+label+'</small><strong>'+value+'</strong>'+(note?'<small class="gear-cost">'+note+'</small>':'')+'</span>'
  ).join('')+'</span>'+
@@ -1549,7 +1554,7 @@ function showBreakDetail(i,notice=''){
  const weapon=effectiveWeapon(i),done=breakBonus(i);
  dialog.innerHTML='<button type="button" data-forge-close aria-label="閉じる" autofocus>✕</button>'+gearArt('b',i,'catalog-large-art')+
  '<h3 id="forge-detail-title">'+weapon.name+'</h3>'+gearStats('b',weapon)+
- '<p class="gold" role="status">'+notice+'</p>'+(done?'<p>'+(!breakAllowed(i)?'旧仕様の強化は維持されます。':'限界突破済み')+'</p>':!breakAllowed(i)?(i===ODD_BLADE?'<p>奇人の残響刀は作成時点で完成品です。限界突破できません。</p>':'<p>鬼神の封剣は限界突破できません。鬼神の刻印は別の見た目専用強化です。</p>'):'<p>通常攻撃 '+weaponAttack(weapon)+' → '+(weaponAttack(weapon)+BREAK_ATTACK)+'<br>必殺攻撃 '+weapon.spell+' → '+(weapon.spell+BREAK_SPELL)+'</p><button data-break-weapon="'+i+'" '+(progress.breakSeals?'':'disabled')+'>'+(progress.breakSeals?'印を1個使って限界突破':'限界突破の印が必要')+'</button>');
+ '<p class="gold" role="status">'+notice+'</p>'+(done?'<p>'+(!breakAllowed(i)?'旧仕様の強化は維持されます。':'限界突破済み')+'</p>':!breakAllowed(i)?(i===ODD_BLADE?'<p>奇人の残響刀は作成時点で完成品です。限界突破できません。</p>':'<p>鬼神の封剣は限界突破できません。工房の「鬼神の刻印」で強化できます。</p>'):'<p>通常攻撃 '+weaponAttack(weapon)+' → '+(weaponAttack(weapon)+BREAK_ATTACK)+'<br>必殺攻撃 '+weapon.spell+' → '+(weapon.spell+BREAK_SPELL)+'</p><button data-break-weapon="'+i+'" '+(progress.breakSeals?'':'disabled')+'>'+(progress.breakSeals?'印を1個使って限界突破':'限界突破の印が必要')+'</button>');
  if(!dialog.open)dialog.showModal();else dialog.querySelector('[data-forge-close]')?.focus({preventScroll:true});
 }
 const cardShardCosts={common:5,uncommon:8,rare:12,boss:18,legend:25};
@@ -1638,15 +1643,16 @@ function engraveGodGear(id){
  progress.materials[godMaterialId]-=3;progress.godEngravings??={};progress.godEngravings[id]=true;save();return true;
 }
 function engravingList(){
- return '<p class="muted">鬼神の角片を装備1つにつき3個使用。戦闘で刻印が発光する。性能は変わらない。</p><div class="forge-list">'+godEngravingGear.map(id=>
+ return '<p class="muted">鬼神の角片を装備1つにつき3個使用。戦闘で刻印が発光し、封剣は攻撃も強くなる。封鎧は見た目のみ。</p><div class="forge-list">'+godEngravingGear.map(id=>
   '<button type="button" class="forge-tile" data-engrave-preview="'+id+'">'+gearArt(id[0],18,'forge-icon')+'<span class="forge-tile-text"><strong>'+itemFor(id).name+'</strong><small>'+(hasGodEngraving(id)?'刻印済み':'鬼神の角片 × 3')+'</small></span></button>').join('')+'</div>';
 }
 function showEngraving(id,notice=''){
  const box=root.querySelector('#forge-detail');
  if(!box||!forgeTabOpen('engrave')||!godEngravingGear.includes(id))return false;
- const done=hasGodEngraving(id);
+ const done=hasGodEngraving(id),isSword=id==='b18';
+ const perk=!isSword?'性能は変わらない。':breakBonus(GOD_BLADE)?'旧仕様の限界突破済みのため、刻印による攻撃強化は重複しない。':'通常攻撃＋'+GOD_ENGRAVE_ATTACK+'、必殺攻撃＋'+GOD_ENGRAVE_SPELL+'。';
  box.innerHTML='<button data-forge-close aria-label="閉じる" autofocus>✕</button>'+gearArt(id[0],18,'catalog-large-art')+'<h3 id="forge-detail-title">'+itemFor(id).name+'：鬼神の刻印</h3>'+
- '<p>'+(id[0]==='b'?'こうげき・必殺':'まもり')+'のとき、鬼神の刻印が発光する。性能は変わらない。</p><p>鬼神の角片 '+(progress.materials[godMaterialId]||0)+' / 3</p><p class="gold" role="status">'+notice+'</p>'+
+ '<p>'+(id[0]==='b'?'こうげき・必殺':'まもり')+'のとき、鬼神の刻印が発光する。'+perk+'</p>'+(isSword?gearStats('b',effectiveWeapon(GOD_BLADE)):'')+'<p>鬼神の角片 '+(progress.materials[godMaterialId]||0)+' / 3</p><p class="gold" role="status">'+notice+'</p>'+
  '<button data-engrave-gear="'+id+'" '+(canEngraveGodGear(id)?'':'disabled')+'>'+(done?'刻印済み':'角片を3個使って刻印')+'</button>';
  if(!box.open)box.showModal();else box.querySelector('[data-forge-close]')?.focus({preventScroll:true});
  return true;

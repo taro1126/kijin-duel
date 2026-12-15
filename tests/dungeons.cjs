@@ -749,16 +749,22 @@ check(()=>{
 
 check(()=>{
  startNew();progress.best[FINAL_DUEL]=3;progress.best[ODD_DUEL]=1;progress.breakSeals=2;progress.materials[31]=6;
- const before=effectiveWeapon(GOD_BLADE);
+ const before=effectiveWeapon(GOD_BLADE),armorBefore={...armors[GOD_ARMOR]};
+ const plainBattle={...fresh(0,GOD_BLADE),mp:12,foe:999,nextMove:'jab'};
+ const plainAtk=step(plainBattle,'attack',()=>.5).turnDamage.dealt,plainSpell=step(plainBattle,'spell',()=>.5).turnDamage.dealt;
  assert.equal(breakWeapon(GOD_BLADE),false);assert.equal(progress.breakSeals,2);
  assert.ok(engraveGodGear('b18'));assert.equal(progress.materials[31],3);assert.equal(engraveGodGear('b18'),false);
  assert.ok(engraveGodGear('a18'));assert.equal(progress.materials[31],0);
- assert.deepEqual(effectiveWeapon(GOD_BLADE),before);
+ assert.equal(effectiveWeapon(GOD_BLADE).attack,before.attack+2);assert.equal(effectiveWeapon(GOD_BLADE).spell,before.spell+4);
+ assert.deepEqual(armors[GOD_ARMOR],armorBefore);
+ assert.equal(step(plainBattle,'attack',()=>.5).turnDamage.dealt,plainAtk+2);assert.equal(step(plainBattle,'spell',()=>.5).turnDamage.dealt,plainSpell+4);
+ assert.ok(gearStats('b',effectiveWeapon(GOD_BLADE)).includes('鬼神の刻印で強化済み'));
+ progress=normalProgress(progress);assert.equal(effectiveWeapon(GOD_BLADE).attack,before.attack+2);
  assert.ok(gearArt('b',18).includes('god-engraved'));
  assert.ok(faceoff({...step({...fresh(0,GOD_BLADE),nextMove:'jab'},'attack',()=>.5)},foes[0]).includes('god-engraving-flash slash'));
  assert.deepEqual(normalProgress(progress).godEngravings,{b18:true,a18:true});
  progress.breakthroughs[GOD_BLADE]=true;
- assert.equal(normalProgress(progress).breakthroughs[GOD_BLADE],true);assert.equal(effectiveWeapon(GOD_BLADE).spell,before.spell+9);
+ assert.equal(normalProgress(progress).breakthroughs[GOD_BLADE],true);assert.equal(effectiveWeapon(GOD_BLADE).spell,before.spell+9);assert.equal(effectiveWeapon(GOD_BLADE).attack,before.attack+5);
 });
 check(()=>{
  startNew();const odd=forgeRecipes.find(x=>x.id==='b22');assert.equal(forgeRecipeVisible(odd),false);assert.equal(forge('b22'),false);
