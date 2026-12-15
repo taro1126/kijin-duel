@@ -860,11 +860,17 @@ check(()=>{
 });
 check(()=>{
  startNew();assert.equal(riftArchive(false),'');
- progress.duelSeen[ODD_DUEL]=true;assert.ok(riftArchive(true).includes('奇人のカード'));assert.ok(!riftArchive(true).includes('data-rift-gear'));
+ progress.duelSeen[ODD_DUEL]=true;assert.ok(riftArchive(true).includes('rift-shadow-card'));assert.ok(!riftArchive(true).includes('奇人のカード'));assert.ok(!riftArchive(true).includes('rift-shadow-b'));
  progress.best[ODD_DUEL]=1;progress.loot.b22=true;
- assert.ok(riftArchive(true).includes('奇人の残響刀')&&riftArchive(true).includes('奇人の面影衣'));
- assert.ok(riftArchive(true).includes('b22.webp')&&riftArchive(true).includes('a21.webp'));
- assert.ok(riftArchive(true).includes('武器 ・ 入手済み')&&riftArchive(true).includes('防具 ・ 未入手'));
+ assert.ok(riftArchive(true).includes('奇人の残響刀')&&!riftArchive(true).includes('奇人の面影衣'));
+ assert.ok(riftArchive(true).includes('b22.webp')&&!riftArchive(true).includes('a21.webp'));
+ assert.ok(riftArchive(true).includes('武器 ・ 入手済み')&&riftArchive(true).includes('aria-label="未入手の防具"'));
+ delete progress.loot.b22;
+ const hidden=riftArchive(true);assert.equal((hidden.match(/role="img" aria-label="未入手の/g)||[]).length,3);
+ assert.ok(!hidden.includes('奇人')&&!hidden.includes('gear-stats')&&!hidden.includes('レジェンド'));
+ progress.cards[ODD_CATALOG_ID]=1;progress.loot.b22=true;progress.loot.a21=true;
+ const revealed=riftArchive(true);assert.ok(revealed.includes('奇人のカード')&&revealed.includes('奇人の残響刀')&&revealed.includes('奇人の面影衣'));
+ assert.ok(!revealed.includes('rift-shadow-ink'));
  showCatalog('weapon');assert.ok(!rootMock.innerHTML.includes('奇人の残響刀'));
  showCatalog('armor');assert.ok(!rootMock.innerHTML.includes('奇人の面影衣'));
 });

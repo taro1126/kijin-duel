@@ -818,24 +818,29 @@ function riftDoor(){
  return '<button type="button" class="rift-door" data-rift-enter><img src="assets/ui/rift-book.svg" width="800" height="248" alt="">'+
   '<span class="rift-door-label"><small>存在しない頁 · No. 000</small><strong>空間の狭間</strong><span>頁をめくる　›</span></span></button>';
 }
+function unknownRiftRelic(kind,label){
+ return '<div class="rift-relic-hidden" role="img" aria-label="未入手の'+label+'"><div class="rift-relic-shadow"><span class="rift-shadow-ink rift-shadow-'+kind+'"></span></div></div>';
+}
 function oddCardRecord(seen){
  const owned=cardOwned(ODD_CATALOG_ID);
- if(!seen&&!owned)return '';
- return '<aside class="rift-relic"><div class="rift-relic-art">'+(owned?sealedCardArt(ODD_CATALOG_ID,'rift-card'):cardSlotSigil('locked'))+'</div>'+
+ if(!owned)return seen?unknownRiftRelic('card','カード'):'';
+ return '<aside class="rift-relic"><div class="rift-relic-art">'+sealedCardArt(ODD_CATALOG_ID,'rift-card')+'</div>'+
   '<div><p class="kicker">図鑑外のカード</p><h3>奇人のカード</h3>'+
-  (owned?'<span class="rift-legend">レジェンド</span><p>'+cardRows[ODD_CATALOG_ID][3]+'</p>':'<p class="muted">未入手</p>')+'</div></aside>';
+  '<span class="rift-legend">レジェンド</span><p>'+cardRows[ODD_CATALOG_ID][3]+'</p></div></aside>';
 }
 function oddGearRecords(){
  if(!progress.best[ODD_DUEL])return '';
  return [['b',ODD_BLADE,'武器'],['a',ODD_ARMOR,'防具']].map(([type,i,label])=>{
-  const item=type==='b'?effectiveWeapon(i):armors[i],owned=type==='b'?eligibleBlade(i):eligibleArmor(i);
+  const owned=type==='b'?eligibleBlade(i):eligibleArmor(i);
+  if(!owned)return unknownRiftRelic(type,label);
+  const item=type==='b'?effectiveWeapon(i):armors[i];
   return '<article class="rift-relic rift-gear-record" data-rift-gear="'+type+i+'"><div class="rift-relic-art">'+gearArt(type,i,'rift-gear-image')+'</div>'+
-   '<div><p class="kicker">'+label+' ・ '+(owned?'入手済み':'未入手')+'</p><h3>'+item.name+'</h3>'+gearStats(type,item)+'<p>入手：工房で作成</p></div></article>';
+   '<div><p class="kicker">'+label+' ・ 入手済み</p><h3>'+item.name+'</h3>'+gearStats(type,item)+'<p>入手：工房で作成</p></div></article>';
  }).join('');
 }
 function riftArchive(seen){
  const records=oddCardRecord(seen)+oddGearRecords();
- return records?'<section class="rift-archive" aria-labelledby="rift-archive-title"><h3 id="rift-archive-title">図鑑外</h3>'+records+'</section>':'';
+ return records?'<section class="rift-archive" aria-labelledby="rift-archive-title"><h3 id="rift-archive-title">図鑑外</h3><div class="rift-archive-items">'+records+'</div></section>':'';
 }
 function showRift(reveal=false){
  if(!riftOpen())return;

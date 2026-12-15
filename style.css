@@ -998,3 +998,13 @@ body:has(.battle-live) main>small{display:none}
 @keyframes gear-echo{0%{opacity:0}20%{opacity:.9}100%{opacity:0}}
 .reduce-effects .gear-proc{display:none}
 @media(prefers-reduced-motion:reduce){.gear-proc{display:none}}
+
+.rift-archive-items{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rift-archive-items .rift-relic{flex:0 0 100%;margin-top:0;order:1}
+.rift-relic-hidden{flex:0 1 calc((100% - 16px)/3);min-width:0;min-height:74px;display:grid;place-items:center;order:2;border:1px solid #5d496b;border-radius:8px;background:radial-gradient(ellipse at 50% 60%,#362646,#22192d 78%)}
+.rift-relic-shadow{filter:drop-shadow(0 1px 1px #a78ab970)}
+.rift-shadow-ink{display:block;width:60px;height:60px;background:#100d17}
+.rift-shadow-card{width:38px;height:53px;border-radius:5px}
+.rift-shadow-b,.rift-shadow-a{-webkit-mask:var(--shadow-shape) center/contain no-repeat;mask:var(--shadow-shape) center/contain no-repeat}
+.rift-shadow-b{--shadow-shape:url("assets/forge/b22.webp")}
+.rift-shadow-a{--shadow-shape:url("assets/forge/a21.webp")}
