@@ -1028,7 +1028,10 @@ body:has(.battle-live) main>small{display:none}
 .battle-loot-art{height:38px;width:38px;display:grid;place-items:center;background:#342a3b;border-radius:4px}
 .battle-loot-material{width:31px;height:31px;fill:#647581;stroke:#d8d8c1;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
 .battle-loot-material.mat-plant{fill:#556f46;stroke:#c6d6a3}.battle-loot-material.mat-bone{fill:#8b7165;stroke:#e7d4ac}
-.battle-loot-gear{height:36px;width:36px;object-fit:contain}.battle-loot .battle-loot-card{width:26px}
+.battle-loot-gear{height:36px;width:36px;object-fit:contain}
+.battle-loot .battle-loot-card{width:27px;height:36px;padding:0;border-radius:3px}
+.battle-loot-card .seal-emblem{bottom:2px;width:10px;min-width:0;height:10px;padding:0;font-size:7px}
+.battle-loot-card .seal-emblem svg{width:7px;height:7px}
 .battle-loot-label strong,.battle-loot .slot-key-drop strong{display:block;font-size:.8rem;line-height:1.28;overflow-wrap:anywhere}
 .battle-loot-label small,.battle-loot .slot-key-drop small{font-size:.67rem;line-height:1.25;margin-top:2px;color:#dac2a5}
 .battle-result-log{margin:12px 2px 2px;color:var(--quiet);font-size:.8rem}
