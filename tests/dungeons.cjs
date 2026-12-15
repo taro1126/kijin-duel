@@ -422,14 +422,16 @@ check(()=>{
  for(let i=0;i<trail.length;i++)progress.trailSeen[i]=true;
  Object.assign(progress.dungeonClears,{forest:1,cave:1,underworld:1});progress.xp=levels.at(-1);
  for(const i of [2,3,4])progress.heroUnlocks[i]=true;
- for(const [set,type] of [[blades,'b'],[armors,'a']])for(let i=0;i<set.length;i++)if(set[i].drop)progress.loot[type+i]=true;
+ for(const [set,type] of [[blades,'b'],[armors,'a']])for(let i=0;i<set.length;i++)if(set[i].drop&&type+i!=='b22'&&type+i!=='a21')progress.loot[type+i]=true;
+ assert.ok(!eligibleBlade(ODD_BLADE)&&!eligibleArmor(ODD_ARMOR));
+ assert.ok(!forgeRecipeVisible(forgeRecipes.find(x=>x.id==='b22'))&&!forgeRecipeVisible(forgeRecipes.find(x=>x.id==='a21')));
  for(let i=0;i<ODD_CATALOG_ID;i++)progress.cards[i]=1;
  assert.ok(catalogComplete());assert.equal(progress.cards[ODD_CATALOG_ID],undefined);
  progress.best[FINAL_DUEL]=2;assert.ok(!riftOpen());assert.ok(endlessOpen());
  progress.best[FINAL_DUEL]=3;
  delete progress.cards[31];assert.ok(!riftOpen());progress.cards[31]=1;assert.ok(riftOpen());
  showCatalog('enemy');assert.ok(rootMock.innerHTML.includes('data-rift-enter'));assert.ok(!rootMock.innerHTML.includes('奇人'));
- click({},'data-rift-enter');assert.ok(rootMock.innerHTML.includes('No. 000'));assert.ok(!rootMock.innerHTML.includes('奇人'));
+ click({},'data-rift-enter');assert.ok(rootMock.innerHTML.includes('No. 000'));assert.ok(!rootMock.innerHTML.includes('奇人'));assert.ok(!rootMock.innerHTML.includes('data-rift-gear'));
  click({},'data-rift-battle');assert.equal(foeOf(g).name,'奇人');assert.ok(rootMock.innerHTML.includes('kijin-odd.webp'));
  assert.equal(planIntent({...g,chargeStreak:0},()=>.8),'heavy');
  assert.equal(isHidden({...g,turn:1}),true);
@@ -454,6 +456,8 @@ check(()=>{
  const legacy=normalProgress({xp:50,best:{5:3,6:2}});assert.equal(legacy.oddWins,1);assert.equal(legacy.breakSeals,1);assert.equal(breakSealRate(breakSealsEarned(legacy)),.5);const oldGrind=normalProgress({xp:50,best:{5:3,6:2},oddWins:30,breakSeals:0,breakthroughs:{0:true}});assert.equal(breakSealRate(breakSealsEarned(oldGrind)),.5);
  showArena();assert.ok(!rootMock.innerHTML.includes('奇人'));
  assert.ok(!catalogEntries('card').some(x=>x.name.includes('奇人')));
+ assert.ok(!catalogEntries('weapon').some(x=>x.sprite===ODD_BLADE));assert.ok(!catalogEntries('armor').some(x=>x.sprite===ODD_ARMOR));
+ assert.ok(!catalogDisplay('weapon').some(x=>x.label==='その他'));assert.ok(!catalogDisplay('armor').some(x=>x.label==='その他'));
  const sources=new Set([...forgeRecipes.map(e=>e.id),...goods.filter(x=>x.gear).map(x=>x.id),...Object.values(dungeonRewards),'b16',...bookMonsters().flatMap(f=>monsterDropTable(f).filter(x=>x.kind==='gear').map(x=>x.key))]);
  for(const [type,items] of [['b',blades],['a',armors]])items.forEach((x,i)=>{if(x.drop&&!x.godReward)assert.ok(sources.has(type+i),x.name)});
 
@@ -847,6 +851,16 @@ check(()=>{
  assert.equal(step(g,'attack',()=>.5).turnDamage.dealt,14);
  assert.equal(step(g,'spell',()=>.5).turnDamage.dealt,21);
  assert.equal(step({...g,lastAction:'spell'},'attack',()=>.5).turnDamage.dealt,18);
+});
+check(()=>{
+ startNew();assert.equal(riftArchive(false),'');
+ progress.duelSeen[ODD_DUEL]=true;assert.ok(riftArchive(true).includes('奇人のカード'));assert.ok(!riftArchive(true).includes('data-rift-gear'));
+ progress.best[ODD_DUEL]=1;progress.loot.b22=true;
+ assert.ok(riftArchive(true).includes('奇人の残響刀')&&riftArchive(true).includes('奇人の面影衣'));
+ assert.ok(riftArchive(true).includes('b22.webp')&&riftArchive(true).includes('a21.webp'));
+ assert.ok(riftArchive(true).includes('武器 ・ 入手済み')&&riftArchive(true).includes('防具 ・ 未入手'));
+ showCatalog('weapon');assert.ok(!rootMock.innerHTML.includes('奇人の残響刀'));
+ showCatalog('armor');assert.ok(!rootMock.innerHTML.includes('奇人の面影衣'));
 });
 console.log('PASS '+passed);
 

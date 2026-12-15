@@ -750,8 +750,8 @@ root.addEventListener('click',e=>{
 function catalogEntries(kind){
  const equip=(set,type,eligible)=>set.map((x,i)=>({...x,known:eligible(i),gear:type,sprite:i}));
  if(kind==='hero')return heroes.map((x,i)=>({...x,known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
- if(kind==='weapon')return equip(blades,'b',eligibleBlade);
- if(kind==='armor')return equip(armors,'a',eligibleArmor);
+ if(kind==='weapon')return equip(blades,'b',eligibleBlade).filter(x=>x.sprite!==ODD_BLADE);
+ if(kind==='armor')return equip(armors,'a',eligibleArmor).filter(x=>x.sprite!==ODD_ARMOR);
  if(kind==='card')return bookMonsters().map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]+(i===0?" ／ 入手：森の初クリア後、工房 ／ 闘技場":dungeonForEnemy(f)?" ／ 入手："+dungeonForEnemy(f).name:wild.includes(f)?" ／ 入手：遠征の探索":" ／ 入手：闘技場")}));
  const enemy=(f,known,group,record)=>({f,name:f.name,known,group:isLegend(f)?'レジェンド':isBoss(f)?'ボス':isRare(f)?'レア':group,
    desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
@@ -774,19 +774,20 @@ const catalogSections={
  weapon:[['旅立ち・遠征',[STARTER_BLADE,0,5,6]],['森',[1,13]],
   ['洞窟',[3,17,8,9,14,2,12]],['冥界',[4,10,15]],['闘技場',[11,7,16,18]],['道具屋',[19,20]]],
  armor:[['旅立ち',[0,1,11,3]],['森',[5,6,2,16,13]],
-  ['洞窟・岩の装備',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]],['道具屋',[19,20]]],
+  ['洞窟',[7,8,12,17,14]],['冥界',[4,9,10,15]],['闘技場',[18]],['道具屋',[19,20]]],
  enemy:monsterSections,card:monsterSections.map(([label,ids])=>[label==='遠征'?'遠征の探索（専用の敵）':label,ids])
 };
 function catalogDisplay(kind,entries=catalogEntries(kind)){
+ const byId=new Map(entries.map((entry,i)=>[entry.gear?entry.sprite:i,entry]));
  const used=new Set(),result=[];let cursor=0;
  const add=(label,ids)=>{
-  const items=ids.filter(id=>entries[id]&&!used.has(id)).map(id=>{
-   used.add(id);return {...entries[id],id,number:catalogNumber(cursor++)};
+  const items=ids.filter(id=>byId.has(id)&&!used.has(id)).map(id=>{
+   used.add(id);return {...byId.get(id),id,number:catalogNumber(cursor++)};
   });
   if(items.length)result.push({label,items});
  };
  (catalogSections[kind]||[]).forEach(([label,ids])=>add(label,ids));
- add(catalogSections[kind]?'その他':'',entries.map((_,i)=>i));
+ add(catalogSections[kind]?'その他':'',[...byId.keys()]);
  return result;
 }
 function catalogGrids(kind,entries){
@@ -810,6 +811,18 @@ function oddCardRecord(seen){
   '<div><p class="kicker">図鑑外のカード</p><h3>奇人のカード</h3>'+
   (owned?'<span class="rift-legend">レジェンド</span><p>'+cardRows[ODD_CATALOG_ID][3]+'</p>':'<p class="muted">未入手</p>')+'</div></aside>';
 }
+function oddGearRecords(){
+ if(!progress.best[ODD_DUEL])return '';
+ return [['b',ODD_BLADE,'武器'],['a',ODD_ARMOR,'防具']].map(([type,i,label])=>{
+  const item=type==='b'?effectiveWeapon(i):armors[i],owned=type==='b'?eligibleBlade(i):eligibleArmor(i);
+  return '<article class="rift-relic rift-gear-record" data-rift-gear="'+type+i+'"><div class="rift-relic-art">'+gearArt(type,i,'rift-gear-image')+'</div>'+
+   '<div><p class="kicker">'+label+' ・ '+(owned?'入手済み':'未入手')+'</p><h3>'+item.name+'</h3>'+gearStats(type,item)+'<p>入手：工房で作成</p></div></article>';
+ }).join('');
+}
+function riftArchive(seen){
+ const records=oddCardRecord(seen)+oddGearRecords();
+ return records?'<section class="rift-archive" aria-labelledby="rift-archive-title"><h3 id="rift-archive-title">図鑑外</h3>'+records+'</section>':'';
+}
 function showRift(reveal=false){
  if(!riftOpen())return;
  g=null;run=null;
@@ -820,7 +833,7 @@ function showRift(reveal=false){
  '<div class="rift-inscription"><p class="kicker">存在しない頁</p><h3>'+(seen?f.name:'登録なし')+'</h3></div></div>'+
  '<p class="rift-flavor">閉じたはずの図鑑に、まだ一頁だけ残っている。</p>'+
  (progress.oddWins?'<p class="rift-odds gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(breakSealsEarned(progress)))+'</p>':'')+
- '<button type="button" class="rift-challenge" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button>'+oddCardRecord(seen)+'</section>';
+ '<button type="button" class="rift-challenge" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button>'+riftArchive(seen)+'</section>';
  const button=root.querySelector('[data-rift-battle]');
  if(reveal)button?.closest('.rift-chamber')?.scrollIntoView({block:'start',behavior:'instant'});
  button?.focus({preventScroll:true});

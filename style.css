@@ -980,3 +980,9 @@ body:has(.battle-live) main>small{display:none}
 .forest-card-event figcaption{margin-top:.55rem}
 .forest-card-event figcaption small{display:block;margin-top:.15rem;color:var(--muted)}
 .forest-card-event [data-forest-card]{margin:.25rem auto;min-height:44px;min-width:170px}
+
+.rift-archive{margin-top:18px;padding-top:10px;border-top:1px solid #79638b66}
+.rift-archive>h3{font-size:1rem;margin:0}
+.rift-gear-image{display:block;width:63px;height:73px;object-fit:contain}
+.rift-gear-record>div{min-width:0}
+.rift-gear-record .gear-stats{margin:.25rem 0}
