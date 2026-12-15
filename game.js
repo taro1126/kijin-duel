@@ -658,7 +658,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
    const firstCard=ownedCardCount()===0;g.drops=collectMonsterDrops(foeOf(g),rand,g);g.firstCard=firstCard&&ownedCardCount()>0;
    const route=g.run?'trail':g.expedition==='boss'?'bossHunt':null;
    const key=route&&globalThis.kijinSlotKeys?.roll(progress,g.run?g.e:trail.indexOf(foeOf(g)),route,rand);
-   if(key)g.drops.push({kind:'slotKey',name:key.name,salvage:0,qty:1});
+   if(key)g.drops.push({kind:'slotKey',keyId:key.id,name:key.name,salvage:0,qty:1});
    g.gold+=g.drops.reduce((n,item)=>n+item.salvage,0);
    progress.gold=Math.min(1000000000,progress.gold+g.gold);
    xp+=g.perks?.reward||0;
@@ -1377,7 +1377,7 @@ function dropDetails(f){
  return f?'<div class="drop-panel"><h3>ドロップアイテム</h3><ul>' +monsterDropTable(f,cardRateMultiplier({b:progress.weapon,a:progress.armor})).map(item=>'<li><span>'+item.name+'</span> <small>'+({material:'素材',gear:'装備',card:'カード'}[item.kind])+' ・ '+(item.locked?'洞窟クリア後に解放':item.kind==='card'&&f===foes[0]&&!ownedCardCount()?'最初の1枚は確定':percent.format(item.rate))+' ・ '+(dropWasSeen(item)?'入手済み':'未入手')+'</small></li>').join('')+'</ul></div>':'';
 }
 function dropResult(){
- return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>'<li'+(x.kind==='card'||x.kind==='slotKey'?' class="gold"':'')+'>'+x.name+(x.shards?'（重複 → カードの欠片 ＋'+x.shards+'）':x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×'+(x.qty||1)+(x.marked?'（素材の目印）':''))+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房にカード枠の拡張とカード交換が解放された。</p>':'')+'</div>':'';
+ return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>x.kind==='slotKey'?keyDropResult(x):'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.shards?'（重複 → カードの欠片 ＋'+x.shards+'）':x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×'+(x.qty||1)+(x.marked?'（素材の目印）':''))+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房にカード枠の拡張とカード交換が解放された。</p>':'')+'</div>':'';
 }
 function hasForgeMaterials(entry){return entry.recipe.every(([i,n])=>(progress.materials[i]||0)>=n)}
 const forgeRecipeVisible=entry=>Boolean(entry&&(!entry.odd||progress.best[ODD_DUEL]||progress.loot[entry.id]));
@@ -1394,7 +1394,7 @@ function ownedCardCount(){return allMonsters.filter((_,i)=>cardOwned(i)).length}
 function slotRequirements(cost){
  if(cost.price)return [['所持金（G）',progress.gold,cost.price]];
  const group=globalThis.kijinSlotKeys.config[cost.keySlot];
- return [[cost.keySlot===2?'硝石の鍵':'冥界の鍵',globalThis.kijinSlotKeys.count(progress,cost.keySlot),group.keys.length]];
+ return [[group.label,globalThis.kijinSlotKeys.count(progress,cost.keySlot),group.keys.length]];
 }
 function canOpenSlot(){
  const cost=slotUnlocks[cardSlots()];
@@ -1407,8 +1407,20 @@ function openSlot(){
  else if(!globalThis.kijinSlotKeys.consume(progress,cost.keySlot))return false;
  progress.openedCardSlots=cardSlots()+1;save();return true;
 }
-function slotKeyIcon(){
- return '<svg class="slot-key-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M29 20 15 34l1 6-8 2-4-4 2-6 16-16" fill="#8b6a52" stroke="#f2d5a0" stroke-width="1.8" stroke-linejoin="round"/><path d="m32 4 9 8-1 10-9 6-10-6-1-10Z" fill="#463952" stroke="#f2d5a0" stroke-width="2"/><path d="m31 9 6 5-1 5-5 3-5-4 1-5Z" fill="currentColor"/></svg>';
+const keyGems={7:['#96ddf6','m30 10 5 4-3 8-5-5Z'],12:['#b8a3fe','m29 10 6 2 3 6-8 4-4-5Z'],8:['#be8cf0','M35 11a6 6 0 1 0 1 10c-5 .5-7-5-1-10Z'],17:['#7fdec1','M27 15q4-6 9 0-4 9-9 4Z'],18:['#f2bb83','m25 13 4 3 3-6 3 6 4-3-2 9H27Z']};
+function keyDropResult(drop){
+ const name=drop.name.replace('硝石','晶石');
+ const id=drop.keyId??Object.values(globalThis.kijinSlotKeys.config).flatMap(g=>g.keys).find(k=>k.name===name)?.id;
+ return '<li class="gold slot-key-drop">'+slotKeyIcon(id)+'<span><strong>'+name+'</strong><small>カード枠の鍵 ・ 工房 → カード枠</small></span></li>';
+}
+function extraSlotKeys(current){
+ const state=globalThis.kijinSlotKeys.normalize(progress.slotKeys,cardSlots());
+ const keys=Object.entries(globalThis.kijinSlotKeys.config).flatMap(([slot,group])=>Number(slot)===current?[]:group.keys.filter(key=>state.held[key.id]));
+ return keys.length?'<section class="slot-key-stock"><h4>持っている鍵</h4><ul class="slot-forge-checks slot-key-list">'+keys.map(key=>'<li class="key-owned">'+slotKeyIcon(key.id)+'<span>'+key.name+'</span><strong>入手済み</strong></li>').join('')+'</ul></section>':'';
+}
+function slotKeyIcon(id){
+ const [ink,cut]=keyGems[id]||['#a7a6ae','m31 10 5 6-5 6-5-6Z'];
+ return '<svg class="slot-key-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false" style="color:'+ink+'"><path d="M29 20 15 34l1 6-8 2-4-4 2-6 16-16" fill="#8b6a52" stroke="#f2d5a0" stroke-width="1.8" stroke-linejoin="round"/><path d="m32 4 9 8-1 10-9 6-10-6-1-10Z" fill="#463952" stroke="#f2d5a0" stroke-width="2"/><path d="'+cut+'" fill="currentColor"/></svg>';
 }
 function slotForgeArt(){
  return '<ol class="slot-forge-grid" aria-label="カード装備枠">'+slotUnlocks.map((_,index)=>{
@@ -1430,7 +1442,7 @@ function cardSlotSigil(state){
 function slotsForge(){
  if(!ownedCardCount())return '';
  const i=cardSlots(),cost=slotUnlocks[i];
- const head='<section class="slot-forge"><h3>カード枠の拡張 <small>'+i+' / 3 枠解放</small></h3>'+slotForgeArt();
+ const head='<section class="slot-forge"><h3>カード枠の拡張 <small>'+i+' / 3 枠解放</small></h3>'+slotForgeArt()+extraSlotKeys(cost?.keySlot);
  if(!cost)return head+'<p class="gold">すべての枠を解放済み。</p></section>';
  const [label,cur,need]=slotRequirements(cost)[0];
  const end='<button type="button" data-slot-expand '+(canOpenSlot()?'':'disabled')+'>'+(cost.price?'150 Gで解放':'鍵を使って解放')+'</button></div></section>';
@@ -1440,7 +1452,7 @@ function slotsForge(){
  return intro+'<p class="gold slot-key-count">'+label+' <strong>'+cur+' / '+need+'</strong></p>'+
  '<ul class="slot-forge-checks slot-key-list" aria-label="鍵の入手状況">'+group.keys.map(key=>{
   const got=state.held[key.id]===true,known=got||progress.trailSeen[key.id]||progress.trailWins[key.id];
-  return '<li class="'+(got?'key-owned':'')+'">'+slotKeyIcon()+'<span>'+(known?key.name:'未遭遇のボスが持つ鍵')+'</span><strong>'+(got?'入手済み':'未入手')+'</strong></li>';
+  return '<li class="'+(got?'key-owned':'')+'">'+slotKeyIcon(known?key.id:undefined)+'<span>'+(known?key.name:'未遭遇のボスが持つ鍵')+'</span><strong>'+(got?'入手済み':'未入手')+'</strong></li>';
  }).join('')+'</ul><p class="muted">'+(cost.keySlot===2?'洞窟のボスがそれぞれ持つ。冥界クリア後は討伐遠征でも狙える。':'冥界の10連戦の最奥で、3体のボスがそれぞれ持つ。')+
  '</p><small>鍵だけを使用。お金・カード・素材は減らない。</small>'+end;
 }

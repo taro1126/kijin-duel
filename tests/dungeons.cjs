@@ -23,7 +23,7 @@ check(()=>{
  assert.equal(openSlot(),false);
  const keys=dungeonById.cave.bosses;
  assert.ok(kijinSlotKeys.roll(progress,keys[0],'trail',()=>0));assert.equal(openSlot(),false);
- assert.ok(slotsForge().includes('硝石の鍵')&&slotsForge().includes('1 / 2'));
+ assert.ok(slotsForge().includes('晶石の鍵')&&slotsForge().includes('1 / 2'));
  assert.ok(kijinSlotKeys.roll(progress,keys[1],'trail',()=>0));
  const gold=progress.gold;assert.equal(openSlot(),true);assert.equal(cardSlots(),2);assert.equal(progress.gold,gold);
  assert.equal(progress.materials[17],5);assert.equal(progress.materials[10],5);
@@ -778,10 +778,12 @@ check(()=>{
 check(()=>{
  assert.equal(typeof globalThis.kijinRTA.start,'function');
  showTitle();const k=slotStorageKeys[1],original=localStorage.getItem(k);localStorage.removeItem(k);
- assert.equal(openSlotAtTitle(1,true),true);const started=progress.rta.started;
+ assert.ok(!rootMock.innerHTML.includes('data-save-rta'));
+ assert.equal(openSlotAtTitle(1),true);const started=progress.rta.started;
  assert.equal(slotRead(1).progress.rta.started,started);
- assert.equal(importedProgress(JSON.stringify({format:slotFormat,version:1,progress})).rta,undefined);
- showTitle();assert.equal(openSlotAtTitle(1,true),false);
+ assert.equal(importedProgress(JSON.stringify({format:slotFormat,version:1,progress})).rta.started,started);
+ assert.equal(importedProgress(JSON.stringify({format:slotFormat,version:1,progress:{xp:0}})).rta,undefined);
+ showTitle();
  assert.equal(openSlotAtTitle(1),true);assert.equal(progress.rta.started,started);
  const now=Date.now;try{
   Date.now=()=>started+45*60*1000;
@@ -799,6 +801,10 @@ check(()=>{
  assert.ok(startTrail('cave'));run.round=run.def.rounds-1;run.options=[run.def.bosses[0]];
  const id=run.options[0];progress.slotKeys={held:{},misses:{[id]:4}};beginTrail(id);finish();
  assert.ok(g.drops.some(x=>x.kind==='slotKey'));assert.equal(kijinSlotKeys.count(progress,2),1);
+ assert.ok(dropResult().includes('工房 → カード枠'));
+ assert.ok(dropResult().includes('slot-key-icon'));
+ assert.ok(slotsForge().includes('晶石の鍵'));
+ progress.openedCardSlots=0;assert.ok(slotsForge().includes('持っている鍵'));progress.openedCardSlots=1;
  assert.ok(slotRead(activeSlot).progress.slotKeys.held[id]);
  assert.equal(kijinSlotKeys.roll(progress,run.def.bosses[1],'bossHunt',()=>0),null);
 });

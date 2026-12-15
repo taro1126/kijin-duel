@@ -961,6 +961,10 @@ body:has(.battle-live) main>small{display:none}
 
 .slot-forge-checks.slot-key-list li{grid-template-columns:34px minmax(0,1fr) max-content}
 .slot-key-icon{width:30px;height:30px;color:#a7b9da}
-.slot-key-list .key-owned .slot-key-icon{color:#edc57d;filter:drop-shadow(0 0 4px #ffd67c70)}
+.slot-key-list .key-owned .slot-key-icon,.slot-key-drop .slot-key-icon{filter:drop-shadow(0 0 4px currentColor)}
+.slot-key-list li:not(.key-owned) .slot-key-icon{opacity:.65}
+.drop-panel .slot-key-drop{display:flex;align-items:center;gap:8px;padding:5px 0}
+.slot-key-drop small{font-weight:normal}
+.slot-key-stock h4{margin:.55em 0}
 .slot-key-list .key-owned strong{color:#c8e5ae}
 .slot-key-count{margin:0 0 7px}

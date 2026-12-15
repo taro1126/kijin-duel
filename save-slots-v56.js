@@ -112,14 +112,13 @@ function save(){
  globalThis.kijinRTA?.observe(progress);
  return activeSlot===null||slotWrite(activeSlot,progress,new Date().toISOString(),encodeCheckpoint(),activeRaw);
 }
-function openSlotAtTitle(i,race=false){
+function openSlotAtTitle(i){
  if(activeSlot!==null||!slotStorageKeys[i])return false;
  const original=slotState(i);
- if(race&&original.kind!=='empty')return false;
  if(original.kind!=='ready'&&original.kind!=='empty'){showTitle();return false}
  g=null;run=null;progress=original.progress||normalProgress(blankProgress());
  activeSlot=i;activeRaw=original.raw;setSaveFailure(null);
- if(race)globalThis.kijinRTA?.start(progress);
+ if(original.kind==='empty')globalThis.kijinRTA?.start(progress);
  if(original.kind==='empty'&&!save()){showTitle('新しいセーブを作成できませんでした。');return false}
  if(original.checkpoint){({g,run}=original.checkpoint);if(g)fight();else pickTrail("",false);return true}
  home();return true;
@@ -148,7 +147,7 @@ function showTitle(notice='',deletion=null){
     :'<div class="save-actions">'+
      (d||data.kind==='empty'?'<button type="button" data-save-slot="'+i+'">'+(data.checkpoint?'中断から再開':d?'つづきから':'はじめから')+'</button>':'')+
      (d||data.kind==='damaged'?'<button type="button" class="save-secondary" data-save-export="'+i+'">'+(d?'書き出す':'復旧用に書き出す')+'</button><button type="button" class="save-delete" data-save-delete="'+i+'" aria-label="セーブ '+(i+1)+' を削除">削除</button>'
-       :data.kind==='empty'?'<button type="button" class="save-secondary" data-save-import="'+i+'">読み込む</button>'+(globalThis.kijinRTA?'<button type="button" class="save-secondary" data-save-rta="'+i+'">RTAを始める</button>':''):'')+'</div>')+'</article>';
+       :data.kind==='empty'?'<button type="button" class="save-secondary" data-save-import="'+i+'">読み込む</button>':'')+'</div>')+'</article>';
  }).join('')+'</div><p class="muted">別の機種へは、書き出したファイルを空き枠に読み込む。中断中の戦闘は同じブラウザにだけ残る。</p>'+(globalThis.kijinRTA?.board(raceSlots,raceSlots.some(p=>p?.duelSeen[ODD_DUEL]))||'')+
  '<input type="file" id="save-import-file" accept=".json,application/json" hidden></section>';
 }
@@ -187,14 +186,14 @@ function downloadSave(raw,name){
 }
 function exportSlot(i){
  const rec=slotState(i);
- if(i===activeSlot||rec.kind==='ready'){const {rta,...transferable}=i===activeSlot?progress:rec.progress;downloadSave(JSON.stringify({format:slotFormat,version:1,progress:transferable},null,2),'kijin-duel-save-'+(i+1)+'.json')}
+ if(i===activeSlot||rec.kind==='ready'){const transferable=i===activeSlot?progress:rec.progress;downloadSave(JSON.stringify({format:slotFormat,version:1,progress:transferable},null,2),'kijin-duel-save-'+(i+1)+'.json')}
  else if(rec.kind==='damaged')downloadSave(rec.raw,'kijin-duel-recovery-'+(i+1)+'.json');
 }
 function importedProgress(raw){
  try{
   const obj=JSON.parse(raw);
   const p=obj?.format===slotFormat&&obj.version===1?normalProgress(obj.progress):null;
-  if(p)delete p.rta;return p;
+  return p;
  }catch{return null}
 }
 async function importToSlot(i,file){
@@ -215,7 +214,6 @@ function initSaveSlots(){
   if(b.hasAttribute('data-save-cancel')){cancelSlotDeletion();return}
   if(b.dataset.saveDelete!==undefined){requestSlotDeletion(Number(b.dataset.saveDelete));return}
   if(b.dataset.saveConfirm!==undefined){confirmSlotDeletion(Number(b.dataset.saveConfirm));return}
-  if(b.dataset.saveRta!==undefined){openSlotAtTitle(Number(b.dataset.saveRta),true);return}
   if(b.dataset.saveSlot!==undefined){openSlotAtTitle(Number(b.dataset.saveSlot));return}
   if(b.dataset.saveExport!==undefined){exportSlot(Number(b.dataset.saveExport));return}
   if(b.dataset.saveImport!==undefined){importSlot=Number(b.dataset.saveImport);root.querySelector('#save-import-file')?.click()}

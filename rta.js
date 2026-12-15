@@ -1,4 +1,4 @@
-/* Real elapsed time, confined to opt-in fresh saves. No pause or imported attempts. */
+/* Real elapsed time, started automatically for newly created save data. No pause. */
 const kijinRTA=(()=>{
  const key='kijin-duel:rta-bests-v1', maxTime=8640000000000000;
  const time=n=>Number.isSafeInteger(n)&&n>=0&&n<=maxTime;
@@ -60,7 +60,7 @@ const kijinRTA=(()=>{
   const b=bests(list);
   return '<details class="card rta-board"><summary>RTAの自己ベスト</summary><p>鬼神RTA：<strong>'+format(b.god)+'</strong>'+
     (revealOdd||b.odd!==null?' ・ 奇人RTA：<strong>'+format(b.odd)+'</strong>':'')+'</p>'+
-    '<small>RTAで新規作成したデータが対象。アプリを閉じている時間も含みます。記録はこのブラウザ内のみ。</small></details>';
+    '<small>作成時刻が残っているセーブが対象。アプリを閉じている時間も含みます。自己ベストはこのブラウザに保存します。</small></details>';
  }
  // Rerender safely updates any current clocks, including after returning from background.
  const tick=()=>document.querySelectorAll('[data-rta-clock]').forEach(el=>{

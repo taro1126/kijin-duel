@@ -1,7 +1,7 @@
 /* Each late card slot needs a distinct key from every boss in that region. */
 const kijinSlotKeys=(()=>{
  const config=Object.freeze({
-  2:{rate:.35,guarantee:5,region:'洞窟',label:'硝石の鍵',keys:[{id:7,name:'硝石の鍵・鉱脈'},{id:12,name:'硝石の鍵・晶洞'}]},
+  2:{rate:.35,guarantee:5,region:'洞窟',label:'晶石の鍵',keys:[{id:7,name:'晶石の鍵・鉱脈'},{id:12,name:'晶石の鍵・晶洞'}]},
   3:{rate:.20,guarantee:6,region:'冥界',label:'冥界の鍵',keys:[{id:8,name:'冥界の鍵・影王'},{id:17,name:'冥界の鍵・渡し守'},{id:18,name:'冥界の鍵・骸冠'}]}
  });
  const slotFor=new Map();
