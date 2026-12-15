@@ -1026,8 +1026,7 @@ body:has(.battle-live) main>small{display:none}
 .battle-loot li,.battle-loot .slot-key-drop{list-style:none;display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px;align-items:center;min-width:0;min-height:49px;padding:4px;border:1px solid #645361;border-radius:7px;background:#201b27}
 .battle-loot .slot-key-drop{grid-column:1/-1;grid-template-columns:44px 1fr}
 .battle-loot-art{height:38px;width:38px;display:grid;place-items:center;background:#342a3b;border-radius:4px}
-.battle-loot-material{width:31px;height:31px;fill:#647581;stroke:#d8d8c1;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
-.battle-loot-material.mat-plant{fill:#556f46;stroke:#c6d6a3}.battle-loot-material.mat-bone{fill:#8b7165;stroke:#e7d4ac}
+.battle-loot-material{display:block;width:34px;height:34px;object-fit:contain}
 .battle-loot-gear{height:36px;width:36px;object-fit:contain}
 .battle-loot .battle-loot-card{width:27px;height:36px;padding:0;border-radius:3px}
 .battle-loot-card .seal-emblem{bottom:2px;width:10px;min-width:0;height:10px;padding:0;font-size:7px}

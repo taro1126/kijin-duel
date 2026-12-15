@@ -921,6 +921,16 @@ check(()=>{
  showShop();assert.ok(rootMock.innerHTML.includes('道具屋の店員')&&rootMock.innerHTML.includes('いらっしゃい！'));
  assert.ok(!rootMock.innerHTML.includes('forgekeeper.webp'));
 });
+check(()=>{
+ assert.equal(materialArtKinds.length,cardRows.length);
+ assert.equal(new Set(materialArtKinds).size,11);
+ for(const [key,[name]] of cardRows.entries()){
+  g={drops:[{kind:'material',key,name,qty:2}]};
+  assert.ok(dropResult().includes('assets/materials/'+materialArtKinds[key]+'.svg'));
+  assert.ok(dropResult().includes(name+' ×2'));
+ }
+ assert.match(materialRewardArt(-1), /materials\/stone\.svg/);
+});
 console.log('PASS '+passed);
 
 

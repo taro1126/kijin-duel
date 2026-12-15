@@ -1505,18 +1505,22 @@ function dropWasSeen(item){
 function dropDetails(f){
  return f?'<div class="drop-panel"><h3>ドロップアイテム</h3><ul>' +monsterDropTable(f,cardRateMultiplier({b:progress.weapon,a:progress.armor})).map(item=>'<li><span>'+item.name+'</span> <small>'+({material:'素材',gear:'装備',card:'カード'}[item.kind])+' ・ '+(item.locked?'洞窟クリア後に解放':item.kind==='card'&&!ownedCardCount()?'森の初クリア後、工房で解放':percent.format(item.rate))+' ・ '+(dropWasSeen(item)?'入手済み':'未入手')+'</small></li>').join('')+'</ul></div>':'';
 }
-function materialRewardArt(name){
- const glyph=/苔|樹|毛|たてがみ|毛皮|繊維/.test(name)?['plant','m8 23c3-10 7-13 16-14-1 11-5 16-14 17m-3 3 12-13m-5 5 1-6m0 5 5 1']:
-  /牙|角|骨|貝|甲殻|毒針/.test(name)?['bone','M10 8q8-4 15 2l-3 8-6 8-8 3 3-8-3-6zM14 9l4 4-1 6']:
-  ['ore','M7 12 15 5l11 5 4 12-9 7-11-2-5-7zM7 12l12 2 7-4m-7 4-1 10 3 5m-3-5-8 3'];
- return '<svg class="battle-loot-material mat-'+glyph[0]+'" viewBox="0 0 35 35" aria-hidden="true" focusable="false"><path d="'+glyph[1]+'"/></svg>';
+// The categories follow stable material/drop IDs, not display names.
+const materialArtKinds=Object.freeze([
+ 'metal','bone','metal','plant','fur','bone','stone','dust','slime','fur','plant',
+ 'shell','fur','bone','fur','crystal','crystal','plant','crystal','metal','shell','bone',
+ 'bone','ember','bone','coin','bone','shell','coin','stone','ember','bone','shell'
+]);
+function materialRewardArt(key){
+ const kind=materialArtKinds[key]||'stone';
+ return '<img class="battle-loot-material" src="assets/materials/'+kind+'.svg" alt="" width="34" height="34">';
 }
 function dropResult(){
  if(!g.drops?.length)return '';
  return '<section class="drop-panel battle-loot" aria-label="戦利品"><h3>戦利品</h3><ul>'+g.drops.map(x=>{
   if(x.kind==='slotKey')return keyDropResult(x);
   const image=x.kind==='card'&&allMonsters[x.key]?sealedCardArt(x.key,'battle-loot-card'):
-   x.kind==='gear'&&typeof x.key==='string'&&/^[ab]\d+$/.test(x.key)&&itemFor(x.key)?gearArt(x.key[0],Number(x.key.slice(1)),'battle-loot-gear'):materialRewardArt(x.name);
+   x.kind==='gear'&&typeof x.key==='string'&&/^[ab]\d+$/.test(x.key)&&itemFor(x.key)?gearArt(x.key[0],Number(x.key.slice(1)),'battle-loot-gear'):materialRewardArt(x.key);
   const note=x.shards?'重複：カードの欠片 ＋'+x.shards:x.duplicate?'重複：'+x.salvage+' G に換金':x.kind==='gear'?'装備':x.kind==='card'?'カード':'素材'+(x.marked?' ・ 素材の目印':'');
   return '<li><span class="battle-loot-art" aria-hidden="true">'+image+'</span><span class="battle-loot-label"><strong>'+x.name+(x.kind==='material'?' ×'+(x.qty||1):'')+'</strong><small>'+note+'</small></span></li>';
  }).join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房にカード枠の拡張とカード交換が解放された。</p>':'')+'</section>';
