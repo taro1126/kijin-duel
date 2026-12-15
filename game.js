@@ -1,5 +1,5 @@
 
-const blades=[{name:'火紋の剣',spell:9,need:0,pierce:true,tip:'盾構えには必殺が通る。'},{name:'霜の剣',spell:8,need:1,interrupt:true,tip:'敵の大技に合わせると強い。'},{name:'月喰いの剣',spell:8,need:2,heal:4,tip:'減ったHPを取り返せる。'}];
+const blades=[{name:'火紋の剣',spell:9,need:0,pierce:true,tip:'盾構えには必殺が通る。'},{name:'霜の剣',spell:8,need:1,interrupt:true,interruptFx:'frost',tip:'敵の大技に合わせると強い。'},{name:'月喰いの剣',spell:8,need:2,heal:4,tip:'減ったHPを取り返せる。'}];
 const ABSOLUTE_FROST_BLADE=16,GOD_BLADE=18,GOD_ARMOR=18,ODD_BLADE=22,ODD_ARMOR=21;
 const STARTER_BLADE=21; // Appended so existing weapon IDs and upgrade flags stay intact.
 const foes=[
@@ -127,7 +127,7 @@ function step(g,a,rand=Math.random){
   if(m==='wall'&&!blade.pierce)hit=Math.ceil(hit/2);
   const stopped=Boolean(blade.interrupt&&d&&hit<g.foe);
   if(blade.interrupt)hurt=0;
-  if(g.b===ABSOLUTE_FROST_BLADE&&stopped)n.gearProc='frost';
+  if(stopped&&blade.interruptFx)n.gearProc=blade.interruptFx;
   const heal=healHp((blade.heal||0)+(perks.heal||0)+(blade.drain?Math.floor(Math.min(hit,g.foe)/2):0));
   msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(stopped?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
  }
@@ -1304,7 +1304,7 @@ Object.entries(addedGear).forEach(([type,rows])=>rows.forEach(([name,power,bonus
  if(recipe)forgeRecipes.push({id,recipe,price:forgePrices[id]??(type==='b'?12+power*9:12+power*6)});
 }));
 // A guaranteed first-win reward from the fourth duel; append without changing weapon IDs.
-blades.push({name:'絶霜の剣',attack:5,spell:14,cost:3,interrupt:true,drop:true,tip:'必殺の気力消費は3。敵の大振りを止めよう。'});
+blades.push({name:'絶霜の剣',attack:5,spell:14,cost:3,interrupt:true,interruptFx:'frost',drop:true,tip:'必殺の気力消費は3。敵の大振りを止めよう。'});
 // The rapier's damage is unchanged by a shield on normal attacks only.
 blades.push({name:'穿盾の細剣',attack:2,spell:8,cost:3,attackPierce:true,drop:true,tip:'敵の盾構えにも、通常攻撃がそのまま通る。'});
 forgeRecipes.push({id:'b17',recipe:[[11,3],[19,2]],price:48});

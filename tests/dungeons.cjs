@@ -884,7 +884,9 @@ check(()=>{
  assert.ok(faceoff(stopped,foes[0],true).includes('gear-proc-frost'));assert.ok(faceoff(stopped,foes[0],true).includes('frost-crystals'));assert.ok(!faceoff(stopped,foes[0]).includes('gear-proc-frost'));
  assert.equal(step({...ice,nextMove:'wall'},'spell',()=>.5).gearProc,null);
  assert.equal(step({...ice,foe:1},'spell',()=>.5).gearProc,null);
- assert.equal(step({...ice,b:1},'spell',()=>.5).gearProc,null);
+ assert.equal(step({...ice,b:1},'spell',()=>.5).gearProc,'frost');
+ assert.equal(step({...ice,b:1,nextMove:'wall'},'spell',()=>.5).gearProc,null);
+ assert.equal(step({...ice,b:STARTER_BLADE},'spell',()=>.5).gearProc,null);
  assert.equal(step(stopped,'guard',()=>.5).gearProc,null);
  const echo={...fresh(0,ODD_BLADE),foe:99,mp:12,nextMove:'jab',lastAction:'spell'};
  const echoed=step(echo,'attack',()=>.5);assert.equal(echoed.gearProc,'echo');
