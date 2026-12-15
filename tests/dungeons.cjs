@@ -862,6 +862,21 @@ check(()=>{
  showCatalog('weapon');assert.ok(!rootMock.innerHTML.includes('奇人の残響刀'));
  showCatalog('armor');assert.ok(!rootMock.innerHTML.includes('奇人の面影衣'));
 });
+check(()=>{
+ startNew();const ice={...fresh(0,ABSOLUTE_FROST_BLADE),foe:99,mp:12,nextMove:'heavy'};
+ const stopped=step(ice,'spell',()=>.5);assert.equal(stopped.gearProc,'frost');assert.equal(stopped.turnDamage.received,0);
+ assert.ok(faceoff(stopped,foes[0],true).includes('gear-proc-frost'));assert.ok(!faceoff(stopped,foes[0]).includes('gear-proc-frost'));
+ assert.equal(step({...ice,nextMove:'wall'},'spell',()=>.5).gearProc,null);
+ assert.equal(step({...ice,foe:1},'spell',()=>.5).gearProc,null);
+ assert.equal(step({...ice,b:1},'spell',()=>.5).gearProc,null);
+ assert.equal(step(stopped,'guard',()=>.5).gearProc,null);
+ const echo={...fresh(0,ODD_BLADE),foe:99,mp:12,nextMove:'jab',lastAction:'spell'};
+ const echoed=step(echo,'attack',()=>.5);assert.equal(echoed.gearProc,'echo');
+ assert.ok(faceoff(echoed,foes[0],true).includes('gear-proc-echo'));
+ assert.equal(step({...echo,nextMove:'wall'},'attack',()=>.5).gearProc,null);
+ assert.equal(step({...echo,lastAction:'guard'},'attack',()=>.5).gearProc,null);
+ assert.equal(step(echo,'spell',()=>.5).gearProc,null);
+});
 console.log('PASS '+passed);
 
 

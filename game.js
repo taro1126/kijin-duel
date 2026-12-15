@@ -1,6 +1,6 @@
 
 const blades=[{name:'火紋の剣',spell:9,need:0,pierce:true,tip:'盾構えには必殺が通る。'},{name:'霜の剣',spell:8,need:1,interrupt:true,tip:'敵の大技に合わせると強い。'},{name:'月喰いの剣',spell:8,need:2,heal:4,tip:'減ったHPを取り返せる。'}];
-const GOD_BLADE=18,GOD_ARMOR=18,ODD_BLADE=22,ODD_ARMOR=21;
+const ABSOLUTE_FROST_BLADE=16,GOD_BLADE=18,GOD_ARMOR=18,ODD_BLADE=22,ODD_ARMOR=21;
 const STARTER_BLADE=21; // Appended so existing weapon IDs and upgrade flags stay intact.
 const foes=[
 {name:'灰盾の番兵',rank:'common',symbol:'盾',hp:12,quote:'「構えたらためる。盾を下ろしたら攻める。それだけだ」',script:['wall','jab','jab','wall','jab']},
@@ -78,7 +78,7 @@ function planIntent(g,rand=Math.random){
 function intent(g){return g.nextMove||planIntent(g)}
 function step(g,a,rand=Math.random){
  if(g.end||(!['attack','charge','guard','spell'].includes(a)&&!(a==='wait'&&g.flickFoe))||(a==='spell'&&g.mp<spellCost(g)))return g;
- const n={...g,logs:[...g.logs]}, m=g.nextMove||planIntent(g,rand), raw=foeDamage(foeOf(g),m,g.turn), armor=armors[g.a];
+ const n={...g,logs:[...g.logs],gearProc:null}, m=g.nextMove||planIntent(g,rand), raw=foeDamage(foeOf(g),m,g.turn), armor=armors[g.a];
  const d=rollDamage(raw,rand),atk=attackGrowth(g.lv),perks=g.perks||{},blade=effectiveWeapon(g.b);
  let msg=a==='wait'?'時間切れ。':'',hit=0,hurt=d;
  const addKi=(amount)=>{const before=n.mp;n.mp=Math.min(MP_MAX,before+amount);return n.mp-before};
@@ -99,6 +99,7 @@ function step(g,a,rand=Math.random){
   const echo=m!=='wall'&&g.lastAction==='spell'?(blade.afterSpell||0):0;
   hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower+chain+finish+charged+echo,rand);
   msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'')+(chain?' 連撃！':'')+(finish?' 追い打ち！':'')+(charged?' ため斬り！':'')+(echo?' 残響斬り！':'');
+  if(g.b===ODD_BLADE&&echo&&hit>0)n.gearProc='echo';
   if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained)msg+=' 気力＋'+gained+'。'}
  }
  if(a==='charge'){
@@ -119,9 +120,11 @@ function step(g,a,rand=Math.random){
   const boost=g.c===2?3:g.c===3&&g.mp===MP_MAX?8:0, surge=blade.surge&&g.mp>=blade.surge.at?blade.surge.bonus:0;
   hit=rollDamage(blade.spell+atk+boost+surge+(perks.spell||0),rand);
   if(m==='wall'&&!blade.pierce)hit=Math.ceil(hit/2);
+  const stopped=Boolean(blade.interrupt&&d&&hit<g.foe);
   if(blade.interrupt)hurt=0;
+  if(g.b===ABSOLUTE_FROST_BLADE&&stopped)n.gearProc='frost';
   const heal=healHp((blade.heal||0)+(perks.heal||0)+(blade.drain?Math.floor(Math.min(hit,g.foe)/2):0));
-  msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(blade.interrupt&&d?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
+  msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(stopped?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
  }
  const lastStand=g.hp*2<=g.max?(armor.lastStand||0):0;
  hurt=Math.max((a==='charge'&&d&&chargeRisk(g)>0)?1:0,hurt-armor.flat-lastStand-(perks.def||0)-(g.c===4&&g.hp*2<=g.max?1:0));
@@ -231,11 +234,16 @@ function displayArt(set,i,label){return '<figure class="sprite-card">'+art(set,i
 function damagePop(value,kind){
  return value>0?'<span class="damage-pop damage-'+kind+'">−'+value+'</span>':'';
 }
-function faceoff(g,f){
+function gearProcArt(proc){
+ if(proc==='frost')return '<svg class="gear-proc gear-proc-frost" viewBox="0 0 130 45" aria-hidden="true" focusable="false"><path class="frost-branches" d="M9 38 40 36l19-7 20 6 35 2M29 36l-7-9m29 5-9-12m22 10 3-13 9-8m4 25 11-9m8 10 10-6"/><path class="frost-spires" d="m39 35 4-17 6 15zm20-4 8-23 4 22zm23 3 9-11-1 13z"/></svg>';
+ if(proc==='echo')return '<svg class="gear-proc gear-proc-echo" viewBox="0 0 130 95" aria-hidden="true" focusable="false"><path class="echo-cut" d="M18 77Q52 59 113 15 74 64 18 77Z"/><path class="echo-trail" d="M14 82Q53 66 110 25 68 69 14 82Z"/></svg>';
+ return '';
+}
+function faceoff(g,f,animateGear=false){
  const flash=g.turnDamage&&(g.lastAction==='guard'&&g.a===GOD_ARMOR&&hasGodEngraving('a18')?'ward':(g.lastAction==='attack'||g.lastAction==='spell')&&g.b===GOD_BLADE&&hasGodEngraving('b18')?'slash':'');
  const sprite=art('figures',enemySprites[f.name])||'<span class="badge" aria-hidden="true">'+f.symbol+'</span>';
  return '<div class="faceoff" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+art('figures',heroSprite(g.c??0))+
- (flash?'<span class="god-engraving-flash '+flash+'"></span>':'')+damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist">'+sprite+
+ (flash?'<span class="god-engraving-flash '+flash+'"></span>':'')+damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist">'+sprite+(animateGear?gearProcArt(g.gearProc):'')+
  damagePop(g.turnDamage?.dealt,'dealt')+'<figcaption>'+f.name+'</figcaption></figure></div>';
 }
 function defeatBanner(g){
@@ -250,6 +258,7 @@ function encodeCheckpoint(){
  const combat=g&&(!g.end||(g.end==='win'&&(stage||g.endless||Number.isInteger(g.intruder))));
  if(!stage&&!combat)return null;
  const player=combat?{...g,logs:g.logs.slice(0,24)}:null;
+ if(player)delete player.gearProc;
  if(player?.endless){
   const {wins,previous,previousBoss}=g.endless;
   player.endless={wins,previous:allMonsters.indexOf(previous),previousBoss:allMonsters.indexOf(previousBoss)};
@@ -544,13 +553,13 @@ function inlineBattleLog(g){
   '<p id="result" role="status" class="battle-feed-message">'+g.logs[0]+'</p></div>'+
   (older.length?'<ol class="battle-feed-history">'+older.map((line,i)=>'<li><small>第 '+(g.turn-i-1)+' 手</small><span>'+line+'</span></li>').join('')+'</ol>':'')+'</section>';
 }
-function fight(focus){
+function fight(focus,animateGear=false){
  const entering=!root.querySelector?.('.battle-screen');
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn);
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
  const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
  const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
- root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.end?'':'battle-live ')+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'">'+(g.end?'':'<div class="battle-stage">')+'<div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><div class="encounter-tools">'+(g.end?'':'<button type="button" data-battle-panel="log" aria-haspopup="dialog" aria-label="戦闘ログ・中断">ログ</button>')+'<button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div></div><div class="encounter-name"><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+'</div>'+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g)+faceoff(g,f)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
+ root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.end?'':'battle-live ')+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'">'+(g.end?'':'<div class="battle-stage">')+'<div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><div class="encounter-tools">'+(g.end?'':'<button type="button" data-battle-panel="log" aria-haspopup="dialog" aria-label="戦闘ログ・中断">ログ</button>')+'<button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div></div><div class="encounter-name"><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+'</div>'+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g) +faceoff(g,f,animateGear)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
  (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
  (g.rtaFinish?'<p class="gold rta-finish" role="status">'+g.rtaFinish+'</p>':'')+
  (g.breakRoll!==undefined?'<p class="gold" role="status">限界突破の印（'+percent.format(g.breakRoll)+'）：'+(g.breakAward?'獲得！':'今回は落ちなかった')+'</p>':'')+
@@ -650,7 +659,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
   if(g.endless){
    if(g.end==='win')g.endless.wins++;
    if(g.end==='loss')finishEndless(g);
-   save();fight(b.dataset.act);return;
+   save();fight(b.dataset.act,true);return;
  }if(g.end==='win'){
    g.gold=earnGold(g);
    const before=heroes.map((_,i)=>eligibleHero(i));const beforeStep=campaignNext().key;let xp;if(g.run){xp=winTrail()}else if(g.targeted){xp=foeOf(g).xp||2}else if(g.wild){progress.wildWins[g.e]=(progress.wildWins[g.e]||0)+1;xp=wild[g.e].xp}
@@ -688,7 +697,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
    g.intruder=rollInvasion(g,rand);
    const prev=progress.xp;progress.xp=Math.min(levels.at(-1),prev+xp);g.reward=progress.xp-prev;
    if(level(progress.xp)>level(prev))g.levelUp=level(progress.xp);g.unlocked=heroes.filter((_,i)=>!before[i]&&eligibleHero(i)).map(x=>x.name)
- }g.rng=rand.seed();save();fight(b.dataset.act)}
+ }g.rng=rand.seed();save();fight(b.dataset.act,true)}
 });
 
 

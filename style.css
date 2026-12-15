@@ -986,3 +986,15 @@ body:has(.battle-live) main>small{display:none}
 .rift-gear-image{display:block;width:63px;height:73px;object-fit:contain}
 .rift-gear-record>div{min-width:0}
 .rift-gear-record .gear-stats{margin:.25rem 0}
+
+.gear-proc{pointer-events:none;position:absolute;left:50%;width:88%;max-width:130px;overflow:visible;z-index:1;transform:translateX(-50%)}
+.gear-proc-frost{bottom:1.5rem;animation:gear-frost .48s ease-out both}
+.frost-branches{fill:none;stroke:#bbebfd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #65c7fb)}
+.frost-spires{fill:#bdedff;fill-opacity:.8;stroke:#e8faff;stroke-width:1}
+.gear-proc-echo{bottom:1.6rem}
+.echo-cut,.echo-trail{fill:#e9d1ff;stroke:#b593dc;stroke-width:1.3;animation:gear-echo .37s ease-out both;filter:drop-shadow(0 0 3px #9579ce)}
+.echo-trail{fill:#b98fef;animation-delay:.09s;transform:translateY(3px)}
+@keyframes gear-frost{0%{opacity:0;scale:.7 .55}24%{opacity:.93;scale:1}76%{opacity:.42}100%{opacity:0}}
+@keyframes gear-echo{0%{opacity:0}20%{opacity:.9}100%{opacity:0}}
+.reduce-effects .gear-proc{display:none}
+@media(prefers-reduced-motion:reduce){.gear-proc{display:none}}
