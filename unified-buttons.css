@@ -1,0 +1,62 @@
+/* Grimoire bevel for ordinary controls. Illustrated and color-coded controls keep their own chrome. */
+:where(main,dialog) button:where(:not(
+  :disabled,[aria-disabled="true"],[data-game-audio],
+  .opening-screen button,.hub-tools button,.adventure-places button,
+  .loadout-door,.rift-door,.catalog-tile,.altar-tile,.equip-choice,.equip-slot,.gear-dock,
+  .forge-tile,.trail-portrait,.battle-loadout,.turn-command,.result-action,
+  .flick-option,[data-flick-move],[data-turn-dir],
+  .save-delete,.save-delete-final,[data-save-delete],[data-save-confirm],
+  [data-forge-close],[data-equip-close]
+)){
+  border-top-color:#b49467;
+  border-bottom-color:#684b3d;
+  background-image:linear-gradient(180deg,#ead1a21c 0%,#e6c59306 50%,#160f2119 51%,#160f214f 100%);
+  box-shadow:inset 0 1px 0 #f4d4a14d,inset 0 -2px 0 #1a101bbf,0 2px 0 #18101b,0 3px 5px #110b1773;
+  text-shadow:0 1px 1px #251521;
+}
+:where(main,dialog) button:where(:not(
+  :disabled,[aria-disabled="true"],[data-game-audio],
+  .opening-screen button,.hub-tools button,.adventure-places button,
+  .loadout-door,.rift-door,.catalog-tile,.altar-tile,.equip-choice,.equip-slot,.gear-dock,
+  .forge-tile,.trail-portrait,.battle-loadout,.turn-command,.result-action,
+  .flick-option,[data-flick-move],[data-turn-dir],
+  .save-delete,.save-delete-final,[data-save-delete],[data-save-confirm],
+  [data-forge-close],[data-equip-close]
+)):where([aria-pressed="true"],[aria-current="page"],[aria-selected="true"]){
+  box-shadow:inset 0 1px 0 #f4d4a166,inset 0 -2px 0 #1a101baf,0 1px 0 #18101b,0 2px 4px #110b1766;
+}
+@media (hover:hover) {
+  :where(main,dialog) button:where(:not(
+  :disabled,[aria-disabled="true"],[data-game-audio],
+  .opening-screen button,.hub-tools button,.adventure-places button,
+  .loadout-door,.rift-door,.catalog-tile,.altar-tile,.equip-choice,.equip-slot,.gear-dock,
+  .forge-tile,.trail-portrait,.battle-loadout,.turn-command,.result-action,
+  .flick-option,[data-flick-move],[data-turn-dir],
+  .save-delete,.save-delete-final,[data-save-delete],[data-save-confirm],
+  [data-forge-close],[data-equip-close]
+)):hover{
+    box-shadow:inset 0 1px 0 #f6d6a77d,inset 0 -2px 0 #211525b5,0 2px 0 #18101b,0 3px 6px #110b1780;
+  }
+}
+:where(main,dialog) button:where(:not(
+  :disabled,[aria-disabled="true"],[data-game-audio],
+  .opening-screen button,.hub-tools button,.adventure-places button,
+  .loadout-door,.rift-door,.catalog-tile,.altar-tile,.equip-choice,.equip-slot,.gear-dock,
+  .forge-tile,.trail-portrait,.battle-loadout,.turn-command,.result-action,
+  .flick-option,[data-flick-move],[data-turn-dir],
+  .save-delete,.save-delete-final,[data-save-delete],[data-save-confirm],
+  [data-forge-close],[data-equip-close]
+)):active{
+  box-shadow:inset 0 2px 3px #170e1c95,inset 0 -1px 0 #3e2a3a74,0 1px 1px #120d16c4;
+}
+@media(prefers-reduced-motion:no-preference) {
+  :where(html:not(.reduce-effects)) :where(main,dialog) button:where(:not(
+  :disabled,[aria-disabled="true"],[data-game-audio],
+  .opening-screen button,.hub-tools button,.adventure-places button,
+  .loadout-door,.rift-door,.catalog-tile,.altar-tile,.equip-choice,.equip-slot,.gear-dock,
+  .forge-tile,.trail-portrait,.battle-loadout,.turn-command,.result-action,
+  .flick-option,[data-flick-move],[data-turn-dir],
+  .save-delete,.save-delete-final,[data-save-delete],[data-save-confirm],
+  [data-forge-close],[data-equip-close]
+)):active{translate:0 1px}
+}

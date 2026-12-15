@@ -970,11 +970,9 @@ body:has(.battle-live) main>small{display:none}
 .slot-key-count{margin:0 0 7px}
 
 .forest-card-event{text-align:center;overflow:hidden}
-.forest-card-scene{position:relative;margin-bottom:.75rem}
-.forest-card-scene img{display:block;max-height:150px;object-fit:cover;width:100%}
-.forest-card-scene .kicker{position:absolute;inset:auto 0 0;margin:0;padding:14px 6px 8px;background:linear-gradient(transparent,#211715f2);text-shadow:0 1px 2px #130e0b}
-.forest-card-event h2{margin:.4rem 0}
-.forest-card-event blockquote{margin:.65rem auto;max-width:24em;font-family:serif;line-height:1.65;color:#e9dabc}
+.forest-card-kicker{margin:0;color:#e9c990}
+.forest-card-event h2{margin:.28rem 0 .55rem}
+
 .forest-card-event figure{margin:.7rem auto}
 .forest-card-event .forest-card-art{width:clamp(92px,29vw,126px);margin:auto;filter:drop-shadow(0 3px 12px #d89b4c48)}
 .forest-card-event figcaption{margin-top:.55rem}
@@ -1036,3 +1034,18 @@ body:has(.battle-live) main>small{display:none}
 .battle-result-log{margin:12px 2px 2px;color:var(--quiet);font-size:.8rem}
 .battle-result-log summary{cursor:pointer;padding:6px 0}.battle-result-log p{margin:5px 0}
 .trail-clear-title{margin:.65rem 0 .3rem}
+
+.merchant-scene{position:relative;display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);isolation:isolate;align-items:end;min-height:clamp(126px,32vw,162px);overflow:hidden;margin:0 0 11px;border:1px solid #7a5b43;border-radius:10px;background:#292021;padding:11px}
+.merchant-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#160f15a3,transparent 70%);box-shadow:inset 0 0 20px #1c111583;z-index:-1;pointer-events:none}
+.merchant-backdrop{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.merchant-character{position:absolute;left:18.5%;bottom:-3px;z-index:0;width:auto;height:100%;aspect-ratio:1;max-width:none;transform:translateX(-50%);object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 2px 4px #180b0a)}
+.merchant-dialogue{grid-column:2;z-index:1;position:relative;padding:7px 9px 8px;border:1px solid #a77f52;border-radius:7px;background:linear-gradient(150deg,#29202bee,#1c1721f2);box-shadow:0 2px 5px #110d16b0,inset 0 0 0 2px #17121d88;text-align:left}
+.merchant-dialogue::before{content:'';position:absolute;left:-5px;bottom:16px;background:#261f29;border-bottom:1px solid #a77f52;border-left:1px solid #a77f52;width:8px;height:8px;transform:rotate(45deg)}
+.merchant-speaker{font-weight:650;font-size:.72rem;letter-spacing:.07em;color:#eac591;line-height:1.2;margin:0 0 4px}
+.merchant-dialogue blockquote{margin:0;font-family:serif;font-size:clamp(.82rem,3.1vw,.99rem);line-height:1.45;color:#faeedc;overflow-wrap:anywhere}
+.merchant-scene-shop{grid-template-columns:minmax(0,62%) minmax(0,1fr)}
+.merchant-scene-shop .merchant-dialogue{grid-column:1}
+.merchant-scene-shop .merchant-dialogue::before{left:auto;right:-5px;transform:rotate(225deg)}
+.merchant-scene-shop .merchant-backdrop{object-position:72% center}
+.merchant-help{margin:-2px 0 10px;font-size:.8rem;color:var(--quiet)}
+.forest-card-event .merchant-scene{min-height:clamp(150px,39vw,182px)}

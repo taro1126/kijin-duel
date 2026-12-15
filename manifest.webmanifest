@@ -6,7 +6,7 @@
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#171420",
   "theme_color": "#211a2c",
   "icons": [

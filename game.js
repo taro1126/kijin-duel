@@ -481,10 +481,15 @@ function home(){
  adventureHome()+catalogHome();
 }
 function forestCardPending(){return dungeonClearCount('forest')>0&&!ownedCardCount()}
+function merchantScene(venue,quote){
+ const forge=venue==='forge',speaker=forge?'工房の店主':'道具屋の店員';
+ return '<section class="merchant-scene merchant-scene-'+venue+'" aria-label="'+speaker+'の一言">'+roomArt(venue,'merchant-backdrop')+
+  (forge?'<img class="merchant-character" src="assets/characters/forgekeeper.webp" alt="" width="176" height="202">':'')+
+  '<div class="merchant-dialogue"><p class="merchant-speaker">'+speaker+'</p><blockquote>'+quote+'</blockquote></div></section>';
+}
 function showForestCard(){
- root.innerHTML=homeNavigation()+'<section class="card forest-card-event" aria-labelledby="forest-card-title"><div class="forest-card-scene">'+
- roomArt('forge','room-banner')+'<p class="kicker">森からの帰還 ／ 工房</p></div>'+
- '<h2 id="forest-card-title">最初の一枚</h2><blockquote>「森を抜けたか。なら、そろそろこれを使いな。守り方を知ってる奴にこそ、役に立つ一枚だ」</blockquote>'+
+ root.innerHTML=homeNavigation()+'<section class="card forest-card-event" aria-labelledby="forest-card-title"><p class="kicker forest-card-kicker">森からの帰還 ／ 工房</p>'+
+ '<h2 id="forest-card-title">最初の一枚</h2>'+merchantScene('forge','森を抜けたか。これを持っていけ。守りを知ってる奴には、役に立つ一枚だ。')+
  '<figure>'+sealedCardArt(0,'forest-card-art')+'<figcaption><strong>'+cardName(0)+'</strong><small>'+cardRows[0][3]+'</small></figcaption></figure>'+
  '<button type="button" data-forest-card>カードを受け取る</button></section>';
  root.querySelector('[data-forest-card]')?.focus({preventScroll:true});
@@ -1783,7 +1788,7 @@ function materialList(){
 }
 function showForge(fromLoadout=false){
  if(!forgeTabOpen(forgeTab))forgeTab='b';
- root.innerHTML='<section class="card forge"><div class="catalog-top">'+(fromLoadout?'<button data-loadout-open>← 装備</button>':'<button data-home>← 拠点</button>')+'<h2>工房</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('forge','room-banner')+
+ root.innerHTML='<section class="card forge"><div class="catalog-top">'+(fromLoadout?'<button data-loadout-open>← 装備</button>':'<button data-home>← 拠点</button>')+'<h2>工房</h2><span class="purse">'+goldText()+'</span></div>'+merchantScene('forge','素材があるなら見せてみな。何が作れるか、見てやる。')+
   '<nav class="forge-tabs" aria-label="工房のカテゴリ">'+Object.entries(forgeTabs).filter(([key])=>forgeTabOpen(key)).map(([key,label])=>
    '<button type="button" data-forge-tab="'+key+'" aria-pressed="'+(forgeTab===key)+'">'+label+'</button>'
   ).join('')+'</nav><details class="forge-materials" '+(forgeTab==='exchange'?'hidden':'')+'><summary>素材袋</summary><ul class="material-bag">'+materialList()+'</ul></details>'+
@@ -1953,7 +1958,7 @@ function switchShop(tab){
  pane.innerHTML=shopControls();
 }
 function showShop(){
- root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+roomArt('shop','room-banner')+'<p>勝利で稼いだゴールドで買い物。森・洞窟・冥界を初クリアすると品ぞろえが増える。</p>'+
+ root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+merchantScene('shop','いらっしゃい！ 薬の支度はできてる？')+'<p class="merchant-help">森・洞窟・冥界を初クリアすると品ぞろえが増える。</p>'+
   '<nav class="forge-tabs" aria-label="道具屋のカテゴリ">'+Object.entries(shopTabs).map(([key,label])=>'<button type="button" data-shop-tab="'+key+'" aria-pressed="'+(shopTab===key)+'">'+label+'</button>').join('')+'</nav>'+
   transactionStatus()+'<div id="shop-pane">'+shopControls()+'</div></section>';
  root.querySelector('[data-home]')?.focus();

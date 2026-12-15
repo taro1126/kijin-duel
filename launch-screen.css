@@ -1,0 +1,16 @@
+
+/* Matches the system startup bitmap and the short standalone-only transition. */
+#launch-splash{display:none}
+html.app-cold-start #launch-splash,#launch-splash.launch-art-only{
+ position:fixed;inset:0;z-index:10000;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 46%,#392840 0%,#261c32 34%,#181423 59%,#14111c 85%);
+ color:#f2dbac;opacity:1
+}
+html.app-cold-start #launch-splash.is-ready{opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
+#launch-splash::before{content:"";position:absolute;inset:16px;z-index:-1;border:1px solid #b98a534b;outline:1px solid #b98a5321;outline-offset:-6px;border-radius:5px}
+.launch-brand{width:min(79vw,400px);text-align:center;transform:translateY(-3vh)}
+.launch-blades{width:100%;aspect-ratio:750/299;overflow:hidden;-webkit-mask-image:linear-gradient(#000 0 85%,transparent 99%);mask-image:linear-gradient(#000 0 85%,transparent 99%)}
+.launch-blades img{display:block;width:100%;height:auto}
+.launch-wordmark{margin:-1px auto 0;display:grid;place-items:center;width:100%;min-height:clamp(51px,17vw,89px);background:url("assets/ui/title-cartouche.svg") center/100% 100% no-repeat;font:700 clamp(29px,10vw,56px)/1 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.095em;text-indent:.095em;color:#f0d7a2;text-shadow:0 1px #452a27,0 3px 8px #120e1e;white-space:nowrap}
+.launch-divider{width:49%;height:1px;margin:16px auto 0;background:linear-gradient(90deg,transparent,#ba905b,transparent)}
+@media(prefers-reduced-motion:reduce){html.app-cold-start #launch-splash.is-ready{transition:none}}
