@@ -230,7 +230,7 @@ check(()=>{
  assert.equal(by('enemy',25).number,by('card',25).number);assert.equal(by('enemy',25).name,'冥府の渡し守');
  assert.equal(catalogDisplay('enemy').find(s=>s.label==='洞窟').items.at(-1).id,20);
  assert.ok(!showLockedEnemy());
- assert.ok(campaignHome().includes('次の目標'));progress.best={0:1,1:1,2:1};progress.dungeonClears={forest:1,cave:1,underworld:1};assert.equal(campaignHome(),'');assert.equal(campaignNext().key,'hunt');
+ assert.ok(campaignHome().includes('次の目標'));progress.best={0:1,1:1,2:1};progress.dungeonClears={forest:1,cave:1,underworld:1};assert.ok(campaignHome().includes('闘技場の続き'));assert.equal(campaignNext().key,'hunt');
  function showLockedEnemy(){showCatalog('enemy',false);return rootMock.innerHTML.includes('冥府の渡し守')}
 });
 check(()=>{
@@ -276,7 +276,12 @@ check(()=>{
 });
 check(()=>{
  startNew();progress.cards[0]=1;progress.loot.a11=true;begin(0);g.foe=1;g.nextMove='wall';
- const rand=Math.random;try{Math.random=()=>0;finish()}finally{Math.random=rand}
+ const rates=monsterDropTable(foes[0]).map(x=>x.rate);
+ for(let seed=0;seed<100000;seed++){
+  const rand=turnRandom(seed);step({...g,nextMove:'jab'},'attack',rand);
+  if(rates.every(rate=>rand()<rate)){g.rng=seed;break}
+ }
+ finish();
  const sale=g.drops.find(x=>x.kind==='gear');assert.ok(sale.duplicate&&sale.salvage>0);
  assert.equal(g.gold,16+sale.salvage);assert.equal(progress.gold,g.gold);assert.equal(g.reward,3);
  assert.equal(progress.cards[0],1);assert.equal(progress.cardShards,1);assert.ok(progress.loot.a11);assert.ok(rootMock.innerHTML.includes('カードの欠片 ＋1'));
@@ -617,7 +622,7 @@ check(()=>{
 check(()=>{
  showTitle();
  const other=slotRead(0)?.progress?.xp;
- slotWrite(1,{...blankProgress(),xp:17});slotWrite(2,{...blankProgress(),xp:20});
+ for(const [i,xp] of [[1,17],[2,20]])localStorage.setItem(slotStorageKeys[i],JSON.stringify({progress:{...blankProgress(),xp}}));
  showTitle();
  const click=data=>rootMock.listeners.click({target:{closest:()=>({dataset:data,hasAttribute:k=>k==='data-save-cancel'&&data.saveCancel!==undefined})}});
  assert.ok(rootMock.innerHTML.includes('data-save-delete="1"'));
@@ -647,11 +652,87 @@ check(()=>{
  assert.equal(elapsed.turn,1);assert.ok(elapsed.hp<blocked.hp);
  assert.ok(elapsed.logs[0].includes('時間切れ'));
 });
+
+check(()=>{
+ showTitle();const key=slotStorageKeys[1],orig=localStorage.getItem(key),broken='{"progress":';
+ localStorage.setItem(key,broken);showTitle();
+ assert.equal(slotState(1).kind,'damaged');assert.ok(rootMock.innerHTML.includes('読み込めない枠'));
+ assert.ok(!rootMock.innerHTML.includes('data-save-slot="1"')&&!rootMock.innerHTML.includes('data-save-import="1"'));
+ assert.equal(openSlotAtTitle(1),false);let rescued;
+ const old=downloadSave;downloadSave=(raw,name)=>rescued={raw,name};try{exportSlot(1)}finally{downloadSave=old}
+ assert.equal(rescued.raw,broken);assert.ok(rescued.name.includes('recovery'));
+ assert.equal(localStorage.getItem(key),broken);localStorage.setItem(key,orig);
+});
+check(()=>{
+ showTitle();openSlotAtTitle(0);startNew();progress.best[0]=1;progress.supplies.heal=1;startTrail('forest');
+ const resume=()=>{showTitle();assert.equal(openSlotAtTitle(0),true)};
+ const choices=run.options.join();resume();assert.equal(run.options.join(),choices);assert.equal(g,null);
+ beginTrail(run.options[0]);click({act:'guard'});
+ const turn=JSON.stringify([g.e,g.turn,g.hp,g.mp,g.foe,g.nextMove,g.rng,g.logs]);
+ resume();assert.equal(JSON.stringify([g.e,g.turn,g.hp,g.mp,g.foe,g.nextMove,g.rng,g.logs]),turn);
+ finish();const wonGold=progress.gold,wonXp=progress.xp;
+ resume();assert.equal(g.end,'win');click({act:'attack'});assert.equal(progress.gold,wonGold);assert.equal(progress.xp,wonXp);
+ click({},'data-next');run.hp=10;assert.equal(useSupply('heal'),true);
+ resume();assert.equal(run.hp,18);assert.equal(progress.supplies.heal,0);assert.equal(useSupply('heal'),false);
+ click({},'data-home');resume();assert.equal(run,null);assert.equal(g,null);
+});
+check(()=>{
+ startNew();progress.best[FINAL_DUEL]=1;startEndless();finish();click({},'data-endless-next');
+ const state=JSON.stringify([g.endless.wins,g.endless.foe,g.hp,g.mp,g.rng,g.nextMove]);
+ showTitle();assert.equal(openSlotAtTitle(0),true);assert.equal(JSON.stringify([g.endless.wins,g.endless.foe,g.hp,g.mp,g.rng,g.nextMove]),state);
+ assert.equal(g.endless.previous,allMonsters.find(f=>f.name===g.endless.foe.name));
+ g.hp=1;g.nextMove='heavy';click({act:'charge'});assert.equal(g.end,'loss');assert.equal(progress.endlessRecords.length,1);
+ showTitle();openSlotAtTitle(0);assert.equal(g,null);assert.equal(progress.endlessRecords.length,1);
+});
+check(()=>{
+ const key=slotStorageKeys[0],before=localStorage.getItem(key),write=localStorage.setItem;
+ localStorage.setItem=()=>{throw Error('quota')};
+ try{progress.gold=80;assert.equal(save(),false);assert.equal(saveFailure,'storage');assert.equal(localStorage.getItem(key),before)}finally{localStorage.setItem=write}
+ assert.equal(save(),true);assert.equal(saveFailure,null);
+ const other=JSON.stringify({progress:{xp:45}});localStorage.setItem(key,other);
+ assert.equal(save(),false);assert.equal(saveFailure,'changed');assert.equal(localStorage.getItem(key),other);
+ showTitle();openSlotAtTitle(0);assert.equal(progress.xp,45);
+});
+check(()=>{
+ assert.ok(armorHelp({flat:2,block:4,charge:2,mp:1,max:2,gain:2}).includes('8 → 2 → 0'));
+ startNew();const first=fresh(0,STARTER_BLADE);assert.equal(tutorialMove(first,0)[0],'charge');
+ const charged=step({...first,nextMove:'wall'},'charge',()=>.5);charged.lastAction='charge';
+ assert.equal(tutorialMove(charged,3)[0],'guard');
+ const guarded=step({...charged,nextMove:'jab'},'guard',()=>.5);guarded.lastAction='guard';
+ assert.equal(tutorialMove(guarded,3)[0],'spell');
+ assert.ok(materialSource(0,2).includes('未遭遇の敵'));progress.duelSeen[0]=true;
+ assert.ok(materialSource(0,2).includes('灰盾の番兵'));
+ assert.ok(gearSources('b',0).includes('第一試合の初勝利'));
+});
+
+
+check(()=>{
+ startNew();const fake={b:STARTER_BLADE,a:0,e:0};
+ assert.ok(!collectMonsterDrops(foes[1],()=>.999,fake).some(x=>x.kind==='card'));
+ assert.ok(!collectMonsterDrops(foes[0],()=>.999,{...fake,wild:true}).some(x=>x.kind==='card'));
+ assert.deepEqual(collectMonsterDrops(foes[0],()=>.999,fake).map(x=>x.key),[0]);
+ assert.equal(cardRows[0][3],'まもり時の被ダメージ−1');
+ assert.equal(cardRows[1][3],'通常攻撃＋2');
+ assert.equal(collectMonsterDrops(foes[0],()=>.999,fake).length,0);
+});
+check(()=>{
+ const base=(b,a)=>({...fresh(0,b,a,5),hp:10,nextMove:'jab',mp:0});
+ const phase=(b,chargeStreak)=>step({...base(b,0),chargeStreak},'attack',()=>.5).turnDamage.dealt;
+ assert.equal(phase(5,1)-phase(5,0),1);
+ assert.equal(phase(19,1)-phase(19,0),3);
+ assert.equal(step(base(13,0),'guard',()=>.5).mp,1);
+ assert.equal(step(base(9,0),'guard',()=>.5).mp,2);
+ assert.equal(step({...base(13,0),nextMove:'wall'},'guard',()=>.5).mp,0);
+ assert.equal(step({...base(STARTER_BLADE,13),nextMove:'wall'},'charge',()=>.5).hp,11);
+ assert.equal(step({...base(STARTER_BLADE,19),nextMove:'wall'},'charge',()=>.5).hp,13);
+ assert.ok(step(base(STARTER_BLADE,13),'charge',()=>.5).hp<10);
+});
 console.log('PASS '+passed);
+
 `;
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
 
-const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null},assert});
+const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null,setItem(){}},assert});
 vm.runInContext(fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+"\nassert.equal(slotRead(0),null);assert.equal(importedProgress(JSON.stringify({xp:50})),null);openSlotAtTitle(0);assert.equal(progress.xp,0);",old);
 console.log('PASS old temporary saves ignored');

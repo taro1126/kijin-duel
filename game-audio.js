@@ -1,6 +1,13 @@
 const flickAudio=(()=>{
  const storageKey='tame-no-itte:flick-audio';
  let enabled=true,playing=null,ctx=null,master,music,fx,noise=null,loop=0,next=0,cursor=0,error=false,pending=null;
+ const prefsKey='kijin-duel:settings';
+ let prefs={bgm:100,sfx:100,quiet:false};
+ try{
+  const raw=JSON.parse(localStorage.getItem(prefsKey));
+  for(const k of ['bgm','sfx'])if(Number.isInteger(raw?.[k])&&raw[k]>=0&&raw[k]<=100)prefs[k]=raw[k];
+  prefs.quiet=raw?.quiet===true;
+ }catch{}
  // Default to ON, but respect an explicit OFF in this browser.
  try{enabled=localStorage.getItem(storageKey)!=='off'}catch{}
  function setup(){
@@ -8,7 +15,7 @@ const flickAudio=(()=>{
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
   if(!Audio)return false;
   ctx=new Audio();master=ctx.createGain();music=ctx.createGain();fx=ctx.createGain();
-  master.gain.value=0;music.gain.value=0;fx.gain.value=.55;
+  master.gain.value=0;music.gain.value=0;fx.gain.value=.55*prefs.sfx/100;
   music.connect(master);fx.connect(master);master.connect(ctx.destination);
   noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.32),ctx.sampleRate);
   const values=noise.getChannelData(0);
@@ -125,7 +132,7 @@ const flickAudio=(()=>{
   if(!ctx)return;
   const audible=enabled&&!document.hidden&&ctx.state==='running';
   const run=audible&&playing;
-  ramp(master,audible ? .8 : 0);ramp(music,run ? tracks[playing].volume??.36 : 0);
+  ramp(master,audible ? .8 : 0);ramp(music,run ? (tracks[playing].volume??.36)*prefs.bgm/100 : 0);ramp(fx,.55*prefs.sfx/100);
   if(run&&!loop){next=ctx.currentTime+.044;schedule();loop=setInterval(schedule,45)}
   else if(!run&&loop){clearInterval(loop);loop=0}
  }
@@ -189,7 +196,29 @@ const flickAudio=(()=>{
   else if(page.matches('.roam,.dungeon-list,.dungeon-pick.theme-forest'))scene('forest');
   else scene('hub');
  }
+ function renderSettings(){
+  const box=document.getElementById('game-settings');if(!box)return;
+  for(const k of ['bgm','sfx']){
+   box.querySelector('[data-volume="'+k+'"]').value=prefs[k];
+   box.querySelector('[data-volume-value="'+k+'"]').textContent=prefs[k]+'%';
+  }
+  box.querySelector('[data-reduced-effects]').checked=prefs.quiet;
+  document.documentElement.classList.toggle('reduce-effects',prefs.quiet);
+ }
  function init(){
+  renderSettings();
+  const box=document.getElementById('game-settings');
+  box?.addEventListener('input',e=>{
+   const {volume}=e.target.dataset;
+   if(volume==='bgm'||volume==='sfx')prefs[volume]=Number(e.target.value);
+   else if(e.target.hasAttribute('data-reduced-effects'))prefs.quiet=e.target.checked;
+   else return;
+   const status=box.querySelector('[data-settings-status]');
+   try{localStorage.setItem(prefsKey,JSON.stringify(prefs));status.textContent=''}catch{status.textContent='設定を保存できませんでした。'}
+   renderSettings();sync();
+  });
+  box?.addEventListener('change',e=>{if(e.target.dataset.volume==='sfx')effect('tap')});
+
   const screen=document.getElementById('screen');
   if(screen){new MutationObserver(()=>{selectPageMusic(screen);refreshToggle()}).observe(screen,{childList:true});selectPageMusic(screen)}
   refreshToggle();
@@ -198,6 +227,7 @@ const flickAudio=(()=>{
  document.addEventListener('visibilitychange',sync);
  document.addEventListener('click',e=>{
   const target=e.target.closest('button,summary');if(!target||target.disabled)return;
+  if(target.hasAttribute('data-settings')){const box=document.getElementById('game-settings');if(box&&!box.open){renderSettings();box.showModal()}return}
   if(target.matches(controls)){
    if(error&&enabled){wake()}else{toggle().then(refreshToggle)}
    refreshToggle();return;
