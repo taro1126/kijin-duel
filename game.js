@@ -81,11 +81,19 @@ function planIntent(g,rand=Math.random){
  return f.script[g.turn%f.script.length]
 }
 function intent(g){return g.nextMove||planIntent(g)}
+const bladeProcMap=Object.freeze({
+ 0:{spellPierce:'flame'},2:{heal:'moon'},3:{surge:'thunder'},4:{heal:'mend'},
+ 5:{charged:'charge-leaf'},6:{chargeHit:'fang'},7:{riposte:'spear'},8:{chip:'chip-steel'},
+ 9:{guardKi:'guard-ghost'},10:{heal:'drain'},11:{chain:'chain'},12:{finish:'finish'},
+ 13:{guardKi:'guard-wood'},14:{spellPierce:'pierce-crystal'},15:{spellPierce:'pierce-bone'},
+ 17:{attackPierce:'pierce-rapier'},19:{charged:'charge-wind'},20:{chip:'chip-hammer'},22:{echo:'echo'}
+});
 function step(g,a,rand=Math.random){
  if(g.end||(!['attack','charge','guard','spell'].includes(a)&&!(a==='wait'&&g.flickFoe))||(a==='spell'&&g.mp<spellCost(g)))return g;
  const n={...g,logs:[...g.logs],gearProc:null}, m=g.nextMove||planIntent(g,rand), raw=foeDamage(foeOf(g),m,g.turn), armor=armors[g.a];
  const d=rollDamage(raw,rand),atk=attackGrowth(g.lv),perks=g.perks||{},blade=effectiveWeapon(g.b);
  let msg=a==='wait'?'時間切れ。':'',hit=0,hurt=d;
+ const markProc=kind=>{const spec=bladeProcMap[g.b]?.[kind];if(spec&&!n.gearProc)n.gearProc=spec;};
  const addKi=(amount)=>{const before=n.mp;n.mp=Math.min(MP_MAX,before+amount);return n.mp-before};
  const endurance=g.endless?endlessPressure(g.endless.wins+1):null;
  const healHp=(amount)=>{
@@ -104,8 +112,16 @@ function step(g,a,rand=Math.random){
   const echo=m!=='wall'&&g.lastAction==='spell'?(blade.afterSpell||0):0;
   hit=m==='wall'&&!blade.attackPierce?1+(blade.chip||0):rollDamage(weaponAttack(blade)+atk+(perks.atk||0)+lanternPower+chain+finish+charged+echo,rand);
   msg='こうげき：'+hit+'ダメージ。'+(lanternPower?' 冥灯の加護！':'')+(chain?' 連撃！':'')+(finish?' 追い打ち！':'')+(charged?' ため斬り！':'')+(echo?' 残響斬り！':'');
-  if(g.b===ODD_BLADE&&echo&&hit>0)n.gearProc='echo';
-  if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained)msg+=' 気力＋'+gained+'。'}
+  if(hit>0){
+   if(m==='wall'){
+    if(blade.attackPierce){markProc('attackPierce');msg+=' 盾を貫通！';}
+    else if(blade.chip){markProc('chip');msg+=' 盾越しに打ち込んだ。';}
+   }else if(echo)markProc('echo');
+   else if(finish)markProc('finish');
+   else if(chain)markProc('chain');
+   else if(charged)markProc('charged');
+  }
+  if(blade.attackKi&&m!=='wall'){const gained=addKi(blade.attackKi);if(gained){markProc('chargeHit');msg+=' 気力＋'+gained+'。'}}
  }
  if(a==='charge'){
   const baseKi=chargeGain(g),gained=addKi(chargeGain(g,m==='wall'));hurt=d?d+chargeRisk(g):0;
@@ -114,10 +130,11 @@ function step(g,a,rand=Math.random){
  }
  if(a==='guard'){
   hurt=Math.ceil(d/armor.block)-(perks.guard||0);msg='まもり：被ダメージを抑えた。';
-  const gained=addKi(guardGain(g,Boolean(d)));if(gained)msg+=' 気力＋'+gained+'。';
+  const guardPower=guardGain(g,Boolean(d)),gained=addKi(guardPower);if(gained)msg+=' 気力＋'+gained+'。';
+  if(d&&blade.guardKi&&gained>guardPower-blade.guardKi)markProc('guardKi');
   if(d){
    hit=(blade.riposte||0)+(armor.riposte||0);
-   if(hit)msg+=' 反撃：'+hit+'ダメージ。';
+   if(hit){if(blade.riposte)markProc('riposte');msg+=' 反撃：'+hit+'ダメージ。';}
   }
  }
  if(a==='spell'){
@@ -128,8 +145,12 @@ function step(g,a,rand=Math.random){
   const stopped=Boolean(blade.interrupt&&d&&hit<g.foe);
   if(blade.interrupt)hurt=0;
   if(stopped&&blade.interruptFx)n.gearProc=blade.interruptFx;
-  const heal=healHp((blade.heal||0)+(perks.heal||0)+(blade.drain?Math.floor(Math.min(hit,g.foe)/2):0));
-  msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(stopped?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
+  const weaponHeal=(blade.heal||0)+(blade.drain?Math.floor(Math.min(hit,g.foe)/2):0);
+  const heal=healHp(weaponHeal+(perks.heal||0)),pierced=m==='wall'&&blade.pierce&&hit>0;
+  if(pierced)markProc('spellPierce');
+  if(surge&&hit>0)markProc('surge');
+  if(weaponHeal>0&&heal>0)markProc('heal');
+  msg='必殺・'+blade.name+'：'+hit+'ダメージ。'+(g.c===3&&boost?' 満タンの一撃！':'')+(surge?' 過充電！':'')+(pierced?' 盾を貫通！':'')+(stopped?' 敵の攻撃を止めた。':'')+(heal?' HP＋'+heal+'。':'');
  }
  const lastStand=g.hp*2<=g.max?(armor.lastStand||0):0;
  hurt=Math.max((a==='charge'&&d&&chargeRisk(g)>0)?1:0,hurt-armor.flat-lastStand-(perks.def||0)-(g.c===4&&g.hp*2<=g.max?1:0));
@@ -251,8 +272,9 @@ function gearProcArt(proc){
  '<path fill="none" stroke="#f4fdff" stroke-width="1" d="m38 19-5 12m31-23-6 20m18-12-6 14m20-14-6 15m18-11-2 10"/></g>'+
  '<g class="frost-snow" fill="#e4faff"><path d="M21 17h2v2h-2zm24-6h2v2h-2zm39-6h2v2h-2zm25 7h2v2h-2zm25 10h2v2h-2z"/><path opacity=".7" d="M33 24h1v1h-1zm19-17h1v1h-1zm22 3h1v1h-1zm24 2h1v1h-1zm17 4h1v1h-1z"/></g></svg>';
  if(proc==='echo')return '<svg class="gear-proc gear-proc-echo" viewBox="0 0 130 95" aria-hidden="true" focusable="false"><path class="echo-cut" d="M18 77Q52 59 113 15 74 64 18 77Z"/><path class="echo-trail" d="M14 82Q53 66 110 25 68 69 14 82Z"/></svg>';
- return '';
+ return globalThis.kijinElementFx?.render(proc)||globalThis.kijinTraitFx?.render(proc)||'';
 }
+const heroWeaponProcs=new Set(['moon','mend','guard-wood','guard-ghost']);
 function godEngravingArt(kind){
  if(!kind)return '';
  if(kind!=='special')return '<span class="god-engraving-flash '+kind+'"></span>';
@@ -267,9 +289,10 @@ function godEngravingArt(kind){
 function faceoff(g,f,animateGear=false){
  const flash=g.turnDamage&&(g.lastAction==='guard'&&g.a===GOD_ARMOR&&hasGodEngraving('a18')?'ward':(g.lastAction==='attack'||g.lastAction==='spell')&&g.b===GOD_BLADE&&hasGodEngraving('b18')?(g.lastAction==='spell'?'special':'slash'):'');
  const sprite=art('figures',enemySprites[f.name])||'<span class="badge" aria-hidden="true">'+f.symbol+'</span>';
- return '<div class="faceoff" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+art('figures',heroSprite(g.c??0))+
- godEngravingArt(flash) +damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist"><div class="duelist-portrait">'+sprite+
- (animateGear&&g.gearProc==='frost'?gearProcArt('frost'):'')+'</div>'+(animateGear&&g.gearProc==='echo'?gearProcArt('echo'):'')+
+ const proc=animateGear?g.gearProc:null,heroFx=heroWeaponProcs.has(proc)?gearProcArt(proc):'',foeFx=proc&&proc!=='frost'&&!heroFx?gearProcArt(proc):'';
+ return '<div class="faceoff" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+'<div class="duelist-portrait">'+art('figures',heroSprite(g.c??0))+heroFx+'</div>'+
+ godEngravingArt(flash)+damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist"><div class="duelist-portrait">'+sprite+
+ (proc==='frost'?gearProcArt('frost'):proc==='echo'?'':foeFx)+'</div>'+(proc==='echo'?foeFx:'')+
  damagePop(g.turnDamage?.dealt,'dealt')+'<figcaption>'+f.name+'</figcaption></figure></div>';
 }
 function defeatBanner(g){

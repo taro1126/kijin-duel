@@ -895,6 +895,26 @@ check(()=>{
  assert.equal(step({...echo,lastAction:'guard'},'attack',()=>.5).gearProc,null);
  assert.equal(step(echo,'spell',()=>.5).gearProc,null);
 });
+check(()=>{
+ startNew();
+ const st=(b,over={})=>({...fresh(0,b),mp:10,foe:999,nextMove:'jab',...over}),
+  run=(b,act,over={})=>step(st(b,over),act,()=>.5).gearProc;
+ const cases=[[0,'spell',{nextMove:'wall'},'flame'],[3,'spell',{mp:9},'thunder'],
+  [2,'spell',{hp:8},'moon'],[4,'spell',{hp:8},'mend'],[5,'attack',{chargeStreak:1},'charge-leaf'],
+  [6,'attack',{mp:0},'fang'],[7,'guard',{},'spear'],[8,'attack',{nextMove:'wall'},'chip-steel'],
+  [9,'guard',{mp:0},'guard-ghost'],[10,'spell',{hp:8},'drain'],[11,'attack',{attackStreak:true},'chain'],
+  [12,'attack',{foe:4},'finish'],[13,'guard',{mp:0},'guard-wood'],[14,'spell',{nextMove:'wall'},'pierce-crystal'],
+  [15,'spell',{nextMove:'wall'},'pierce-bone'],[17,'attack',{nextMove:'wall'},'pierce-rapier'],[19,'attack',{chargeStreak:1},'charge-wind'],[20,'attack',{nextMove:'wall'},'chip-hammer'],[22,'attack',{lastAction:'spell'},'echo']];
+ for(const [b,act,state,expected] of cases)assert.equal(run(b,act,state),expected,blades[b].name);
+ const noFx=[[0,'spell',{}],[0,'attack',{nextMove:'wall'}],[3,'spell',{mp:8}],[3,'attack',{mp:12}],
+  [2,'spell',{}],[4,'spell',{}],[5,'attack',{}],[5,'attack',{chargeStreak:1,nextMove:'wall'}],[6,'attack',{mp:12}],
+  [7,'guard',{nextMove:'wall'}],[8,'attack',{}],[9,'guard',{mp:12}],[10,'spell',{}],[11,'attack',{}],
+  [12,'attack',{foe:5}],[13,'guard',{nextMove:'wall'}],[14,'spell',{}],[15,'spell',{}],
+  [17,'spell',{nextMove:'wall'}],[19,'attack',{}],[20,'attack',{}],[22,'attack',{lastAction:'guard'}],[STARTER_BLADE,'attack',{}]];
+ for(const [b,act,state] of noFx)assert.equal(run(b,act,state),null,blades[b].name);
+ assert.equal(run(STARTER_BLADE,'spell',{hp:8,perks:{heal:2}}),null);
+ assert.equal(run(STARTER_BLADE,'guard',{a:16}),null);
+});
 console.log('PASS '+passed);
 
 

@@ -1,0 +1,54 @@
+.weapon-fx.weapon-fx-flame{
+  bottom:.24rem;width:clamp(76px,34vw,124px);max-width:none;
+  animation:weapon-fx-flame-fade 460ms cubic-bezier(.22,.66,.34,1) both;
+}
+.weapon-fx.weapon-fx-flame .weapon-fx-shard{
+  fill:#e9a8672c;stroke:#f0b276;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;
+  transform-box:fill-box;transform-origin:center;animation:weapon-fx-shatter 440ms cubic-bezier(.16,.77,.3,1) both;
+}
+.weapon-fx.weapon-fx-flame .weapon-fx-shard-west{--weapon-fx-out-x:-15px;--weapon-fx-out-y:5px;--weapon-fx-spin:-18deg}
+.weapon-fx.weapon-fx-flame .weapon-fx-shard-east{--weapon-fx-out-x:17px;--weapon-fx-out-y:-9px;--weapon-fx-spin:18deg}
+.weapon-fx.weapon-fx-flame .weapon-fx-facet{fill:none;stroke:#ffe1ad;stroke-width:1}
+.weapon-fx.weapon-fx-flame .weapon-fx-flame-cut{
+  transform-origin:center;animation:weapon-fx-cut 340ms cubic-bezier(.16,.73,.36,1) both;
+  filter:drop-shadow(0 0 4px #fd5b32a0);
+}
+.weapon-fx.weapon-fx-flame .weapon-fx-flame-shell{fill:#e94b2b;stroke:#992b25;stroke-width:1.2;stroke-linejoin:round}
+.weapon-fx.weapon-fx-flame .weapon-fx-flame-core{fill:#ffc064}
+.weapon-fx.weapon-fx-flame .weapon-fx-flame-edge{fill:none;stroke:#fff0bd;stroke-width:1.8;stroke-linecap:round}
+.weapon-fx.weapon-fx-flame .weapon-fx-embers{fill:#ffc87d;animation:weapon-fx-ember 430ms 25ms ease-out both}
+.weapon-fx.weapon-fx-thunder{
+  bottom:-2px;width:clamp(68px,30vw,103px);max-width:none;
+  animation:weapon-fx-thunder-fade 455ms ease-out both;
+}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-bolt{
+  transform-origin:center top;animation:weapon-fx-strike 385ms cubic-bezier(.3,.68,.35,1) both;
+  filter:drop-shadow(0 0 3px #ad78ebac);
+}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-shell{fill:#9b68da;stroke:#603f9f;stroke-width:1.5;stroke-linejoin:round}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-core{fill:#ffeaba}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-edge{
+  fill:none;stroke:#fff7e5;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-branches,.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-sparks{
+  fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.45;
+}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-branches{stroke:#d2a7ed;animation:weapon-fx-branch 410ms 20ms ease-out both}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-sparks{
+  stroke:#ffd69d;transform-origin:center bottom;animation:weapon-fx-arc 360ms 65ms ease-out both;
+}
+.weapon-fx.weapon-fx-thunder .weapon-fx-thunder-dots{stroke-width:2.4}
+@keyframes weapon-fx-flame-fade{0%{opacity:0}16%,45%{opacity:1}100%{opacity:0}}
+@keyframes weapon-fx-cut{0%{translate:-18px 13px;scale:.82 .62}26%{translate:0 0;scale:1}100%{translate:9px -6px;scale:1.03 .8;opacity:.18}}
+@keyframes weapon-fx-shatter{
+  0%{opacity:0;translate:0 0;rotate:0deg}
+  20%{opacity:.95;translate:0 0;rotate:0deg}
+  100%{opacity:0;translate:var(--weapon-fx-out-x) var(--weapon-fx-out-y);rotate:var(--weapon-fx-spin)}
+}
+@keyframes weapon-fx-ember{0%{opacity:0;translate:-3px 4px}26%{opacity:1}100%{opacity:0;translate:6px -12px}}
+@keyframes weapon-fx-thunder-fade{0%{opacity:0}11%,32%{opacity:1}100%{opacity:0}}
+@keyframes weapon-fx-strike{0%{scale:.86 .35;opacity:0}14%,30%{scale:1;opacity:1}100%{scale:.9 1;opacity:.15}}
+@keyframes weapon-fx-branch{0%{opacity:0}18%{opacity:.88}57%{opacity:.65}100%{opacity:0}}
+@keyframes weapon-fx-arc{0%{opacity:0;scale:.63 .48}20%{opacity:1}100%{opacity:0;scale:1.13 .9}}
+.reduce-effects .weapon-fx{display:none}
+@media(prefers-reduced-motion:reduce){.weapon-fx{display:none}}

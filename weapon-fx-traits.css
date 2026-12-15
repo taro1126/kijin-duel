@@ -1,0 +1,27 @@
+/* Trait overlays never extend beyond the portrait or affect the page background. */
+.gear-proc.weapon-fx{bottom:.5rem;width:96%;animation:trait-life .44s cubic-bezier(.22,.55,.35,1) both}
+.gear-proc.weapon-fx-moon,.gear-proc.weapon-fx-mend{bottom:.36rem;animation-duration:.48s}
+.gear-proc.weapon-fx-guard-wood,.gear-proc.weapon-fx-guard-ghost{bottom:.48rem;animation-duration:.47s}
+.gear-proc.weapon-fx-chip-steel,.gear-proc.weapon-fx-pierce-rapier{animation-duration:.36s}
+.gear-proc.weapon-fx-drain,.gear-proc.weapon-fx-finish{animation-duration:.49s}
+.weapon-fx .trait-line,.weapon-fx .trait-fine,.weapon-fx .trait-shade,.weapon-fx .trait-edge{stroke-linecap:round;stroke-linejoin:round}
+.weapon-fx .trait-shade{fill:var(--trait-ink);fill-opacity:.61;stroke:var(--trait-light);stroke-width:.8;stroke-opacity:.67}
+.weapon-fx .trait-edge{fill:var(--trait-light);stroke:var(--trait-ink);stroke-width:1.05;stroke-opacity:.84}
+.weapon-fx .trait-fine{fill:none;stroke:var(--trait-light);stroke-width:1.16;stroke-opacity:.82}
+.weapon-fx .trait-glint{fill:var(--trait-light);filter:drop-shadow(0 0 1px var(--trait-ink));animation:trait-glint .39s ease-out both}
+.weapon-fx .trait-cut,.weapon-fx .trait-impact,.weapon-fx .trait-rise,.weapon-fx .trait-draw,.weapon-fx .trait-ward{transform-box:fill-box;transform-origin:center}
+.weapon-fx .trait-cut{animation:trait-cut .33s cubic-bezier(.16,.68,.25,1) both}
+.weapon-fx .trait-impact{animation:trait-impact .34s cubic-bezier(.18,.66,.26,1) both}
+.weapon-fx .trait-rise{animation:trait-rise .46s ease-out both}
+.weapon-fx .trait-draw{animation:trait-draw .47s ease-out both}
+.weapon-fx .trait-ward{transform-origin:center bottom;animation:trait-ward .42s ease-out both}
+@keyframes trait-life{0%{opacity:0}13%{opacity:.97}62%{opacity:.85}100%{opacity:0}}
+@keyframes trait-cut{0%{transform:translate(-8px,6px) scale(.73,.67)}100%{transform:translate(3px,-2px) scale(1.04)}}
+@keyframes trait-impact{0%{transform:scale(.28)}50%{transform:scale(1.05)}100%{transform:scale(1.12)}}
+@keyframes trait-rise{from{transform:translateY(7px) scale(.94)}to{transform:translateY(-8px) scale(1.03)}}
+@keyframes trait-draw{from{transform:translate(6px,-1px) scale(.68)}to{transform:translate(-9px,4px) scale(1.07)}}
+@keyframes trait-ward{0%{transform:scale(.71,.57)}50%{transform:scale(1.05)}100%{transform:scale(1.06)}}
+@keyframes trait-glint{0%{opacity:0}28%{opacity:1}100%{opacity:0}}
+.reduce-effects .gear-proc.weapon-fx{display:none}
+@media(prefers-reduced-motion:reduce){.gear-proc.weapon-fx{display:none}}
+
