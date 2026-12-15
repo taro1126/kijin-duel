@@ -481,15 +481,15 @@ function home(){
  adventureHome()+catalogHome();
 }
 function forestCardPending(){return dungeonClearCount('forest')>0&&!ownedCardCount()}
-function merchantScene(venue,quote){
+function merchantScene(venue,quote,{gift=false}={}){
  const forge=venue==='forge',speaker=forge?'工房の店主':'道具屋の店員';
- return '<section class="merchant-scene merchant-scene-'+venue+'" aria-label="'+speaker+'の一言">'+roomArt(venue,'merchant-backdrop')+
-  (forge?'<img class="merchant-character" src="assets/characters/forgekeeper.webp" alt="" width="176" height="202">':'')+
+ const art=forge?'<img class="merchant-backdrop" src="assets/locations/'+(gift?'forge-card-handover':'forge-with-keeper')+'.webp" alt="" decoding="async">':roomArt(venue,'merchant-backdrop');
+ return '<section class="merchant-scene merchant-scene-'+venue+(forge&&gift?' merchant-scene-handover':'')+'" aria-label="'+speaker+'の一言">'+art+
   '<div class="merchant-dialogue"><p class="merchant-speaker">'+speaker+'</p><blockquote>'+quote+'</blockquote></div></section>';
 }
 function showForestCard(){
  root.innerHTML=homeNavigation()+'<section class="card forest-card-event" aria-labelledby="forest-card-title"><p class="kicker forest-card-kicker">森からの帰還 ／ 工房</p>'+
- '<h2 id="forest-card-title">最初の一枚</h2>'+merchantScene('forge','森を抜けたか。これを持っていけ。守りを知ってる奴には、役に立つ一枚だ。')+
+ '<h2 id="forest-card-title">最初の一枚</h2>'+merchantScene('forge','森を抜けたか。これを持っていけ。守りを知ってる奴には、役に立つ一枚だ。',{gift:true})+
  '<figure>'+sealedCardArt(0,'forest-card-art')+'<figcaption><strong>'+cardName(0)+'</strong><small>'+cardRows[0][3]+'</small></figcaption></figure>'+
  '<button type="button" data-forest-card>カードを受け取る</button></section>';
  root.querySelector('[data-forest-card]')?.focus({preventScroll:true});

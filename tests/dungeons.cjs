@@ -116,7 +116,8 @@ check(()=>{
 check(()=>{
  startNew();assert.ok(rootMock.innerHTML.includes('assets/locations/shop.webp'));assert.ok(rootMock.innerHTML.includes('assets/locations/forge.webp'));
  showShop();assert.ok(rootMock.innerHTML.includes('class="merchant-backdrop" src="assets/locations/shop.webp"'));assert.ok(rootMock.innerHTML.includes('data-buy="heal"'));
- showForge();assert.ok(rootMock.innerHTML.includes('class="merchant-backdrop" src="assets/locations/forge.webp"'));assert.ok(rootMock.innerHTML.includes('素材袋'));
+ showForge();assert.ok(rootMock.innerHTML.includes('class="merchant-backdrop" src="assets/locations/forge-with-keeper.webp"'));assert.ok(rootMock.innerHTML.includes('素材袋'));assert.ok(!rootMock.innerHTML.includes('merchant-character'));
+ showForestCard();assert.ok(rootMock.innerHTML.includes('merchant-scene-handover'));assert.ok(rootMock.innerHTML.includes('assets/locations/forge-card-handover.webp'));assert.ok(!rootMock.innerHTML.includes('merchant-character'));assert.ok(rootMock.innerHTML.includes('data-forest-card'));
  progress.best[0]=1;progress.best[1]=1;progress.dungeonClears.forest=1;startTrail('cave');
  run.options=[3,5];pickTrail();for(const i of run.options){assert.ok(rootMock.innerHTML.includes(trail[i].name));assert.ok(!rootMock.innerHTML.includes(trail[i].style))}
  beginTrail(5);assert.ok(rootMock.innerHTML.includes('敵の予告'));assert.ok(!rootMock.innerHTML.includes(trail[5].style));
@@ -722,7 +723,7 @@ check(()=>{
  assert.equal(forestCardPending(),false);assert.equal(claimForestCard(),false);
  progress.dungeonClears.forest=1;save();
  assert.ok(!collectMonsterDrops(trail[3],()=>0,fake).some(x=>x.kind==='card'));
- showTitle();assert.equal(openSlotAtTitle(0),true);assert.ok(rootMock.innerHTML.includes('最初の一枚')&&rootMock.innerHTML.includes('assets/characters/forgekeeper.webp')&&rootMock.innerHTML.includes('森を抜けたか'));
+ showTitle();assert.equal(openSlotAtTitle(0),true);assert.ok(rootMock.innerHTML.includes('最初の一枚')&&rootMock.innerHTML.includes('assets/locations/forge-card-handover.webp')&&rootMock.innerHTML.includes('森を抜けたか'));
  assert.ok(forestCardPending());click({},'data-forest-card');
  assert.equal(cardRows[0][3],'まもり時の被ダメージ−1');
  assert.equal(cardRows[1][3],'通常攻撃＋2');
@@ -916,7 +917,7 @@ check(()=>{
  assert.equal(run(STARTER_BLADE,'guard',{a:16}),null);
 });
 check(()=>{
- startNew();showForge();assert.ok(rootMock.innerHTML.includes('工房の店主')&&rootMock.innerHTML.includes('assets/characters/forgekeeper.webp'));
+ startNew();showForge();assert.ok(rootMock.innerHTML.includes('工房の店主')&&rootMock.innerHTML.includes('assets/locations/forge-with-keeper.webp'));
  showShop();assert.ok(rootMock.innerHTML.includes('道具屋の店員')&&rootMock.innerHTML.includes('いらっしゃい！'));
  assert.ok(!rootMock.innerHTML.includes('forgekeeper.webp'));
 });

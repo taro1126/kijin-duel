@@ -1041,7 +1041,9 @@ body:has(.battle-live) main>small{display:none}
 .merchant-scene{position:relative;display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);isolation:isolate;align-items:end;min-height:clamp(126px,32vw,162px);overflow:hidden;margin:0 0 11px;border:1px solid #7a5b43;border-radius:10px;background:#292021;padding:11px}
 .merchant-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#160f15a3,transparent 70%);box-shadow:inset 0 0 20px #1c111583;z-index:-1;pointer-events:none}
 .merchant-backdrop{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-.merchant-character{position:absolute;left:18.5%;bottom:-3px;z-index:0;width:auto;height:100%;aspect-ratio:1;max-width:none;transform:translateX(-50%);object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 2px 4px #180b0a)}
+.merchant-scene-forge{width:100%;max-width:100%;grid-template-columns:minmax(0,45%) minmax(0,1fr);aspect-ratio:2.3;min-height:clamp(140px,38vw,173px)}
+.merchant-scene-forge .merchant-backdrop{object-position:48% 55%}
+.merchant-scene-forge::after{background:linear-gradient(0deg,#160f1566,transparent 62%)}
 .merchant-dialogue{grid-column:2;z-index:1;position:relative;padding:7px 9px 8px;border:1px solid #a77f52;border-radius:7px;background:linear-gradient(150deg,#29202bee,#1c1721f2);box-shadow:0 2px 5px #110d16b0,inset 0 0 0 2px #17121d88;text-align:left}
 .merchant-dialogue::before{content:'';position:absolute;left:-5px;bottom:16px;background:#261f29;border-bottom:1px solid #a77f52;border-left:1px solid #a77f52;width:8px;height:8px;transform:rotate(45deg)}
 .merchant-speaker{font-weight:650;font-size:.72rem;letter-spacing:.07em;color:#eac591;line-height:1.2;margin:0 0 4px}
@@ -1051,4 +1053,6 @@ body:has(.battle-live) main>small{display:none}
 .merchant-scene-shop .merchant-dialogue::before{left:auto;right:-5px;transform:rotate(225deg)}
 .merchant-scene-shop .merchant-backdrop{object-position:72% center}
 .merchant-help{margin:-2px 0 10px;font-size:.8rem;color:var(--quiet)}
-.forest-card-event .merchant-scene{min-height:clamp(150px,39vw,182px)}
+.forest-card-event .merchant-scene-handover{grid-template-columns:minmax(0,46%) minmax(0,1fr);aspect-ratio:1.95;min-height:clamp(158px,41vw,188px)}
+.merchant-scene-handover .merchant-backdrop{object-position:47% 18%}
+@media(max-width:360px){.merchant-scene-forge .merchant-dialogue{padding:6px 7px}.merchant-scene-forge .merchant-dialogue blockquote{font-size:.78rem}}
