@@ -1021,3 +1021,18 @@ body:has(.battle-live) main>small{display:none}
 @keyframes god-heavy-cut{0%{translate:-14px 7px;scale:.64 .83;opacity:0}22%{translate:0 0;scale:1;opacity:1}53%{opacity:.77}100%{translate:8px -4px;opacity:0}}
 .reduce-effects .god-engraving-special{display:none}
 @media(prefers-reduced-motion:reduce){.god-engraving-special{display:none}}
+
+.battle-loot{padding:10px;margin:9px 0 12px;border:1px solid #756048;border-radius:10px;background:linear-gradient(155deg,#372b35,#231e28 72%)}
+.battle-loot h3{margin:0 0 7px;color:#f0d2a5;font-family:serif;font-size:.98rem}
+.battle-loot ul{margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.battle-loot li,.battle-loot .slot-key-drop{list-style:none;display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px;align-items:center;min-width:0;min-height:49px;padding:4px;border:1px solid #645361;border-radius:7px;background:#201b27}
+.battle-loot .slot-key-drop{grid-column:1/-1;grid-template-columns:44px 1fr}
+.battle-loot-art{height:38px;width:38px;display:grid;place-items:center;background:#342a3b;border-radius:4px}
+.battle-loot-material{width:31px;height:31px;fill:#647581;stroke:#d8d8c1;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.battle-loot-material.mat-plant{fill:#556f46;stroke:#c6d6a3}.battle-loot-material.mat-bone{fill:#8b7165;stroke:#e7d4ac}
+.battle-loot-gear{height:36px;width:36px;object-fit:contain}.battle-loot .battle-loot-card{width:26px}
+.battle-loot-label strong,.battle-loot .slot-key-drop strong{display:block;font-size:.8rem;line-height:1.28;overflow-wrap:anywhere}
+.battle-loot-label small,.battle-loot .slot-key-drop small{font-size:.67rem;line-height:1.25;margin-top:2px;color:#dac2a5}
+.battle-result-log{margin:12px 2px 2px;color:var(--quiet);font-size:.8rem}
+.battle-result-log summary{cursor:pointer;padding:6px 0}.battle-result-log p{margin:5px 0}
+.trail-clear-title{margin:.65rem 0 .3rem}

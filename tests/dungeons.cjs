@@ -90,7 +90,7 @@ check(()=>{const S=(b,a,action,opts={})=>step({...fresh(0,b,a),foe:50,nextMove:'
  assert.equal(S(0,5,'guard',{hp:12,nextMove:'wall'}).hp,13);assert.equal(S(0,15,'guard',{hp:12,nextMove:'wall'}).hp,14);
  assert.equal(S(0,5,'attack',{hp:1}).end,'loss');assert.equal(S(0,5,'attack',{hp:1,foe:1}).hp,2);
 });
-check(()=>{startNew();assert.equal(buyFromShop('heal'),null);begin(0);finish();assert.equal(progress.gold,16);assert.ok(rootMock.innerHTML.includes('16 G 獲得'));assert.equal(buyFromShop('heal'),'傷薬');assert.equal(progress.gold,0);assert.equal(progress.supplies.heal,1);
+check(()=>{startNew();assert.equal(buyFromShop('heal'),null);begin(0);finish();assert.equal(progress.gold,16);assert.ok(rootMock.innerHTML.includes('<dd>16 G</dd>')&&rootMock.innerHTML.includes('result-amount-coin'));assert.equal(buyFromShop('heal'),'傷薬');assert.equal(progress.gold,0);assert.equal(progress.supplies.heal,1);
  progress.gold=110;assert.equal(buyFromShop('b12'),null);progress.dungeonClears.cave=1;assert.equal(buyFromShop('b12'),null);assert.equal(progress.gold,110);assert.ok(!eligibleBlade(12));assert.ok(monsterDropTable(wild[4]).some(x=>x.key==='b12'&&!x.locked));
  progress.supplies.ki=1;startTrail('forest');assert.equal(useSupply('heal'),false);beginTrail(run.options[0]);g.hp=12;finish();click({},'data-next');assert.equal(run.hp,12);assert.equal(useSupply('heal'),true);assert.equal(run.hp,20);assert.equal(progress.supplies.heal,0);assert.equal(useSupply('ki'),false);
  beginTrail(run.options[0]);assert.equal(g.hp,20);g.mp=11;finish();click({},'data-next');assert.equal(useSupply('ki'),true);assert.equal(run.mp,12);assert.equal(progress.supplies.ki,0);
@@ -136,7 +136,7 @@ check(()=>{
  progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);assert.ok(recruitHints().includes('苔をまとった'));assert.ok(!recruitHints().includes('No. 002'));progress.clears=99;assert.equal(eligibleHero(2),false);
  const boss=(id,c,b,a)=>{startTrail(id);run.c=c;run.b=b;run.a=a;run.round=run.def.rounds-1;run.options=optionsFor(run.def,run.round,[]);beginTrail(run.options[0]);finish();};
  boss('forest',1,0,0);assert.equal(eligibleHero(2),false);
- boss('forest',1,0,5);assert.ok(eligibleHero(2));assert.ok(rootMock.innerHTML.includes('仲間になった：火術師'));
+ boss('forest',1,0,5);assert.ok(eligibleHero(2));assert.ok(rootMock.innerHTML.includes('仲間になった')&&rootMock.innerHTML.includes('火術師')&&rootMock.innerHTML.includes('assets/characters/fire-mage.webp'));
  progress.best[1]=3;
  boss('cave',2,0,5);assert.ok(!eligibleHero(3));boss('cave',2,13,5);assert.ok(eligibleHero(3));
  progress.best[2]=3;
@@ -153,7 +153,7 @@ check(()=>{
 check(()=>{
  const old=normalProgress({xp:3,weapon:STARTER_BLADE,best:{0:1},loot:{}});progress=old;assert.ok(eligibleBlade(0));assert.equal(progress.weapon,STARTER_BLADE);
  startNew();assert.ok(!eligibleBlade(0));assert.ok(campaignNext().desc.includes('火紋の剣'));
- begin(0);finish();assert.equal(g.gearReward,'火紋の剣');assert.ok(rootMock.innerHTML.includes('攻略報酬：火紋の剣'));assert.ok(progress.loot.b0&&eligibleBlade(0));assert.equal(progress.weapon,STARTER_BLADE);
+ begin(0);finish();assert.equal(g.gearReward,'火紋の剣');assert.ok(rootMock.innerHTML.includes('攻略報酬')&&rootMock.innerHTML.includes('火紋の剣')&&rootMock.innerHTML.includes('assets/weapons/fire-rune-sword.webp'));assert.ok(progress.loot.b0&&eligibleBlade(0));assert.equal(progress.weapon,STARTER_BLADE);
  assert.ok(slotRead(activeSlot).progress.loot.b0);assert.ok(!campaignNext().desc.includes('火紋の剣'));
  begin(0);finish();assert.equal(g.gearReward,undefined);assert.ok(progress.loot.b0);
 });
@@ -919,7 +919,7 @@ console.log('PASS '+passed);
 
 
 `;
-vm.runInContext(fs.readFileSync('slot-keys.js','utf8')+'\n'+fs.readFileSync('rta.js','utf8')+'\n'+fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
+vm.runInContext(fs.readFileSync('slot-keys.js','utf8')+'\n'+fs.readFileSync('rta.js','utf8')+'\n'+fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n' +fs.readFileSync('battle-result-ui.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
 
 const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null,setItem(){}},assert});

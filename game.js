@@ -602,22 +602,40 @@ function inlineBattleLog(g){
   '<p id="result" role="status" class="battle-feed-message">'+g.logs[0]+'</p></div>'+
   (older.length?'<ol class="battle-feed-history">'+older.map((line,i)=>'<li><small>第 '+(g.turn-i-1)+' 手</small><span>'+line+'</span></li>').join('')+'</ol>':'')+'</section>';
 }
+function battleResultTablet(state,enemy){
+ if(!state.end||state.endless)return '';
+ const loot=[],events=[];
+ if(state.gold>0)loot.push({label:'ゴールド',value:state.gold+' G'});
+ if(state.reward!==undefined)loot.push({label:'経験値',value:state.reward?'＋'+state.reward:'上限'});
+ if(state.levelUp)loot.push({label:'レベル',value:'Lv. '+state.levelUp});
+ if(state.modeUnlock)events.push({kind:'mode',text:state.modeUnlock});
+ if(state.gearReward){
+  const set=[...blades.map((x,i)=>[x.name,'b',i]),...armors.map((x,i)=>[x.name,'a',i])];
+  for(const name of state.gearReward.split('・')){const gear=set.find(x=>x[0]===name);events.push({kind:'reward',text:name,art:gear?gearImagePath(gear[1],gear[2]):undefined})}
+ }
+ for(const name of state.unlocked||[]){
+  const i=heroes.findIndex(hero=>hero.name===name);events.push({kind:'ally',label:'仲間になった',text:name,art:i>=0?spriteData.figures[heroSprite(i)]:undefined});
+ }
+ if(state.shopUnlock)events.push({kind:'shop',text:state.shopUnlock,art:state.shopUnlock.split('・').flatMap(name=>goods.filter(x=>!x.gear&&x.name===name).map(x=>'assets/items/'+x.id+'.svg'))});
+ if(state.rtaFinish)events.push({kind:'rta',text:state.rtaFinish});
+ if(state.breakRoll!==undefined)events.push({kind:'seal',text:'限界突破の印（'+percent.format(state.breakRoll)+'）：'+(state.breakAward?'獲得！':'今回は落ちなかった')});
+ if(state.run&&state.levelUp)events.push({kind:'notice',label:'レベルアップ',text:'能力は次の連戦から反映される。'});
+ const openingWin=!state.run&&!state.wild&&state.e===0&&state.end==='win'&&state.gearReward&&state.modeUnlock;
+ const forestReturn=state.run&&state.end==='win'&&run?.def.id==='forest'&&run.round===run.def.rounds-1&&forestCardPending();
+ const dialogue=state.finale||(openingWin?'見事だ。森への道は開いた。次はその剣で、腕を試すといい。':forestReturn?'拠点で工房の職人が待っている。':'');
+ return globalThis.kijinResultUI.render({won:state.end==='win',dialogue,speaker:openingWin?enemy.name:forestReturn?'森からの帰還':undefined,events,loot});
+}
+const resultAction=(target,label,primary=false,value)=>({target,label,primary,value});
 function fight(focus,animateGear=false){
  const entering=!root.querySelector?.('.battle-screen');
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn);
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
- const reward=g.reward===undefined?'':(g.gold?g.gold+' G 獲得 ・ ':'')+(g.reward?'経験値 ＋'+g.reward:'レベル上限')+(g.levelUp?'。レベル '+g.levelUp+' に上がった！'+(g.run?'（能力は次の連戦から反映）':''):'');
  const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
  root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.end?'':'battle-live ')+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'">'+(g.end?'':'<div class="battle-stage">')+'<div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><div class="encounter-tools">'+(g.end?'':'<button type="button" data-battle-panel="log" aria-haspopup="dialog" aria-label="戦闘ログ・中断">ログ</button>')+'<button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div></div><div class="encounter-name"><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+'</div>'+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g) +faceoff(g,f,animateGear)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
- (g.finale?'<p class="gold" role="status">'+g.finale+'</p>':'')+
- (g.rtaFinish?'<p class="gold rta-finish" role="status">'+g.rtaFinish+'</p>':'')+
- (g.breakRoll!==undefined?'<p class="gold" role="status">限界突破の印（'+percent.format(g.breakRoll)+'）：'+(g.breakAward?'獲得！':'今回は落ちなかった')+'</p>':'')+
- (g.modeUnlock?'<p class="gold" role="status">「'+g.modeUnlock+'」が解放された！</p>':'')+
- (g.gearReward?'<p class="gold" role="status">攻略報酬：'+g.gearReward+'。拠点で装備できる！</p>':'')+
- (g.unlocked?.length?'<p class="gold">仲間になった：'+g.unlocked.join('、')+'！</p>':'')+
- (g.end?(g.endless?endlessResult(g):g.run?trailResult(reward):'<p class="gold">'+reward+'</p>'+dropResult()+(g.wild?expeditionResult(g):duelResultControls(g))):enemyOmen(g,move,base)+tutorialPrompt(g,base)+inlineBattleLog(g)+'</div><div class="battle-tray">'+turnControls(g,base,isHidden(g))+'</div>')+
- (g.end?lastTurnLabel(g)+'<p id="result" aria-live="polite" class="muted">'+(g.logs[0]||'')+'</p>'+
-  (g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':''):'')+
+ battleResultTablet(g,f)+
+ (g.end?(g.endless?endlessResult(g):g.run?trailResult():dropResult()+(g.wild?expeditionResult(g):duelResultControls(g))):enemyOmen(g,move,base)+tutorialPrompt(g,base)+inlineBattleLog(g)+'</div><div class="battle-tray">'+turnControls(g,base,isHidden(g))+'</div>')+
+ (g.end&&g.logs.length?'<details class="battle-result-log"><summary>戦闘ログ</summary>'+lastTurnLabel(g)+'<p id="result" class="muted">'+g.logs[0]+'</p>'+
+  (g.logs.length>1?'<ol class="log">'+g.logs.slice(1,4).map(l=>'<li>'+l+'</li>').join('')+'</ol>':'')+'</details>':'')+
  '<dialog class="battle-panel" id="battle-panel" aria-labelledby="battle-panel-title"></dialog></section>';
  if(entering&&!g.end)globalThis.scrollTo?.(0,0);
  if(entering&&g.end)root.querySelector?.('.battle-screen')?.scrollIntoView?.({block:'start',behavior:'instant'});
@@ -628,9 +646,11 @@ function fight(focus,animateGear=false){
  }else if(focus)(root.querySelector('[data-act="'+focus+'"]:not([disabled])')||root.querySelector('[data-next], [data-endless-next], [data-start], [data-roam], [data-retry], [data-home]')||root.querySelector('[data-act="attack"]'))?.focus({preventScroll:true})
 }
 function duelResultControls(state){
- const hall=state.rift?'<button data-rift-enter>狭間へ戻る</button>':'<button data-arena>闘技場へ</button>';
- const next=state.end!=='win'?'':state.rift?'<button data-forge-limit>限界突破へ</button>':state.e===FINAL_DUEL?'<button data-endless>無限連戦へ</button>':'';
- return '<div class="btnrow"><button data-retry>もう一戦</button>'+hall+next+'<button data-home>拠点へ</button></div>';
+ const rows=[resultAction('data-retry','もう一戦'),state.rift?resultAction('data-rift-enter','狭間へ戻る'):resultAction('data-arena','闘技場へ')];
+ if(state.end==='win'&&state.rift)rows.push(resultAction('data-forge-limit','限界突破へ'));
+ else if(state.end==='win'&&state.e===FINAL_DUEL)rows.push(resultAction('data-endless','無限連戦へ'));
+ rows.push(resultAction('data-home','拠点へ',true));
+ return globalThis.kijinResultUI.actions(rows);
 }
 function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpen()))return;run=null;g=fresh(i,progress.weapon,progress.armor,level(progress.xp),roam,progress.hero,loadoutCards());if(rift)g.rift=true;startIntent(g);if(roam)progress.seen[i]=true;else progress.duelSeen[i]=true;save();fight('attack');
  if(firstDuel(g)&&!progress.best[0]&&!progress.tutorialRead&&showBattlePanel('tutorial')){progress.tutorialRead=true;save()}
@@ -1020,9 +1040,11 @@ function expeditionResult(g){
   return '<section class="roam-panel invasion-panel"><h3>レア敵が乱入！</h3><p class="enemy-option">'+art('figures',enemySprites[f.name])+f.name+
     '</p><p>残りHPと気力を持ち越して戦う。帰っても今の報酬はそのまま。</p><div class="btnrow"><button data-invasion>戦う</button><button data-roam-open>帰る</button></div></section>';
  }
- const retry=g.expedition==='direct'?'<button data-hunt="'+g.huntIndex+'">同じ敵を狙う</button>':
-  g.expedition?'':'<button data-roam>もう一度探索</button>';
- return '<div class="btnrow">'+retry+'<button data-roam-open>遠征メニュー</button><button data-home>拠点へ</button></div>';
+ const rows=[];
+ if(g.expedition==='direct')rows.push(resultAction('data-hunt','同じ敵を狙う',false,g.huntIndex));
+ else if(!g.expedition)rows.push(resultAction('data-roam','もう一度探索'));
+ rows.push(resultAction('data-roam-open','遠征メニュー'),resultAction('data-home','拠点へ',true));
+ return globalThis.kijinResultUI.actions(rows);
 }
 function bossTicketPanel(){
  if(!expeditionsUnlocked())return '';
@@ -1205,13 +1227,11 @@ function winTrail(){
  }
  return f.xp
 }
-function trailResult(reward){
+function trailResult(){
  const won=g.end==='win',clear=won&&run.round===run.def.rounds-1;
- return (clear?'<h3 class="gold">'+run.def.name+'・'+run.def.rounds+'連戦クリア！</h3>':'')+
- (won?'<p class="gold">'+reward+'</p>':'')+
- (g.shopUnlock?'<p class="gold">道具屋に「'+g.shopUnlock+'」が入荷！</p>':'')+
- (clear&&run.def.id==='forest'&&forestCardPending()?'<p class="gold">拠点で工房の職人が待っている。</p>':'')+dropResult()+
- '<div class="btnrow">'+(won&&!clear?'<button data-next>次の戦いへ</button><button data-suspend>中断してタイトルへ</button>':'<button data-start="'+run.def.id+'">もう一度挑む</button><button data-dungeons>連戦の入口へ</button>')+'<button data-home>拠点へ</button></div>';
+ const rows=won&&!clear?[resultAction('data-next','次の戦いへ',true),resultAction('data-suspend','中断してタイトルへ')]:[resultAction('data-start','もう一度挑む',false,run.def.id),resultAction('data-dungeons','連戦の入口へ')];
+ rows.push(resultAction('data-home','拠点へ',!won||clear));
+ return (clear?'<h3 class="gold trail-clear-title">'+run.def.name+'・'+run.def.rounds+'連戦クリア！</h3>':'')+dropResult()+globalThis.kijinResultUI.actions(rows);
 }
 
 // Endless scores are isolated from campaign wins, drops, XP and inventory.
@@ -1399,13 +1419,16 @@ for(const [id,recipe,price] of [
 const LEFT_FACING_ARMOR=new Set([12]);
 const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,18]);
 function breakthroughMark(){return '<span class="break-medal" role="img" aria-label="限界突破済み"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 22 12 12 22 2 12Z" fill="#472827" stroke="#ffdb8c" stroke-width="1.6"/><path d="m12 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffe2a0"/><path d="m12 8 4 4-4 4-4-4z" fill="#ff9c6b"/></svg></span>'}
+function gearImagePath(type,i){
+ const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
+ if(type==='b'&&i===STARTER_BLADE)return 'assets/weapons/traveler-sword.webp';
+ if(i<5)return spriteData.gear[i+(type==='a'?5:0)]+suffix;
+ if(type==='a'&&(i===16||i===17))return 'assets/forge/a'+i+'-angled.webp';
+ return 'assets/forge/'+type+i+'.webp'+suffix;
+}
 function gearArt(type,i,extra=''){
  const cls=(extra+(type==='a'&&LEFT_FACING_ARMOR.has(i)?' armor-face-right':'')+(type==='b'&&breakBonus(i)?' break-weapon-art':'')+(hasGodEngraving(type+i)?' god-engraved':'')).trim();
- const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
- if(type==='b'&&i===STARTER_BLADE)return '<img alt="" class="'+cls+'" src="assets/weapons/traveler-sword.webp">';
- if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
- if(type==='a'&&(i===16||i===17))return '<img alt="" class="'+cls+'" src="assets/forge/a'+i+'-angled.webp">';
- return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
+ return '<img alt="" class="'+cls+'" src="'+gearImagePath(type,i)+'">';
 }
 function gearFigure(type,i,name){return '<figure class="sprite-card">'+gearArt(type,i,'is-gear')+'<figcaption>'+name+'</figcaption></figure>'}
 function cardName(i){return allMonsters[i].name+'のカード'}
@@ -1477,8 +1500,21 @@ function dropWasSeen(item){
 function dropDetails(f){
  return f?'<div class="drop-panel"><h3>ドロップアイテム</h3><ul>' +monsterDropTable(f,cardRateMultiplier({b:progress.weapon,a:progress.armor})).map(item=>'<li><span>'+item.name+'</span> <small>'+({material:'素材',gear:'装備',card:'カード'}[item.kind])+' ・ '+(item.locked?'洞窟クリア後に解放':item.kind==='card'&&!ownedCardCount()?'森の初クリア後、工房で解放':percent.format(item.rate))+' ・ '+(dropWasSeen(item)?'入手済み':'未入手')+'</small></li>').join('')+'</ul></div>':'';
 }
+function materialRewardArt(name){
+ const glyph=/苔|樹|毛|たてがみ|毛皮|繊維/.test(name)?['plant','m8 23c3-10 7-13 16-14-1 11-5 16-14 17m-3 3 12-13m-5 5 1-6m0 5 5 1']:
+  /牙|角|骨|貝|甲殻|毒針/.test(name)?['bone','M10 8q8-4 15 2l-3 8-6 8-8 3 3-8-3-6zM14 9l4 4-1 6']:
+  ['ore','M7 12 15 5l11 5 4 12-9 7-11-2-5-7zM7 12l12 2 7-4m-7 4-1 10 3 5m-3-5-8 3'];
+ return '<svg class="battle-loot-material mat-'+glyph[0]+'" viewBox="0 0 35 35" aria-hidden="true" focusable="false"><path d="'+glyph[1]+'"/></svg>';
+}
 function dropResult(){
- return g.drops?.length?'<div class="drop-panel" role="status"><h3>ドロップ</h3><ul>'+g.drops.map(x=>x.kind==='slotKey'?keyDropResult(x):'<li'+(x.kind==='card'?' class="gold"':'')+'>'+x.name+(x.shards?'（重複 → カードの欠片 ＋'+x.shards+'）':x.duplicate?'（重複のため '+x.salvage+' G に換金）':x.kind==='gear'?'（装備）':' ×'+(x.qty||1)+(x.marked?'（素材の目印）':''))+'</li>').join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房にカード枠の拡張とカード交換が解放された。</p>':'')+'</div>':'';
+ if(!g.drops?.length)return '';
+ return '<section class="drop-panel battle-loot" aria-label="戦利品"><h3>戦利品</h3><ul>'+g.drops.map(x=>{
+  if(x.kind==='slotKey')return keyDropResult(x);
+  const image=x.kind==='card'&&allMonsters[x.key]?sealedCardArt(x.key,'battle-loot-card'):
+   x.kind==='gear'&&typeof x.key==='string'&&/^[ab]\d+$/.test(x.key)&&itemFor(x.key)?gearArt(x.key[0],Number(x.key.slice(1)),'battle-loot-gear'):materialRewardArt(x.name);
+  const note=x.shards?'重複：カードの欠片 ＋'+x.shards:x.duplicate?'重複：'+x.salvage+' G に換金':x.kind==='gear'?'装備':x.kind==='card'?'カード':'素材'+(x.marked?' ・ 素材の目印':'');
+  return '<li><span class="battle-loot-art" aria-hidden="true">'+image+'</span><span class="battle-loot-label"><strong>'+x.name+(x.kind==='material'?' ×'+(x.qty||1):'')+'</strong><small>'+note+'</small></span></li>';
+ }).join('')+'</ul>'+(g.firstCard?'<p class="gold">初カード！ 工房にカード枠の拡張とカード交換が解放された。</p>':'')+'</section>';
 }
 function hasForgeMaterials(entry){return entry.recipe.every(([i,n])=>(progress.materials[i]||0)>=n)}
 const forgeRecipeVisible=entry=>Boolean(entry&&(!entry.odd||progress.best[ODD_DUEL]||progress.loot[entry.id]));
