@@ -12,7 +12,7 @@ check(()=>{assert.equal(blankProgress().weapon,STARTER_BLADE);assert.ok(!blades[
 check(()=>{assert.equal(allMonsters.length,33);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
 check(()=>{assert.equal(collectMonsterDrops(foes[0],()=>.99).length,0);assert.equal(collectMonsterDrops(foes[0],()=>.035).some(x=>x.kind==='card'),false);assert.equal(progress.materials[0],1)});
-check(()=>{const drops=collectMonsterDrops(foes[0],()=>0);assert.equal(drops.length,3);assert.ok(cardOwned(0));assert.ok(eligibleArmor(11));assert.ok(dropDetails(foes[0]).includes('3.5%'));assert.ok(dropDetails(foes[0]).includes('入手済み'));assert.equal(cardSlots(),0)});
+check(()=>{const drops=collectMonsterDrops(foes[0],()=>0);assert.equal(drops.length,2);assert.ok(!cardOwned(0));progress.dungeonClears.forest=1;assert.ok(claimForestCard());progress.dungeonClears.forest=0;assert.ok(cardOwned(0));assert.ok(eligibleArmor(11));assert.ok(dropDetails(foes[0]).includes('3.5%'));assert.ok(dropDetails(foes[0]).includes('入手済み'));assert.equal(cardSlots(),0)});
 check(()=>{assert.equal(openSlot(),false);progress.gold=149;assert.equal(openSlot(),false);assert.deepEqual(slotRequirements(slotUnlocks[0]),[['所持金（G）',149,150]]);assert.equal((slotsForge().match(/slot-forge-art/g)||[]).length,3);progress.gold=150;assert.equal(openSlot(),true);assert.equal(progress.gold,0);assert.equal(cardSlots(),1);assert.equal(progress.materials[0],2);progress.gold=1100;assert.ok(cardOwned(0));assert.ok(setCard(0,0));assert.equal(setCard(1,0),false)});
 check(()=>{assert.equal(forge('b5'),false);progress.materials[3]=2;assert.equal(forge('b5'),true);assert.equal(progress.materials[3],0);assert.ok(eligibleBlade(5));assert.equal(forge('b5'),false);assert.ok(cardsHome().includes('カード'))});
 check(()=>{const lo=step({...fresh(0,0,0,1,false,0,[]),nextMove:'jab'},'attack',()=>.5);const hi=step({...fresh(0,5,0,1,false,0,[1]),nextMove:'jab'},'attack',()=>.5);assert.equal(lo.foe-hi.foe,3);const wall=step({...fresh(0,0,0,1,false,0,[15]),nextMove:'wall'},'guard',()=>.5);assert.equal(wall.mp,4)});
@@ -70,7 +70,7 @@ check(()=>{
 check(()=>{assert.equal(cardRows[26][0],'骸冠竜の角');assert.equal(allMonsters[15].name,'鉱脈ゴーレム');assert.equal(allMonsters[16].name,'影喰いの王');for(const [f] of dungeonData.additions){assert.ok(art('figures',enemySprites[f.name]).endsWith('.webp">'));assert.equal(monsterDropTable(f).at(-1).rate,cardDropRate(f))}});
 check(()=>{progress.materials[17]=2;progress.materials[8]=2;progress.gold=35;assert.ok(!forge('b13'));assert.equal(progress.materials[17],2);assert.equal(progress.gold,35);assert.ok(gearSources('b',13).includes('初クリア'));assert.ok(!gearSources('b',13).includes('工房で作成'));});
 
-check(()=>{const forest=trail[0],cave=trail[10],underworld=trail[14],boss=trail[9],rare=trail[6];
+check(()=>{const forest=trail[0],cave=trail[10],underworld=trail[14],boss=trail[9],rare=trail[6];progress.cards[0]=1;
  assert.equal(cardDropRate(forest),.035);assert.equal(cardDropRate(cave),.03);assert.equal(cardDropRate(underworld),.025);
  assert.equal(cardDropRate(boss),.01);assert.equal(cardDropRate(rare),.013);assert.equal(cardDropRate(foes[0]),.035);assert.equal(cardDropRate(foes[2]),.02);
  assert.ok(dropDetails(cave).includes('3%'));assert.ok(dropDetails(forest).includes('3.5%'));assert.ok(dropDetails(underworld).includes('2.5%'));
@@ -412,6 +412,7 @@ check(()=>{
  assert.equal(monsterDropTable(foes[5],cardRateMultiplier({b:18,a:0})).at(-1).rate,.03);
  assert.equal(monsterDropTable(foes[5],cardRateMultiplier({b:0,a:18})).at(-1).rate,.03);
  assert.equal(monsterDropTable(foes[5],cardRateMultiplier({b:18,a:18})).at(-1).rate,.12);
+ progress.cards[0]=1;
  assert.ok(!collectMonsterDrops(foes[0],()=>.3,{b:0,a:0}).some(x=>x.kind==='card'));
  assert.ok(collectMonsterDrops(foes[0],()=>.3,{b:18,a:18}).some(x=>x.kind==='card'));
  assert.ok(!forgeTabOpen('limit'));assert.ok(!breakWeapon(0));
@@ -711,12 +712,22 @@ check(()=>{
 
 check(()=>{
  startNew();const fake={b:STARTER_BLADE,a:0,e:0};
- assert.ok(!collectMonsterDrops(foes[1],()=>.999,fake).some(x=>x.kind==='card'));
- assert.ok(!collectMonsterDrops(foes[0],()=>.999,{...fake,wild:true}).some(x=>x.kind==='card'));
- assert.deepEqual(collectMonsterDrops(foes[0],()=>.999,fake).map(x=>x.key),[0]);
+ assert.ok(!collectMonsterDrops(foes[0],()=>0,fake).some(x=>x.kind==='card'));
+ assert.ok(!collectMonsterDrops(trail[0],()=>0,fake).some(x=>x.kind==='card'));
+ assert.equal(forestCardPending(),false);assert.equal(claimForestCard(),false);
+ progress.dungeonClears.forest=1;save();
+ assert.ok(!collectMonsterDrops(trail[3],()=>0,fake).some(x=>x.kind==='card'));
+ showTitle();assert.equal(openSlotAtTitle(0),true);assert.ok(rootMock.innerHTML.includes('最初の一枚'));
+ assert.ok(forestCardPending());click({},'data-forest-card');
  assert.equal(cardRows[0][3],'まもり時の被ダメージ−1');
  assert.equal(cardRows[1][3],'通常攻撃＋2');
- assert.equal(collectMonsterDrops(foes[0],()=>.999,fake).length,0);
+ assert.ok(cardOwned(0));assert.equal(slotRead(0).progress.cards[0],1);assert.equal(cardSlots(),0);
+ assert.ok(rootMock.innerHTML.includes('150 Gで解放'));
+ assert.equal(claimForestCard(),false);assert.equal(progress.cardShards,0);
+ assert.equal(collectMonsterDrops(foes[0],()=>0,fake).find(x=>x.kind==='card').shards,1);
+ home();assert.ok(!rootMock.innerHTML.includes('data-forest-card'));
+ startNew();progress.dungeonClears.forest=1;progress.cards[2]=1;
+ assert.equal(claimForestCard(),false);assert.ok(cardOwned(2));
 });
 check(()=>{
  const base=(b,a)=>({...fresh(0,b,a,5),hp:10,nextMove:'jab',mp:0});

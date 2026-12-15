@@ -968,3 +968,15 @@ body:has(.battle-live) main>small{display:none}
 .slot-key-stock h4{margin:.55em 0}
 .slot-key-list .key-owned strong{color:#c8e5ae}
 .slot-key-count{margin:0 0 7px}
+
+.forest-card-event{text-align:center;overflow:hidden}
+.forest-card-scene{position:relative;margin-bottom:.75rem}
+.forest-card-scene img{display:block;max-height:150px;object-fit:cover;width:100%}
+.forest-card-scene .kicker{position:absolute;inset:auto 0 0;margin:0;padding:14px 6px 8px;background:linear-gradient(transparent,#211715f2);text-shadow:0 1px 2px #130e0b}
+.forest-card-event h2{margin:.4rem 0}
+.forest-card-event blockquote{margin:.65rem auto;max-width:24em;font-family:serif;line-height:1.65;color:#e9dabc}
+.forest-card-event figure{margin:.7rem auto}
+.forest-card-event .forest-card-art{width:clamp(92px,29vw,126px);margin:auto;filter:drop-shadow(0 3px 12px #d89b4c48)}
+.forest-card-event figcaption{margin-top:.55rem}
+.forest-card-event figcaption small{display:block;margin-top:.15rem;color:var(--muted)}
+.forest-card-event [data-forest-card]{margin:.25rem auto;min-height:44px;min-width:170px}
