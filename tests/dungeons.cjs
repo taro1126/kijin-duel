@@ -320,8 +320,9 @@ check(()=>{
  assert.ok(!gearArt('a',11,'x').includes('armor-face-right'));assert.ok(!gearArt('b',7,'x').includes('armor-face-right'));
 });
 check(()=>{
- assert.equal(REDRAWN_ARMOR.size,18);assert.ok(!REDRAWN_ARMOR.has(12));assert.deepEqual([...LEFT_FACING_ARMOR],[12]);
+ assert.equal(REDRAWN_ARMOR.size,16);assert.ok(!REDRAWN_ARMOR.has(12));assert.deepEqual([...LEFT_FACING_ARMOR],[12]);
  for(const i of REDRAWN_ARMOR){assert.ok(gearArt('a',i,'x').includes('.webp?v=31'));assert.ok(!gearArt('a',i,'x').includes('armor-face-right'))}
+ for(const id of [16,17]){const src=gearArt('a',id,'x');assert.ok(src.includes('a'+id+'-angled.webp'));assert.ok(!src.includes('armor-face-right'))}
  assert.ok(!gearArt('a',12,'x').includes('?v=31'));assert.ok(!gearArt('b',16,'x').includes('?v=31'));
 });
 check(()=>{

@@ -1321,13 +1321,14 @@ for(const [id,recipe,price] of [
 }
 // The original Gatekeeper Armor sets the reference angle; all other portraits match it.
 const LEFT_FACING_ARMOR=new Set([12]);
-const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18]);
+const REDRAWN_ARMOR=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,18]);
 function breakthroughMark(){return '<span class="break-medal" role="img" aria-label="限界突破済み"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 22 12 12 22 2 12Z" fill="#472827" stroke="#ffdb8c" stroke-width="1.6"/><path d="m12 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffe2a0"/><path d="m12 8 4 4-4 4-4-4z" fill="#ff9c6b"/></svg></span>'}
 function gearArt(type,i,extra=''){
  const cls=(extra+(type==='a'&&LEFT_FACING_ARMOR.has(i)?' armor-face-right':'')+(type==='b'&&breakBonus(i)?' break-weapon-art':'')+(hasGodEngraving(type+i)?' god-engraved':'')).trim();
  const suffix=type==='a'&&REDRAWN_ARMOR.has(i)?'?v=31':'';
  if(type==='b'&&i===STARTER_BLADE)return '<img alt="" class="'+cls+'" src="assets/weapons/traveler-sword.webp">';
  if(i<5)return art('gear',i+(type==='a'?5:0),cls,suffix);
+ if(type==='a'&&(i===16||i===17))return '<img alt="" class="'+cls+'" src="assets/forge/a'+i+'-angled.webp">';
  return '<img alt="" class="'+cls+'" src="assets/forge/'+type+i+'.webp'+suffix+'">';
 }
 function gearFigure(type,i,name){return '<figure class="sprite-card">'+gearArt(type,i,'is-gear')+'<figcaption>'+name+'</figcaption></figure>'}
