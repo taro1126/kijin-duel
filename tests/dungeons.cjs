@@ -812,9 +812,14 @@ check(()=>{
  assert.equal(importedProgress(JSON.stringify({format:slotFormat,version:1,progress:{xp:0}})).rta,undefined);
  showTitle();
  assert.equal(openSlotAtTitle(1),true);assert.equal(progress.rta.started,started);
+ assert.ok(!rootMock.innerHTML.includes('data-rta-guide'));
+ progress.cards[0]=1;progress.dungeonClears.forest=1;home();assert.ok(!rootMock.innerHTML.includes('data-rta-guide'));
+ progress.dungeonClears.cave=1;home();assert.ok(!rootMock.innerHTML.includes('data-rta-guide'));
+ progress.dungeonClears.underworld=1;progress.best[3]=1;progress.best[4]=1;home();assert.ok(rootMock.innerHTML.includes('data-rta-guide'));
  const now=Date.now;try{
   Date.now=()=>started+45*60*1000;
-  begin(FINAL_DUEL);finish();assert.equal(progress.rta.god,45*60*1000);assert.ok(rootMock.innerHTML.includes('鬼神RTA：00:45:00'));
+  begin(FINAL_DUEL);finish();assert.equal(progress.rta.god,45*60*1000);assert.ok(!rootMock.innerHTML.includes('鬼神RTA：00:45:00'));
+  globalThis.kijinRTA.setDisplay('seconds');fight();assert.ok(rootMock.innerHTML.includes('鬼神RTA：00:45:00'));globalThis.kijinRTA.setDisplay('off');
   Date.now=()=>started+46*60*1000;
   begin(FINAL_DUEL);finish();assert.equal(progress.rta.god,45*60*1000);
  }finally{Date.now=now}

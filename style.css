@@ -955,9 +955,43 @@ body:has(.battle-live) main>small{display:none}
 .god-engraving-flash.slash{border-bottom:solid 4px #ffc294;border-radius:50%;transform:rotate(-38deg);filter:drop-shadow(0 0 5px #ff634e)}
 @keyframes engraving-strike{0%{opacity:.98}100%{opacity:0}}
 .rta-track p:last-child,.rta-board p:last-child{margin-bottom:0}
-.rta-track{padding-block:8px}
+.rta-track{padding-block:8px;border-color:#8f7556;background:linear-gradient(110deg,#352a30,#282330 72%);box-shadow:inset 3px 0 0 #b6966270}
+.rta-ledger-heading{padding-bottom:.22rem;border-bottom:1px solid #b6966259}
+
+/* The same arena gate bookends the night of arrival and the morning of return. */
+.campaign-story{max-width:570px;margin-inline:auto;padding:0;overflow:hidden;border-color:#92765b;box-shadow:0 8px 28px #110d1a90}
+.story-gate{position:relative;isolation:isolate;aspect-ratio:2.15;overflow:hidden;border-bottom:1px solid #88704f;background:#211c2e}
+.story-gate img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 49%}
+.story-night .story-gate img{filter:brightness(.58) saturate(.68) hue-rotate(15deg)}
+.story-night .story-gate::after{content:'';position:absolute;inset:0;background:linear-gradient(#171b4390,transparent 70%,#211b2b99);pointer-events:none}
+.story-dawn .story-gate img{filter:brightness(1.13) saturate(.82)}
+.story-light{position:absolute;z-index:1;left:50%;top:60%;width:5px;height:9px;transform:translateX(-50%);border-radius:55% 48% 45% 60%;background:#ffe6a7;box-shadow:0 0 6px 2px #ffc665,0 0 16px 5px #ed934e70}
+.story-dawn .story-light{width:7px;height:11px}
+.story-leaf{position:relative;padding:clamp(13px,4.1vw,24px);background:linear-gradient(120deg,#3b2e36,#28222d 68%)}
+.story-leaf h2{margin:.28rem 0 .8rem;color:#fae7c3}
+.story-leaf h2:focus{outline:none}
+.story-leaf p:not(.kicker){color:#eee0cf;font:400 clamp(.92rem,3.55vw,1.04rem)/1.68 Georgia,"Noto Serif JP",serif;margin:.62rem 0}
+.story-leaf button{display:block;width:100%;min-height:44px;margin:.95rem 0 0;border-color:#c09561}
+.story-note{margin:.62rem 0;padding:.58rem .7rem;border:1px solid #846a53;border-left:3px solid #be9b67;border-radius:5px;background:linear-gradient(115deg,#332a34,#25232e);text-align:left}
+.story-note .kicker{margin:0 0 .25rem;font-size:.69rem}
+.story-note p:last-child{margin:0;font-size:.86rem;line-height:1.55;color:#eadcc9}
+.hero-story-lore{padding-top:.24rem;color:#e4cda8;font-family:serif}
+.story-replay{min-height:44px;margin:12px 0 2px;width:100%;font-size:.85rem}
+
 .rta-track strong,.rta-board strong,.rta-finish{font-variant-numeric:tabular-nums}
 .rta-board summary{cursor:pointer;color:var(--gold);min-height:32px}
+html:not(.rta-display-on) :is(.rta-track,.rta-board),html.rta-guide-answered .rta-guide{display:none}
+.settings-rta{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.settings-rta p{color:var(--quiet);font-size:.78rem;margin:3px 0 8px}
+.settings-rta p:empty{display:none}
+.settings-rta-select{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.settings-rta-select select{min-height:44px;color:var(--ink);background:#302633;border:1px solid #aa865a;border-radius:7px;padding:6px 10px;font:inherit}
+.rta-guide blockquote{margin:.36rem 0 .65rem;padding-left:.64rem;border-left:2px solid #ab885c;color:var(--ink);font:400 .92rem/1.55 serif}
+.rta-guide{border-color:#88745a;background:linear-gradient(125deg,#302a2e,#24212b)}
+.rta-guide h3{margin:.24rem 0}
+.rta-guide p:not(.kicker){font-size:.87rem;margin:.38rem 0}
+.rta-guide .btnrow{margin-top:10px}
+.rta-guide button[data-rta-guide="show"]{border-color:#c89f68}
 
 .slot-forge-checks.slot-key-list li{grid-template-columns:44px minmax(0,1fr) max-content}
 .slot-key-icon{display:block;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 2px #100d13)}

@@ -391,7 +391,7 @@ const equipSlotName=key=>equipmentGroups[key]?.name||'カード '+(Number(key.sl
 const equipCurrent=key=>equipmentGroups[key]?progress[key]:progress.cardEquip[Number(key.slice(1))]??-1;
 function equipEntry(key,i){
  const group=equipmentGroups[key], item=group?.items[i];
- if(item)return {name:item.name,desc:item.desc,stats:key==='weapon'?gearStats('b',effectiveWeapon(i)):key==='armor'?gearStats('a',item):'',image:group.draw(i)};
+ if(item)return {name:item.name,desc:item.desc,lore:key==='hero'?globalThis.kijinStory?.heroLore[i]:'',stats:key==='weapon'?gearStats('b',effectiveWeapon(i)):key==='armor'?gearStats('a',item):'',image:group.draw(i)};
  return i<0?{name:'なし',desc:'この枠からカードを外す。',image:'<span class="equip-empty" aria-hidden="true">＋</span>'}:
   {name:cardName(i),desc:cardRows[i][3],image:sealedCardArt(i,'equip-art')};
 }
@@ -450,7 +450,7 @@ function openEquip(key){
  dialog.innerHTML='<div class="equip-sheet-head"><div><p class="kicker">装備</p><h2 id="equip-picker-title">'+equipSlotName(key)+'を選ぶ</h2></div><button type="button" data-equip-close aria-label="閉じる" autofocus>✕</button></div>'+
  '<p class="equip-instruction">画像をタップすると切り替わる。'+(key==='weapon'||key==='armor'?' 数値は装備の基礎値。':'')+'</p>'+(key==='armor'?armorHelp(armors[progress.armor]):'')+'<div class="equip-grid">'+choices.map(i=>{
   const x=equipEntry(key,i),selected=i===equipCurrent(key),broken=key==='weapon'&&breakBonus(i);
-  return '<button type="button" class="equip-choice'+(broken?' has-breakthrough':'')+'" data-equip-choice="'+i+'" aria-pressed="'+selected+'"><span class="equip-choice-image">'+x.image+(broken?breakthroughMark():'')+(selected?'<span class="equip-checked">'+(i<0?'選択中':key==='hero'?'✓ 選択中':'✓ 装備中')+'</span>':'')+'</span><strong>'+x.name+'</strong>'+(x.stats||'<small>'+x.desc+'</small>')+'</button>';
+  return '<button type="button" class="equip-choice'+(broken?' has-breakthrough':'')+'" data-equip-choice="'+i+'" aria-pressed="'+selected+'"><span class="equip-choice-image">'+x.image+(broken?breakthroughMark():'')+(selected?'<span class="equip-checked">'+(i<0?'選択中':key==='hero'?'✓ 選択中':'✓ 装備中')+'</span>':'')+'</span><strong>'+x.name+'</strong>'+(x.stats||'<small>'+x.desc+'</small>')+(x.lore?'<small class="hero-story-lore">'+x.lore+'</small>':'')+'</button>';
  }).join('')+'</div>'+(key==='hero'?recruitHints():'');
  dialog.showModal();
  dialog.scrollTop=0;
@@ -472,13 +472,40 @@ function tapLoadout(b){
  }
  return true;
 }
+function showCampaignStory(which){
+ const s=globalThis.kijinStory?.scenes[which];
+ if(!s||which==='ending'&&!progress.best[FINAL_DUEL])return;
+ root.innerHTML='<section class="card campaign-story story-'+s.theme+'" aria-labelledby="campaign-story-title"><div class="story-gate" aria-hidden="true"><img src="assets/locations/arena.webp" alt=""><span class="story-light"></span></div>'+
+  '<div class="story-leaf"><p class="kicker">'+globalThis.kijinStory.title+' ／ '+(which==='intro'?'序幕':'終幕')+'</p><h2 id="campaign-story-title" tabindex="-1">'+s.heading+'</h2>'+s.lines.map(line=>'<p>'+line+'</p>').join('')+
+  '<button type="button" data-story-continue="'+which+'">'+s.action+'</button></div></section>';
+ globalThis.scrollTo?.(0,0);root.querySelector('#campaign-story-title')?.focus({preventScroll:true});
+}
+function continueCampaignStory(which){
+ if(!globalThis.kijinStory?.scenes[which]||which==='ending'&&!progress.best[FINAL_DUEL])return;
+ const prior=progress.story, next=globalThis.kijinStory.normalize(prior);
+ if(which==='intro')next.introPending=false;else next.ending='seen';
+ progress.story=next;
+ if(!save()){progress.story=prior;return}
+ home();
+}
+function campaignStoryNote(heading,line){
+ return line?'<aside class="story-note"><p class="kicker">'+heading+'</p><p>'+line+'</p></aside>':'';
+}
+function campaignEncounterLine(state,f){
+ const story=globalThis.kijinStory;
+ if(!story||state.run||state.wild||state.endless||state.targeted)return f.quote;
+ if(state.rift)return story.oddLine;
+ if(state.e===FINAL_DUEL&&!progress.best[FINAL_DUEL])return story.heroChallenge[state.c??0]+'　鬼神 '+story.godLine;
+ return f.quote;
+}
 function home(){
  g=null;run=null;if(!eligibleHero(progress.hero))progress.hero=0;if(!eligibleBlade(progress.weapon))progress.weapon=STARTER_BLADE;
  if(!eligibleArmor(progress.armor))progress.armor=0;
+ if(progress.story?.ending==='pending'&&progress.best[FINAL_DUEL]&&globalThis.kijinStory){showCampaignStory('ending');return}
  if(forestCardPending()){showForestCard();return}
- root.innerHTML=homeNavigation()+campaignHome()+loadoutDoor()+
+ root.innerHTML=homeNavigation()+campaignHome()+(globalThis.kijinRTA?.guide(progress,duelOpen(FINAL_DUEL)&&!progress.best[FINAL_DUEL])||'')+loadoutDoor()+
  '<nav class="hub-tools" aria-label="冒険の支度">'+roomButton('shop','道具屋','回復・買い物')+roomButton('forge','工房','作成・カード枠')+'</nav>'+
- adventureHome()+catalogHome();
+ adventureHome()+catalogHome()+(globalThis.kijinStory&&progress.best[FINAL_DUEL]?'<button class="story-replay" type="button" data-story-ending>終幕「帰りの燈」を読み返す</button>':'');
 }
 function forestCardPending(){return dungeonClearCount('forest')>0&&!ownedCardCount()}
 function merchantScene(venue,quote,{gift=false}={}){
@@ -489,7 +516,7 @@ function merchantScene(venue,quote,{gift=false}={}){
 }
 function showForestCard(){
  root.innerHTML=homeNavigation()+'<section class="card forest-card-event" aria-labelledby="forest-card-title"><p class="kicker forest-card-kicker">森からの帰還 ／ 工房</p>'+
- '<h2 id="forest-card-title">最初の一枚</h2>'+merchantScene('forge','森を抜けたか。これを持っていけ。守りを知ってる奴には、役に立つ一枚だ。',{gift:true})+
+ '<h2 id="forest-card-title">最初の一枚</h2>'+merchantScene('forge','森を抜けたか。これを持っていけ。勝った日の絵じゃねえ。みんな帰れた日の絵だ。',{gift:true})+
  '<figure>'+sealedCardArt(0,'forest-card-art')+'<figcaption><strong>'+cardName(0)+'</strong><small>'+cardRows[0][3]+'</small></figcaption></figure>'+
  '<button type="button" data-forest-card>カードを受け取る</button></section>';
  root.querySelector('[data-forest-card]')?.focus({preventScroll:true});
@@ -622,21 +649,24 @@ function battleResultTablet(state,enemy){
   const i=heroes.findIndex(hero=>hero.name===name);events.push({kind:'ally',label:'仲間になった',text:name,art:i>=0?spriteData.figures[heroSprite(i)]:undefined});
  }
  if(state.shopUnlock)events.push({kind:'shop',text:state.shopUnlock,art:state.shopUnlock.split('・').flatMap(name=>goods.filter(x=>!x.gear&&x.name===name).map(x=>'assets/items/'+x.id+'.svg'))});
- if(state.rtaFinish)events.push({kind:'rta',text:state.rtaFinish});
+ if(state.rtaFinish&&globalThis.kijinRTA?.displayVisible)events.push({kind:'rta',text:state.rtaFinish});
  if(state.breakRoll!==undefined)events.push({kind:'seal',text:'限界突破の印（'+percent.format(state.breakRoll)+'）：'+(state.breakAward?'獲得！':'今回は落ちなかった')});
  if(state.run&&state.levelUp)events.push({kind:'notice',label:'レベルアップ',text:'能力は次の連戦から反映される。'});
  const openingWin=!state.run&&!state.wild&&state.e===0&&state.end==='win'&&state.gearReward&&state.modeUnlock;
  const forestReturn=state.run&&state.end==='win'&&run?.def.id==='forest'&&run.round===run.def.rounds-1&&forestCardPending();
+ const story=globalThis.kijinStory;
+ const clue=story?.firstClear[state.storyTrail], recruit=(state.unlocked||[]).map(name=>campaignStoryNote(name,story?.recruits[name])).join('');
  const dialogue=state.finale||(openingWin?'見事だ。森への道は開いた。次はその剣で、腕を試すといい。':forestReturn?'拠点で工房の職人が待っている。':'');
- return globalThis.kijinResultUI.render({won:state.end==='win',dialogue,speaker:openingWin?enemy.name:forestReturn?'森からの帰還':undefined,events,loot});
+ return globalThis.kijinResultUI.render({won:state.end==='win',dialogue,speaker:openingWin?enemy.name:forestReturn?'森からの帰還':state.storySpeaker,events,loot})+(clue?campaignStoryNote(clue[0],clue[1]):'')+recruit;
 }
 const resultAction=(target,label,primary=false,value)=>({target,label,primary,value});
 function fight(focus,animateGear=false){
  const entering=!root.querySelector?.('.battle-screen');
  const f=foeOf(g), move=intent(g), m=moves[move], base=foeDamage(f,move,g.turn);
  const title=g.end==='win'?'勝利'+(g.endless||g.run||g.wild?'':' '+stars(medal(g))):g.end==='loss'?'敗北':'第 '+(g.turn+1)+' 手';
+ const encounterLine=g.turn===0?campaignEncounterLine(g,f):'';
  const soundtrack=g.end?'':(g.rift||g.endless||isBoss(f)||isLegend(f)?'boss':'battle');
- root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.end?'':'battle-live ')+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'">'+(g.end?'':'<div class="battle-stage">')+'<div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><div class="encounter-tools">'+(g.end?'':'<button type="button" data-battle-panel="log" aria-haspopup="dialog" aria-label="戦闘ログ・中断">ログ</button>')+'<button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div></div><div class="encounter-name"><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+'</div>'+(f.quote&&g.turn===0?'<p class="muted encounter-line">'+f.quote+'</p>':'')+defeatBanner(g) +faceoff(g,f,animateGear)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
+ root.innerHTML='<section data-music="'+soundtrack+'" class="card battle-screen '+(g.end?'':'battle-live ')+(g.rift?'rift-battle':g.endless?'dungeon-pick theme-underworld':g.run?'dungeon-pick theme-'+run.def.id:'')+'">'+(g.end?'':'<div class="battle-stage">')+'<div class="encounter-top"><p class="kicker">'+(g.endless?'無限連戦 ・ 第'+(g.endless.wins+(g.end==='win'?0:1))+'戦 ・ ':g.run?run.def.name+' '+(run.round+1)+' / '+run.def.rounds+' ・ ':g.wild?(g.expedition==='boss'?'討伐遠征 / ':g.expedition==='invasion'?'レア乱入 / ':'遠征 / '):g.rift?'No. 000 ・ 空間の狭間 / ':'決闘 / ')+title+'</p><div class="encounter-tools">'+(g.end?'':'<button type="button" data-battle-panel="log" aria-haspopup="dialog" aria-label="戦闘ログ・中断">ログ</button>')+'<button type="button" class="encounter-audio" data-game-audio aria-label="ゲーム全体の音" aria-pressed="false">音 OFF</button></div></div><div class="encounter-name"><h2>'+f.name+'</h2>'+(isLegend(f)?'<span class="legend-badge">レジェンド</span>':'')+'</div>'+(encounterLine?'<p class="muted encounter-line">'+encounterLine+'</p>':'')+defeatBanner(g) +faceoff(g,f,animateGear)+'<div class="stats"><div><strong>自分のHP '+g.hp+' / '+g.max+'</strong>'+fill(g.hp,g.max)+'</div><div class="foe"><strong>敵 HP '+g.foe+' / '+f.hp+'</strong>'+fill(g.foe,f.hp)+'</div></div>'+battleOverview(g)+(g.talismanSpent?'<p class="gold" role="status">身代わり札でHP1で踏みとどまった！</p>':'')+(g.endless&&!g.end?endlessPressureText(g.endless.wins+1):'')+
  battleResultTablet(g,f)+
  (g.end?(g.endless?endlessResult(g):g.run?trailResult():dropResult()+(g.wild?expeditionResult(g):duelResultControls(g))):enemyOmen(g,move,base)+tutorialPrompt(g,base)+inlineBattleLog(g)+'</div><div class="battle-tray">'+turnControls(g,base,isHidden(g))+'</div>')+
  (g.end&&g.logs.length?'<details class="battle-result-log"><summary>戦闘ログ</summary>'+lastTurnLabel(g)+'<p id="result" class="muted">'+g.logs[0]+'</p>'+
@@ -654,7 +684,7 @@ function duelResultControls(state){
  const rows=[resultAction('data-retry','もう一戦'),state.rift?resultAction('data-rift-enter','狭間へ戻る'):resultAction('data-arena','闘技場へ')];
  if(state.end==='win'&&state.rift)rows.push(resultAction('data-forge-limit','限界突破へ'));
  else if(state.end==='win'&&state.e===FINAL_DUEL)rows.push(resultAction('data-endless','無限連戦へ'));
- rows.push(resultAction('data-home','拠点へ',true));
+ rows.push(resultAction('data-home',progress.story?.ending==='pending'&&state.e===FINAL_DUEL&&!state.rift?'門を見届ける':'拠点へ',true));
  return globalThis.kijinResultUI.actions(rows);
 }
 function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpen()))return;run=null;g=fresh(i,progress.weapon,progress.armor,level(progress.xp),roam,progress.hero,loadoutCards());if(rift)g.rift=true;startIntent(g);if(roam)progress.seen[i]=true;else progress.duelSeen[i]=true;save();fight('attack');
@@ -662,6 +692,8 @@ function begin(i,roam=false,rift=false){if(!roam&&i===ODD_DUEL&&(!rift||!riftOpe
 }
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(tapLoadout(b))return;
+ if(b.dataset.storyContinue!==undefined){continueCampaignStory(b.dataset.storyContinue);return}
+ if(b.hasAttribute('data-story-ending')){showCampaignStory('ending');return}
  if(b.hasAttribute('data-opening-start')){
   showTitle();window.scrollTo(0,0);root.querySelector('[data-save-slot]')?.focus({preventScroll:true});return;
  }
@@ -754,11 +786,14 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
     if(!rematchWin&&g.e===4)g.modeUnlock='闘技場・最終試合';
     if(!rematchWin&&g.e===FINAL_DUEL){
      g.gearReward=blades[18].name+'・'+armors[18].name;
-     g.finale='図鑑が満ち、鬼神に三つ星を刻むとき、存在しない頁が開く。';
+     if(globalThis.kijinStory){
+      progress.story={...globalThis.kijinStory.normalize(progress.story),ending:'pending'};
+      g.finale='こっちの灯を戻せ。向こうにまだ、帰りを待っている者がいる。';g.storySpeaker='鬼神';
+     }else g.finale='図鑑が満ち、鬼神に三つ星を刻むとき、存在しない頁が開く。';
      g.modeUnlock='無限連戦';
     }
     if(g.rift)rollBreakSeal(g,rand);
-    if(!rematchWin&&g.e===ODD_DUEL){g.finale='鬼神を越え、奇人の一手を読み切った。気刃決闘、完全制覇！';g.modeUnlock='武器の限界突破';}
+    if(!rematchWin&&g.e===ODD_DUEL){g.finale=globalThis.kijinStory?.riftLine||'鬼神を越え、奇人の一手を読み切った。気刃決闘、完全制覇！';g.storySpeaker='奇人';g.modeUnlock='武器の限界突破';}
    }
    const next=campaignNext();if(next.key!==beforeStep)g.modeUnlock=next.title;
    const firstCard=ownedCardCount()===0;g.drops=collectMonsterDrops(foeOf(g),rand,g);g.firstCard=firstCard&&ownedCardCount()>0;
@@ -832,12 +867,12 @@ root.addEventListener('click',e=>{
 },true);
 function catalogEntries(kind){
  const equip=(set,type,eligible)=>set.map((x,i)=>({...x,known:eligible(i),gear:type,sprite:i}));
- if(kind==='hero')return heroes.map((x,i)=>({...x,known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
+ if(kind==='hero')return heroes.map((x,i)=>({...x,lore:globalThis.kijinStory?.heroLore[i],known:eligibleHero(i),set:'figures',sprite:heroSprite(i)}));
  if(kind==='weapon')return equip(blades,'b',eligibleBlade).filter(x=>x.sprite!==ODD_BLADE);
  if(kind==='armor')return equip(armors,'a',eligibleArmor).filter(x=>x.sprite!==ODD_ARMOR);
  if(kind==='card')return bookMonsters().map((f,i)=>({name:cardName(i),known:cardOwned(i),cardId:i,group:cardRankNames[f.rank],desc:cardRows[i][3]+(i===0?" ／ 入手：森の初クリア後、工房 ／ 闘技場":dungeonForEnemy(f)?" ／ 入手："+dungeonForEnemy(f).name:wild.includes(f)?" ／ 入手：遠征の探索":" ／ 入手：闘技場")}));
  const enemy=(f,known,group,record)=>({f,name:f.name,known,group:isLegend(f)?'レジェンド':isBoss(f)?'ボス':isRare(f)?'レア':group,
-   desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
+   lore:globalThis.kijinStory?.records[f.name],desc:(f.quote||((progress.trailWins[trail.indexOf(f)]||0)>0?f.style:'')||'')+' HP '+f.hp+' ・'+record+(dungeonForEnemy(f)?' ／ 出現：'+dungeonForEnemy(f).name:wild.includes(f)?' ／ 出現：遠征':''),set:'figures',sprite:enemySprites[f.name]});
  return bookMonsters().map(f=>{
   let i=foes.indexOf(f);
   if(i>=0)return enemy(f,duelKnown(i),'決闘',progress.best[i]?stars(progress.best[i]):'遭遇済み');
@@ -920,6 +955,7 @@ function showRift(reveal=false){
  '<strong class="rift-number">No. 000</strong>'+art('figures',enemySprites[f.name],'rift-figure'+(seen?'':' is-unknown'))+
  '<div class="rift-inscription"><p class="kicker">存在しない頁</p><h3>'+(seen?f.name:'登録なし')+'</h3></div></div>'+
  '<p class="rift-flavor">閉じたはずの図鑑に、まだ一頁だけ残っている。</p>'+
+ (progress.best[ODD_DUEL]&&globalThis.kijinStory?campaignStoryNote('名のない通行札','奇人の手に、見覚えのある札がある。読めないはずの裏の印を、表にして持っていた。'):'')+
  (progress.oddWins?'<p class="rift-odds gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(breakSealsEarned(progress)))+'</p>':'')+
  '<button type="button" class="rift-challenge" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button>'+riftArchive(seen)+'</section>';
  const button=root.querySelector('[data-rift-battle]');
@@ -948,7 +984,7 @@ function showCatalogDetail(i){
  if(!entry?.known||!box)return;
  box.dataset.entry=i;
  box.innerHTML='<p class="kicker">No. '+entry.number+(entry.group?' ・'+entry.group:'')+'</p>'+
- '<h2 id="catalog-detail-title">'+entry.name+'</h2>'+catalogArt(entry,'catalog-large-art')+(entry.gear==='b'&&breakBonus(entry.sprite)?'<p class="break-detail-tag">'+breakthroughMark()+'限界突破済み</p>':'')+(entry.gear?gearStats(entry.gear,entry.gear==='b'?effectiveWeapon(entry.sprite):armors[entry.sprite]):'<p>'+entry.desc+'</p>')+(entry.gear==='a'?armorHelp(armors[entry.sprite]):'')+(entry.gear?gearSources(entry.gear,entry.sprite):'')+dropDetails(entry.f)+
+ '<h2 id="catalog-detail-title">'+entry.name+'</h2>'+catalogArt(entry,'catalog-large-art')+(entry.gear==='b'&&breakBonus(entry.sprite)?'<p class="break-detail-tag">'+breakthroughMark()+'限界突破済み</p>':'')+(entry.gear?gearStats(entry.gear,entry.gear==='b'?effectiveWeapon(entry.sprite):armors[entry.sprite]):'<p>'+entry.desc+'</p>')+(entry.gear==='a'?armorHelp(armors[entry.sprite]):'')+(entry.gear?gearSources(entry.gear,entry.sprite):'')+dropDetails(entry.f)+campaignStoryNote('旅の記録',entry.lore)+
  '<div class="catalog-page-nav"><button type="button" data-catalog-step="-1" '+(adjacentCatalogEntry(entries,position,-1)<0?'disabled':'')+' aria-label="前の登録済み項目">← 前へ</button>'+
  '<form method="dialog"><button type="submit" autofocus>閉じる</button></form>'+
  '<button type="button" data-catalog-step="1" '+(adjacentCatalogEntry(entries,position,1)<0?'disabled':'')+' aria-label="次の登録済み項目">次へ →</button></div>';
@@ -982,7 +1018,7 @@ function campaignHome(){
  if(n.key==='hunt'){
   const next=foes.findIndex((_,i)=>i>=3&&i<=FINAL_DUEL&&!progress.best[i]);
   if(next<0)return '';
-  n={title:'闘技場の続き',attr:'data-arena="'+next+'"',desc:'冥界を越えた先の試合へ。装備を整えて挑もう。'};
+  n={title:globalThis.kijinStory&&next===FINAL_DUEL?'鬼神への挑戦':'闘技場の続き',attr:'data-arena="'+next+'"',desc:globalThis.kijinStory?(next===FINAL_DUEL?'門の向こうへ燈を返すため、最後の門番に挑む。':'渡し札の紋章をたどり、闘技場の奥へ。'):'冥界を越えた先の試合へ。装備を整えて挑もう。'};
  }
  return '<section class="card campaign-next"><div><p class="kicker">次の目標</p><h2>'+n.title+'</h2><p>'+n.desc+'</p></div><button '+n.attr+'>進む</button></section>';
 }
@@ -1224,7 +1260,7 @@ function winTrail(){
  progress.trailWins[g.e]=(progress.trailWins[g.e]||0)+1;
  if(run.round===run.def.rounds-1){
   const id=run.def.id;
-  if(!dungeonClearCount(id))g.shopUnlock=goods.filter(item=>item.trailUnlock===id).map(item=>item.name).join('・');
+  if(!dungeonClearCount(id)){g.storyTrail=id;g.shopUnlock=goods.filter(item=>item.trailUnlock===id).map(item=>item.name).join('・')}
   progress.clears++;progress.dungeonClears[id]=dungeonClearCount(id)+1;
   unlockFromTrail(id,g);
   const reward=dungeonRewards[id];

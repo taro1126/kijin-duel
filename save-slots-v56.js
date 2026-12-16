@@ -74,6 +74,7 @@ function normalProgress(v){
  const monsterKeys=range(allMonsters.length);
  out.dropSeen=flags(v.dropSeen,gearKeys.map(k=>'gear:'+k).concat(monsterKeys.flatMap(i=>['material:'+i,'card:'+i])));
  const race=globalThis.kijinRTA?.normalize(v.rta);if(race)out.rta=race;
+ if(globalThis.kijinStory&&v.story)out.story=globalThis.kijinStory.normalize(v.story);
  return out;
 }
 function slotState(i){
@@ -118,9 +119,13 @@ function openSlotAtTitle(i){
  if(original.kind!=='ready'&&original.kind!=='empty'){showTitle();return false}
  g=null;run=null;progress=original.progress||normalProgress(blankProgress());
  activeSlot=i;activeRaw=original.raw;setSaveFailure(null);
- if(original.kind==='empty')globalThis.kijinRTA?.start(progress);
+ if(original.kind==='empty'){
+  globalThis.kijinRTA?.start(progress);
+  if(globalThis.kijinStory)progress.story={introPending:true,ending:null};
+ }
  if(original.kind==='empty'&&!save()){showTitle('新しいセーブを作成できませんでした。');return false}
  if(original.checkpoint){({g,run}=original.checkpoint);if(g)fight();else pickTrail("",false);return true}
+ if(progress.story?.introPending&&globalThis.kijinStory){showCampaignStory('intro');return true}
  home();return true;
 }
 function prettySaveDate(at){
