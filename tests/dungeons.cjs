@@ -134,12 +134,12 @@ check(()=>{
  assert.ok(rootMock.innerHTML.includes('森の連戦はここまで'));assert.ok(rootMock.innerHTML.includes('data-start="forest"'));
 });
 check(()=>{
- startNew();showShop();assert.match(rootMock.innerHTML,/大きな盾.*merchant-rumors.*No. 002/);
- showForge();assert.match(rootMock.innerHTML,/盾の修理.*merchant-rumors.*No. 002/);
- progress.best[0]=1;showShop();assert.match(rootMock.innerHTML,/森の奥で火.*merchant-rumors.*No. 003/);
- progress.heroUnlocks[2]=true;showForge();assert.doesNotMatch(rootMock.innerHTML,/merchant-rumors/);
- progress.best[1]=1;progress.dungeonClears.forest=1;showForge();assert.match(rootMock.innerHTML,/剣の音がした.*merchant-rumors.*No. 004/);
- progress.heroUnlocks[3]=true;progress.heroUnlocks[4]=true;showShop();assert.doesNotMatch(rootMock.innerHTML,/merchant-rumors/);
+ startNew();showShop();assert.match(rootMock.innerHTML,/門前にいる大盾.*merchant-rumors.*No. 002/);
+ showForge();assert.match(rootMock.innerHTML,/素材があるなら見せてみな.*merchant-rumors.*No. 002/);
+ progress.best[0]=1;showShop();assert.match(rootMock.innerHTML,/門の灯りを消した火術師.*merchant-rumors.*No. 003/);
+ progress.heroUnlocks[2]=true;showForge();assert.match(rootMock.innerHTML,/No. 003.*加入済み/);
+ progress.best[1]=1;progress.dungeonClears.forest=1;showForge();assert.match(rootMock.innerHTML,/旧採掘場の柵.*merchant-rumors.*No. 004/);
+ progress.heroUnlocks[3]=true;progress.heroUnlocks[4]=true;showShop();assert.match(rootMock.innerHTML,/No. 005.*加入済み/);
  const state=fresh(4);assert.match(faceoff(state,foes[4]),/arena-faceoff.*boss-duelist.*foe-sprite/);
  assert.match(faceoff({...state,e:2},foes[2]),/arena-faceoff arena-approach/);
  assert.match(faceoff({...state,e:5},foes[5]),/arena-faceoff arena-threshold/);
@@ -162,7 +162,6 @@ check(()=>{
  startNew();assert.ok(rootMock.innerHTML.includes('data-arena'));assert.ok(rootMock.innerHTML.includes('data-roam-open'));assert.ok(rootMock.innerHTML.includes('data-dungeons'));assert.ok(!rootMock.innerHTML.includes('data-enemy'));assert.ok(!rootMock.innerHTML.includes('data-start'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));
  click({},'data-arena');assert.ok(rootMock.innerHTML.includes('第一試合'));assert.ok(rootMock.innerHTML.includes('assets/locations/arena.webp'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));assert.ok(rootMock.innerHTML.includes('data-enemy="1" class="challenge venue-choice" disabled'));
  click({enemy:'0'});assert.ok(rootMock.innerHTML.includes(foes[0].name));finish();
- globalThis.kijinStory={recruits:{盾守:'「門を閉めたのは俺だ」'},firstClear:{},normalize:(p)=>p};
  const report=rootMock.innerHTML;
  assert.match(report,/result-amounts.*ゴールド.*経験値.*result-level-up.*戦利品.*火紋の剣.*攻略報酬.*result-unlocks.*森・3連戦.*data-recruit-open/);
  assert.ok(!report.includes(kijinStory.recruits['盾守'])&&!report.includes('data-retry'));
@@ -173,14 +172,14 @@ check(()=>{
  const query=rootMock.querySelector;rootMock.querySelector=sel=>sel==='.recruit-scene'?{}:null;
  try{click({},'data-recruit-next')}finally{rootMock.querySelector=query}
  assert.ok(rootMock.innerHTML.includes('闘技場へ')&&!rootMock.innerHTML.includes('data-recruit-open'));assert.equal(slotRead(activeSlot).checkpoint,null);
- assert.equal(progress.gold,gold);assert.equal(progress.xp,xp);delete globalThis.kijinStory;
+ assert.equal(progress.gold,gold);assert.equal(progress.xp,xp);
  click({},'data-roam-open');assert.ok(rootMock.innerHTML.includes('assets/locations/roam.webp'));assert.ok(rootMock.innerHTML.includes('ランダム探索'));
  click({},'data-dungeons');assert.ok(rootMock.innerHTML.includes('assets/locations/dungeons.webp'));assert.ok(rootMock.innerHTML.includes('晶石の洞窟'));assert.ok(!rootMock.innerHTML.includes(trail[0].name));
  click({start:'forest'},'data-start');assert.equal(run.def.id,'forest');assert.ok(rootMock.innerHTML.includes('どっちと戦う？'));
 });
 check(()=>{
  startNew();assert.equal(heroes.length,5);assert.deepEqual(equipmentChoices('hero'),[0]);assert.ok(recruitHints().includes('No. 002'));assert.ok(!recruitHints().includes('No. 003'));
- progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);assert.ok(recruitHints().includes('苔をまとった'));assert.ok(!recruitHints().includes('No. 002'));progress.clears=99;assert.equal(eligibleHero(2),false);
+ progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);assert.ok(recruitHints().includes('苔織りの服'));assert.ok(recruitHints().includes('No. 002'));progress.clears=99;assert.equal(eligibleHero(2),false);
  const boss=(id,c,b,a)=>{startTrail(id);run.c=c;run.b=b;run.a=a;run.round=run.def.rounds-1;run.options=optionsFor(run.def,run.round,[]);beginTrail(run.options[0]);finish();};
  boss('forest',1,0,0);assert.equal(eligibleHero(2),false);
  boss('forest',1,0,5);assert.ok(eligibleHero(2));click({},'data-recruit-open');assert.ok(rootMock.innerHTML.includes('仲間になった')&&rootMock.innerHTML.includes('火術師')&&rootMock.innerHTML.includes('assets/characters/fire-mage.webp'));
@@ -482,7 +481,7 @@ check(()=>{
  click({},'data-rift-battle');assert.equal(foeOf(g).name,'奇人');assert.ok(rootMock.innerHTML.includes('kijin-odd.webp'));
  assert.equal(planIntent({...g,chargeStreak:0},()=>.8),'heavy');
  assert.equal(isHidden({...g,turn:1}),true);
- finish();assert.ok(rootMock.innerHTML.includes('気刃決闘、完全制覇')&&rootMock.innerHTML.includes('限界突破の印'));assert.ok(normalProgress(progress).best[6]);
+ finish();assert.ok(rootMock.innerHTML.includes('閉めろと言ったのは、私なのに')&&rootMock.innerHTML.includes('限界突破の印'));assert.ok(normalProgress(progress).best[6]);
  assert.ok(forgeTabOpen('limit'));const base=fresh(0);const oldHit=step({...base,nextMove:'wall',foe:99,mp:5},'spell',()=>.5).turnDamage.dealt;
  assert.ok(breakWeapon(0));assert.ok(!breakWeapon(0));assert.ok(normalProgress(progress).breakthroughs[0]);
  assert.equal(weaponAttack(effectiveWeapon(0)),weaponAttack(blades[0])+5);
@@ -648,10 +647,10 @@ check(()=>{
  showDungeons();assert.equal((rootMock.innerHTML.match(/lock-glyph/g)||[]).length,2);
  for(const i of [2,3,4]){
   if(i>2){progress.best[i-2]=1;progress.dungeonClears[i===3?'forest':'cave']=1;}
-  const hint=recruitHints();assert.ok(hint.includes('No. 00'+(i+1)));assert.equal((hint.match(/No\. /g)||[]).length,1);
+  const hint=recruitHints();assert.ok(hint.includes('No. 00'+(i+1)));assert.equal((hint.match(/No\. /g)||[]).length,i);
   progress.heroUnlocks[i]=true;
  }
- assert.equal(recruitHints(),'');
+ assert.equal((recruitHints().match(/加入済み/g)||[]).length,4);
 });
 
 check(()=>{
@@ -770,7 +769,7 @@ check(()=>{
  assert.equal(forestCardPending(),false);assert.equal(claimForestCard(),false);
  progress.dungeonClears.forest=1;save();
  assert.ok(!collectMonsterDrops(trail[3],()=>0,fake).some(x=>x.kind==='card'));
- showTitle();assert.equal(openSlotAtTitle(0),true);assert.ok(rootMock.innerHTML.includes('最初の一枚')&&rootMock.innerHTML.includes('assets/locations/forge-card-handover.webp')&&rootMock.innerHTML.includes('森を抜けたか'));
+ showTitle();assert.equal(openSlotAtTitle(0),true);assert.ok(rootMock.innerHTML.includes('最初の一枚')&&rootMock.innerHTML.includes('assets/locations/forge-card-handover.webp')&&rootMock.innerHTML.includes('壊れたランタン'));
  assert.ok(forestCardPending());click({},'data-forest-card');
  assert.equal(cardRows[0][3],'まもり時の被ダメージ−1');
  assert.equal(cardRows[1][3],'通常攻撃＋2');
@@ -987,7 +986,7 @@ console.log('PASS '+passed);
 
 
 `;
-vm.runInContext(fs.readFileSync('slot-keys.js','utf8')+'\n'+fs.readFileSync('rta.js','utf8')+'\n'+fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n' +fs.readFileSync('battle-result-ui.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
+vm.runInContext(fs.readFileSync('slot-keys.js','utf8')+'\n'+fs.readFileSync('story.js','utf8')+'\n'+fs.readFileSync('rta.js','utf8')+'\n'+fs.readFileSync('loot-data.js','utf8')+'\n'+fs.readFileSync('dungeon-data.js','utf8')+'\n'+fs.readFileSync('save-slots-v56.js','utf8')+'\n' +fs.readFileSync('battle-result-ui.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+tests,context);
 
 
 const old=vm.createContext({document:{getElementById:()=>root},localStorage:{getItem:key=>key==='tame-no-itte-v5'?JSON.stringify({xp:50,clears:4,trailSeen:{8:true},cards:{16:1},loot:{a4:true}}):null,setItem(){}},assert});

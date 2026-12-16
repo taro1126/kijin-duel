@@ -79,8 +79,8 @@
    (records.length?'<ul class="result-events">'+records.join('')+'</ul>':'')+
    '</section>'+actions(rows);
  }
- function recruit({name,art,line,more}){
-  return '<section data-music="" class="card recruit-scene" aria-labelledby="recruit-title"><header><p class="kicker">仲間になった</p><h2 id="recruit-title" tabindex="-1">'+escape(name)+'</h2></header>'+
+ function recruit({name,art,line,place,more}){
+  return '<section data-music="" class="card recruit-scene" aria-labelledby="recruit-title"><header><p class="kicker">仲間になった'+(place?' ／ '+escape(place):'')+'</p><h2 id="recruit-title" tabindex="-1">'+escape(name)+'</h2></header>'+
    '<div class="recruit-portrait">'+images(art).markup+'</div>'+
    (line?'<div class="result-dialogue"><span class="result-dialogue-speaker">'+escape(name)+'</span><blockquote>'+escape(line)+'</blockquote></div>':'')+
    actions([{target:'data-recruit-next',label:more?'次の仲間へ':'戦果に戻る',primary:true}])+'</section>';

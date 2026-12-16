@@ -407,11 +407,7 @@ function startIntent(state){state.rng=battleSeed();if(state.forestRules){const r
 
 const count=()=>victories(progress.best);
 function eligibleHero(i){return Boolean(heroes[i])&&(i===0||i===1&&count()>=1||i>=2&&progress.heroUnlocks[i]===true)}
-const recruitRumors=[
- {i:2,zone:'forest',hero:1,armor:5,clue:'森を守るものは、盾を掲げ、苔をまとった旅人にだけ火を分ける。'},
- {i:3,zone:'cave',hero:2,blade:13,clue:'晶石の奥で、魔を操る者が森の古木の刃を振るった。そのとき、崖っぷちに立つ剣士が応えた。'},
- {i:4,zone:'underworld',hero:3,blade:14,clue:'冥界の灯を継ぐのは、背水の剣士。晶石を貫く武器を携え、生きて帰ること。'}
-];
+const recruitRumors=[{i:2,zone:"forest",hero:1,armor:5},{i:3,zone:"cave",hero:2,blade:13},{i:4,zone:"underworld",hero:3,blade:14}];
 function unlockFromTrail(id,state){
  for(const r of recruitRumors){
   if(id===r.zone&&state.c===r.hero&&(r.armor===undefined||state.a===r.armor)&&(r.blade===undefined||state.b===r.blade)){
@@ -419,22 +415,32 @@ function unlockFromTrail(id,state){
   }
  }
 }
-const firstRecruitRumor={i:1,clue:'闘技場で最初の一勝を挙げれば、盾を携えた旅人が仲間になる。'};
-function nextRecruitRumor(){
- if(!eligibleHero(1))return firstRecruitRumor;
- return recruitRumors.find(r=>!eligibleHero(r.i)&&dungeonOpen(dungeonById[r.zone]));
+function visibleRecruitRumors(){
+ return [{i:1},...recruitRumors.filter(r=>eligibleHero(r.i)||dungeonOpen(dungeonById[r.zone]))];
 }
-function recruitHints(rumor=nextRecruitRumor(),venue=false){
- if(!rumor)return '';
- return '<details class="recruit-rumors'+(venue?' merchant-rumors':'')+'"><summary>仲間のうわさ</summary><ul><li><strong>No. '+String(rumor.i+1).padStart(3,'0')+'</strong> '+rumor.clue+'</li></ul></details>';
+function recruitHints(venue=false){
+ const story=globalThis.kijinStory;
+ if(!story)return '';
+ return '<details class="recruit-rumors'+(venue?' merchant-rumors':'')+'"><summary>仲間のうわさ</summary><ul>'+visibleRecruitRumors().map(({i})=>{
+  const [line,hint]=story.rumors[i];
+  return '<li><strong>No. '+String(i+1).padStart(3,'0')+' ／ '+heroes[i].name+'</strong><p>'+line+'</p><small class="muted">'+(eligibleHero(i)?'加入済み':hint)+'</small></li>';
+ }).join('')+'</ul></details>';
 }
-const merchantGossip={
- shop:['闘技場の前で、大きな盾を背負った人を見かけましたよ。','森の奥で火を見た、って旅人がいました。焚き火じゃなかったそうです。','洞窟へ向かう道で、剣を提げた人を見かけましたよ。','冥界から帰る旅人を、灯を持って待つ騎士がいるそうです。'],
- forge:['あの盾の修理か？　あいつなら闘技場の前だ。','森の火は、焚き木もないのに燃えるらしい。妙な話だ。','洞窟の奥で、石の音とは違う、剣の音がしたそうだ。','冥界に行くなら、出口の灯も見ておきな。灯してる奴がいるらしい。']
-};
 function merchantWelcome(venue,ordinary){
- const rumor=nextRecruitRumor();
- return merchantScene(venue,rumor?(venue==='shop'?'いらっしゃい！ ':'')+merchantGossip[venue][rumor.i-1]:ordinary)+(rumor?recruitHints(rumor,true):'');
+ const story=globalThis.kijinStory, prior=progress.story;
+ const next=story?.normalize(prior);
+ const rumor=next&&visibleRecruitRumors().find(({i})=>!eligibleHero(i)&&!next.rumorsHeard.includes(i));
+ if(rumor){
+  next.rumorsHeard.push(rumor.i);
+  progress.story=next;
+  if(!save())progress.story=prior;
+ }
+ return merchantScene(venue,rumor?(venue==='shop'?'いらっしゃい！ ':'')+story.rumors[rumor.i][0]:ordinary)+recruitHints(true);
+}
+function clothMerchantStory(){
+ if(!globalThis.kijinStory)return '';
+ if(!dungeonClearCount('cave'))return '<details class="story-note cloth-merchant"><summary>軒先の布商人</summary><p>店の軒先で、布商人が包み布のほつれを縫っている。「子どもの上着にするはずだったんだ。向こうに帰れたら、仕立ててやらないとな」</p></details>';
+ return '<details class="story-note cloth-merchant"'+(dungeonClearCount('underworld')?'':' open')+'><summary>軒先の布商人</summary><p>'+globalThis.kijinStory.merchantLine+'</p></details>';
 }
 function eligibleBlade(i){return Boolean(blades[i]&&(blades[i].godReward?progress.best[FINAL_DUEL]:blades[i].drop?progress.loot['b'+i]:i===STARTER_BLADE||i===0&&(progress.loot.b0||progress.best[0]||dungeonClearCount('forest')>0)||i===1&&dungeonClearCount('forest')>0||i===2&&dungeonClearCount('cave')>0))}
 function eligibleArmor(i){const a=armors[i];return a&&(a.godReward?Boolean(progress.best[FINAL_DUEL]):a.drop?Boolean(progress.loot['a'+i]||i===17&&dungeonClearCount('cave')):a.level<=level(progress.xp)&&(i!==2||dungeonClearCount('forest')>0))}
@@ -562,7 +568,7 @@ function home(){
  if(forestCardPending()){showForestCard();return}
  root.innerHTML=homeNavigation()+campaignHome()+(globalThis.kijinRTA?.guide(progress,duelOpen(FINAL_DUEL)&&!progress.best[FINAL_DUEL])||'')+loadoutDoor()+
  '<nav class="hub-tools" aria-label="冒険の支度">'+roomButton('shop','道具屋','回復・買い物')+roomButton('forge','工房','作成・カード枠')+'</nav>'+
- adventureHome()+catalogHome()+(globalThis.kijinStory&&progress.best[FINAL_DUEL]?'<button class="story-replay" type="button" data-story-ending>終幕「帰りの燈」を読み返す</button>':'');
+ adventureHome()+catalogHome()+(globalThis.kijinStory&&progress.best[FINAL_DUEL]?'<button class="story-replay" type="button" data-story-ending>終幕「帰りの灯り」を読み返す</button>':'');
 }
 function forestCardPending(){return dungeonClearCount('forest')>0&&!ownedCardCount()}
 function merchantScene(venue,quote,{gift=false}={}){
@@ -573,7 +579,7 @@ function merchantScene(venue,quote,{gift=false}={}){
 }
 function showForestCard(){
  root.innerHTML=homeNavigation()+'<section class="card forest-card-event" aria-labelledby="forest-card-title"><p class="kicker forest-card-kicker">森からの帰還 ／ 工房</p>'+
- '<h2 id="forest-card-title">最初の一枚</h2>'+merchantScene('forge','森を抜けたか。これを持っていけ。勝った日の絵じゃねえ。みんな帰れた日の絵だ。',{gift:true})+
+ '<h2 id="forest-card-title">最初の一枚</h2>'+campaignStoryNote('姉の話を聞く','姉のことを尋ねると、店主は手を止めた。'+(globalThis.kijinStory?.forgeGift?.[0]?'「'+globalThis.kijinStory.forgeGift[0]+'」':''))+merchantScene('forge',globalThis.kijinStory?.forgeGift?.[1]||'無事に戻ったな。これを持っていきな。',{gift:true})+
  '<figure>'+sealedCardArt(0,'forest-card-art')+'<figcaption><strong>'+cardName(0)+'</strong><small>'+cardRows[0][3]+'</small></figcaption></figure>'+
  '<button type="button" data-forest-card>カードを受け取る</button></section>';
  root.querySelector('[data-forest-card]')?.focus({preventScroll:true});
@@ -717,7 +723,7 @@ function showRecruitScene(index=0){
  if(i===undefined)return;
  recruitSceneIndex=index;
  const name=heroes[i].name;
- root.innerHTML=globalThis.kijinResultUI.recruit({name,art:spriteData.figures[heroSprite(i)],line:globalThis.kijinStory?.recruits[name],more:index+1<queue.length});
+ root.innerHTML=globalThis.kijinResultUI.recruit({name,art:spriteData.figures[heroSprite(i)],line:globalThis.kijinStory?.recruits[name],place:globalThis.kijinStory?.recruitPlaces[name],more:index+1<queue.length});
  globalThis.scrollTo?.(0,0);root.querySelector('#recruit-title')?.focus({preventScroll:true});
 }
 function nextRecruitScene(){
@@ -1030,7 +1036,7 @@ function showRift(reveal=false){
  '<strong class="rift-number">No. 000</strong>'+art('figures',enemySprites[f.name],'rift-figure'+(seen?'':' is-unknown'))+
  '<div class="rift-inscription"><p class="kicker">存在しない頁</p><h3>'+(seen?f.name:'登録なし')+'</h3></div></div>'+
  '<p class="rift-flavor">閉じたはずの図鑑に、まだ一頁だけ残っている。</p>'+
- (progress.best[ODD_DUEL]&&globalThis.kijinStory?campaignStoryNote('名のない通行札','奇人の手に、見覚えのある札がある。読めないはずの裏の印を、表にして持っていた。'):'')+
+ (progress.best[ODD_DUEL]&&globalThis.kijinStory?campaignStoryNote('名のない通行札',globalThis.kijinStory.riftRecord):'')+
  (progress.oddWins?'<p class="rift-odds gold">次の勝利で限界突破の印：'+percent.format(breakSealRate(breakSealsEarned(progress)))+'</p>':'')+
  '<button type="button" class="rift-challenge" data-rift-battle>'+(seen?'奇人に挑む':'頁をめくる')+'</button>'+riftArchive(seen)+'</section>';
  const button=root.querySelector('[data-rift-battle]');
@@ -1085,7 +1091,7 @@ function campaignNext(){
  if(!progress.best[1])return {key:'duel2',title:'決闘2',attr:'data-arena="1"',desc:'森で手に入れた装備を試す。勝てば洞窟へ。★3は任意。'};
  if(!dungeonClearCount('cave'))return {key:'cave',title:'洞窟・5連戦',attr:'data-dungeons="cave"',desc:'森で装備を整えて挑戦。初クリア報酬は「晶洞の穿槍」と「晶鳴の胴鎧」。'};
  if(!progress.best[2])return {key:'duel3',title:'決闘3',attr:'data-arena="2"',desc:'洞窟で手に入れた装備を試す。勝てば冥界へ。★3は任意。'};
- if(!dungeonClearCount('underworld'))return {key:'underworld',title:'冥界・10連戦',attr:'data-dungeons="underworld"',desc:'長丁場。洞窟で得た防具や、回復できる装備が役立つ。クリア後は敵を指名して遠征できる。'};
+ if(!dungeonClearCount('underworld'))return {key:'underworld',title:'冥界・10連戦',attr:'data-dungeons="underworld"',desc:'布商人が聞いたうわさを確かめに、冥界の渡し場へ。洞窟で得た防具や回復できる装備が役立つ。'};
  return {key:'hunt',title:'指名遠征',attr:'data-roam-open',desc:'図鑑で見つけた敵と再戦して、素材やカードを狙える。'};
 }
 function campaignHome(){
@@ -1093,7 +1099,7 @@ function campaignHome(){
  if(n.key==='hunt'){
   const next=foes.findIndex((_,i)=>i>=3&&i<=FINAL_DUEL&&!progress.best[i]);
   if(next<0)return '';
-  n={title:globalThis.kijinStory&&next===FINAL_DUEL?'鬼神への挑戦':'闘技場の続き',attr:'data-arena="'+next+'"',desc:globalThis.kijinStory?(next===FINAL_DUEL?'門の向こうへ燈を返すため、最後の門番に挑む。':'渡し札の紋章をたどり、闘技場の奥へ。'):'冥界を越えた先の試合へ。装備を整えて挑もう。'};
+  n={title:globalThis.kijinStory&&next===FINAL_DUEL?'鬼神への挑戦':'闘技場の続き',attr:'data-arena="'+next+'"',desc:globalThis.kijinStory?(next===FINAL_DUEL?'街の門に灯りを戻すため、最後の門番に挑む。':'冥界で拾った通行札を手に、闘技場の奥へ。'):'冥界を越えた先の試合へ。装備を整えて挑もう。'};
  }
  return '<section class="card campaign-next"><div><p class="kicker">次の目標</p><h2>'+n.title+'</h2><p>'+n.desc+'</p></div><button '+n.attr+'>進む</button></section>';
 }
@@ -2080,7 +2086,7 @@ function switchShop(tab){
  pane.innerHTML=shopControls();
 }
 function showShop(){
- root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+merchantWelcome('shop','いらっしゃい！ 薬の支度はできてる？')+'<p class="merchant-help">森・洞窟・冥界を初クリアすると品ぞろえが増える。</p>'+
+ root.innerHTML='<section class="card shop"><div class="catalog-top"><button data-home>← 拠点</button><h2>道具屋</h2><span class="purse">'+goldText()+'</span></div>'+merchantWelcome('shop','いらっしゃい！ 薬の支度はできてる？')+clothMerchantStory()+'<p class="merchant-help">森・洞窟・冥界を初クリアすると品ぞろえが増える。</p>'+
   '<nav class="forge-tabs" aria-label="道具屋のカテゴリ">'+Object.entries(shopTabs).map(([key,label])=>'<button type="button" data-shop-tab="'+key+'" aria-pressed="'+(shopTab===key)+'">'+label+'</button>').join('')+'</nav>'+
   transactionStatus()+'<div id="shop-pane">'+shopControls()+'</div></section>';
  root.querySelector('[data-home]')?.focus();
