@@ -21,7 +21,7 @@ const kijinRTA=(()=>{
  }
  function guide(p,ready){
   if(!ready||!p?.rta||p.rta.invalid||preference.answered)return '';
-  return '<section class="card rta-guide" aria-labelledby="rta-guide-title"><p class="kicker">闘技場・最終試合 解放</p><h3 id="rta-guide-title">盾守</h3><blockquote>「お前がこの街に来て、もう何日になる？ 宿の帳簿を見ればわかるさ。泊まり始めた日が書いてある」</blockquote><p>宿の帳簿で、この街に来てからの日数を確かめられる。 後から設定で変えられます。</p><div class="btnrow"><button type="button" data-rta-guide="show">帳簿を見る</button><button type="button" data-rta-guide="skip">今は見ない</button></div></section>';
+  return '<section class="card rta-guide" aria-labelledby="rta-guide-title"><h3 id="rta-guide-title">宿の帳簿</h3><div class="btnrow"><button type="button" data-rta-guide="show">この街で過ごした日数を見る</button><button type="button" data-rta-guide="skip">今は見ない</button></div></section>';
  }
  const time=n=>Number.isSafeInteger(n)&&n>=0&&n<=maxTime;
  const race=name=>name==='god'||name==='odd';
@@ -81,14 +81,18 @@ const kijinRTA=(()=>{
  }
  function track(p,revealOdd=false,now=Date.now()){
   const r=p?.rta;if(!r)return '';
-  return '<section class="card rta-track" aria-label="宿の帳簿"><p class="kicker rta-ledger-heading">宿の帳簿</p><p>'+
-    (r.invalid?'時刻が戻ったため、以後の計測は無効です。':r.odd!==null?'計測完了':'来街から <strong data-rta-clock="'+r.started+'">'+formatElapsed(Math.max(0,now-r.started))+'</strong>')+
-    '</p><p>鬼神RTA：<strong>'+format(r.god)+'</strong>'+
-    (revealOdd||r.odd!==null?' ・ 奇人RTA：<strong>'+format(r.odd)+'</strong>':'')+
-    '</p></section>';
+  const cleared=r.god!==null;
+  const elapsed=r.invalid?'時刻が戻ったため、以後の計測は無効です。':r.odd!==null?'計測完了':'この街に来てから <strong data-rta-clock="'+r.started+'">'+formatElapsed(Math.max(0,now-r.started))+'</strong>';
+  return '<section class="card rta-track" aria-label="宿の帳簿">'+
+    (cleared?'<p class="kicker rta-ledger-heading">宿の帳簿</p>':'')+
+    '<p>'+elapsed+'</p>'+
+    (cleared?'<p>鬼神RTA：<strong>'+format(r.god)+'</strong>'+
+      (revealOdd||r.odd!==null?' ・ 奇人RTA：<strong>'+format(r.odd)+'</strong>':'')+'</p>':'')+
+    '</section>';
  }
  function board(list=[],revealOdd=false){
   const b=bests(list);
+  if(b.god===null&&b.odd===null)return '';
   return '<details class="card rta-board"><summary>RTAの自己ベスト</summary><p>鬼神RTA：<strong>'+format(b.god)+'</strong>'+
     (revealOdd||b.odd!==null?' ・ 奇人RTA：<strong>'+format(b.odd)+'</strong>':'')+'</p>'+
     '<small>作成時刻が残っているセーブが対象。アプリを閉じている時間も含みます。自己ベストはこのブラウザに保存します。</small></details>';

@@ -1090,6 +1090,11 @@ html:not(.rta-display-on) :is(.rta-track,.rta-board),html.rta-guide-answered .rt
 .merchant-scene-handover .merchant-backdrop{object-position:47% 18%}
 @media(max-width:360px){.merchant-scene-forge .merchant-dialogue{padding:6px 7px}.merchant-scene-forge .merchant-dialogue blockquote{font-size:.78rem}}
 
+/* Keep rumors visible near the top without opening the clue for the player. */
+.recruit-rumors{margin:6px 0 9px;padding:0 8px 1px;border:1px solid #806a545e;border-radius:7px;background:#2e263174}
+.recruit-rumors summary{min-height:42px;padding-block:10px;line-height:1.35}
+.recruit-rumors[open]{padding-bottom:8px}
+.merchant-rumors{margin-top:-2px;margin-bottom:10px}
 /* Readable combat sprites on different viewport heights. */
 .battle-screen .faceoff{align-items:end}
 .arena-faceoff figcaption{color:#fff1d9;text-shadow:0 1px 3px #18111c,0 1px 6px #18111c}

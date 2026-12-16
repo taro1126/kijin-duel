@@ -1,3 +1,21 @@
+/* Stable reward row and separate unlock/recruit surfaces. */
+.result-tablet .result-amounts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.result-level-up{display:flex;align-items:center;gap:.5rem;padding:.34rem .48rem;border:1px solid #b59b6480;border-radius:5px;background:linear-gradient(100deg,#4c3b32,#2d2432);color:#eecf88}
+.result-level-up strong,.result-level-up small{display:block;font-size:.76rem}
+.result-level-up strong span{margin-inline-start:.35em;color:#fff0be}
+.result-level-up small{margin-top:.1rem;color:#ebddcd;font-size:.68rem}
+.result-unlocks{margin:.65rem 0;padding:.6rem;border:1px solid #8c7954;border-radius:9px;background:linear-gradient(130deg,#3d3431,#29262e)}
+.result-unlocks h3{margin:0 0 .35rem;color:#efcb8e;font:700 .95rem/1.35 Georgia,"Noto Serif JP",serif}
+.card.recruit-scene{max-width:34rem;margin-inline:auto;padding:clamp(.85rem,4vw,1.35rem);text-align:center;background:radial-gradient(ellipse at 50% 30%,#384639,#282632 58%,#1c1a24);border-color:#8f9b73}
+.recruit-scene header h2{margin:.12rem 0 .4rem;color:#fff0d3}
+.recruit-scene .kicker{margin:.1rem 0;color:#d4e8b7}
+.recruit-portrait{position:relative;display:grid;place-items:center;min-height:clamp(155px,47vw,248px);margin:0 0 .7rem;background:radial-gradient(ellipse at 50% 75%,#7e94704f,transparent 68%);border-block:1px solid #bbc99038}
+.recruit-portrait .result-event-gallery,.recruit-portrait .result-event-frame{display:contents}
+.recruit-scene .recruit-portrait img{width:min(78%,248px);height:clamp(150px,46vw,245px);object-fit:contain;filter:drop-shadow(0 8px 7px #17151b)}
+.recruit-scene .result-dialogue{text-align:left;padding:.65rem .8rem}
+.recruit-scene .result-dialogue blockquote{font-size:.94rem}
+.recruit-scene .result-actions{margin-bottom:.15rem}
+
 /* Battle result tablet: warm metal, recessed dialogue, and engraved action keys. */
 .result-tablet{--result-brass:#dec58c;--result-ink:#faebd2;--result-edge:#7b664a;position:relative;display:grid;gap:.45rem;min-width:0;margin:.72rem 0;padding:.63rem;border:1px solid var(--result-edge);border-radius:9px;background:radial-gradient(ellipse at 50% 0,#4a3831 0%,#2a2630 56%,#221f2a 100%);box-shadow:inset 0 0 0 2px #211d27,inset 0 0 0 3px #d4b67d22,0 4px 10px #110d185c;text-align:left;color:var(--result-ink)}
 .result-tablet.result-defeat{--result-brass:#c5acb9;--result-edge:#705d74;background:radial-gradient(ellipse at 50% 0,#443243 0%,#272330 58%,#211e29 100%)}

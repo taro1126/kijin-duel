@@ -7,7 +7,7 @@ const context=vm.createContext({rootMock:root,document:{getElementById:()=>root}
 const tests=String.raw`
 const check=(assertion)=>{assertion();passed++};let passed=0;
 assert.equal(activeSlot,null);assert.ok(rootMock.innerHTML.includes('data-opening-start'));assert.ok(rootMock.innerHTML.includes('title-brand.webp'));showTitle();assert.ok(rootMock.innerHTML.includes('セーブデータを選ぶ'));assert.equal(openSlotAtTitle(0),true);
-check(()=>{assert.equal(blades.length,23);assert.equal(armors.length,22);assert.equal(forgeRecipes.length,19)});
+check(()=>{assert.equal(blades.length,23);assert.equal(armors.length,22);assert.equal(forgeRecipes.length,18)});
 check(()=>{assert.equal(blankProgress().weapon,STARTER_BLADE);assert.ok(!blades[STARTER_BLADE].pierce&&!blades[STARTER_BLADE].attackPierce);const onShield=step({...fresh(0,STARTER_BLADE),mp:3,nextMove:'wall'},'spell',()=>.5);assert.equal(onShield.turnDamage.dealt,4);const legacy=normalProgress({xp:4,weapon:0});assert.equal(legacy.weapon,0);assert.ok(legacy.loot.b0);assert.equal(normalProgress({xp:0}).weapon,STARTER_BLADE);assert.equal(catalogDisplay('weapon')[0].items[0].id,STARTER_BLADE)});
 check(()=>{assert.equal(allMonsters.length,33);for(const f of allMonsters){const ds=monsterDropTable(f);assert.equal(ds.filter(x=>x.kind==='card'&&x.rate===cardDropRate(f)).length,1);assert.equal(ds.filter(x=>x.kind==='material').length,1)}});
 check(()=>{assert.equal(progress.xp,9);assert.equal(progress.best[0],2);assert.ok(eligibleArmor(3));assert.equal(cardSlots(),0);assert.equal(canOpenSlot(),false);assert.equal(setCard(0,0),false)});
@@ -64,7 +64,7 @@ check(()=>{
    if(r<def.rounds-1){assert.equal(progress.clears,before);click({},'data-next')}
    else{assert.equal(progress.clears,before+1);assert.equal(g.modeUnlock,after);assert.equal(dungeonClearCount(id),1);assert.equal(run.history.length,def.rounds);assert.ok(rootMock.innerHTML.includes(def.rounds+'連戦クリア'));click({act:'attack'});assert.equal(dungeonClearCount(id),1)}
   }
-  if(id!=='underworld'){const i=id==='forest'?1:2;assert.ok(duelOpen(i));assert.equal(g.gearReward,id==='forest'?itemFor('b13').name:itemFor('b14').name);if(id==='forest')assert.ok(eligibleBlade(0)&&progress.loot.b0);progress.best[i]=1;}
+  if(id!=='underworld'){const i=id==='forest'?1:2;assert.ok(duelOpen(i));assert.equal(g.gearReward,dungeonRewards[id].map(key=>itemFor(key).name).join('・'));if(id==='forest')assert.ok(eligibleBlade(0)&&progress.loot.b0);progress.best[i]=1;}
  }
 });
 check(()=>{assert.equal(cardRows[26][0],'骸冠竜の角');assert.equal(allMonsters[15].name,'鉱脈ゴーレム');assert.equal(allMonsters[16].name,'影喰いの王');for(const [f] of dungeonData.additions){assert.ok(art('figures',enemySprites[f.name]).endsWith('.webp">'));assert.equal(monsterDropTable(f).at(-1).rate,cardDropRate(f))}});
@@ -85,10 +85,18 @@ check(()=>{assert.equal(level(124),12);assert.equal(level(148),13);assert.equal(
 check(()=>{const S=(b,a,action,opts={})=>step({...fresh(0,b,a),foe:50,nextMove:'jab',...opts},action,()=>.5);
  assert.equal(S(6,0,'attack').mp,3);assert.equal(S(6,0,'attack',{nextMove:'wall'}).mp,2);assert.equal(S(7,0,'guard').foe,47);assert.equal(S(8,0,'attack',{nextMove:'wall'}).foe,45);assert.equal(S(9,0,'guard').mp,4);assert.equal(S(9,0,'guard',{nextMove:'wall'}).mp,2);
  assert.equal(S(3,0,'spell',{mp:9}).foe,30);assert.equal(S(3,0,'spell',{mp:8}).foe,35);
- assert.equal(S(14,0,'spell',{mp:4,nextMove:'wall'}).foe,37);assert.equal(S(15,0,'spell',{mp:8,nextMove:'wall'}).foe,27);
+ assert.equal(S(14,0,'spell',{mp:4,nextMove:'wall'}).foe,36);assert.equal(S(15,0,'spell',{mp:8,nextMove:'wall'}).foe,27);
  assert.equal(S(10,0,'spell',{mp:5,hp:9,nextMove:'wall',foe:3}).hp,10);
  assert.equal(S(0,5,'guard',{hp:12,nextMove:'wall'}).hp,13);assert.equal(S(0,15,'guard',{hp:12,nextMove:'wall'}).hp,14);
  assert.equal(S(0,5,'attack',{hp:1}).end,'loss');assert.equal(S(0,5,'attack',{hp:1,foe:1}).hp,2);
+});
+check(()=>{
+ startNew();const heal=goods.find(x=>x.id==='heal'),ki=goods.find(x=>x.id==='ki');
+ assert.deepEqual([1,2,8,20,60].map(lv=>supplyAmount(heal,lv)),[8,8,12,20,47]);
+ progress.xp=levels[19];assert.match(supplyDescription(heal),/HPを20回復/);
+ progress.best[0]=1;progress.supplies.heal=2;startTrail('forest');run.round=1;run.hp=run.max-4;pickTrail();
+ assert.match(rootMock.innerHTML,/傷薬 ×2（HP ＋4）/);assert.ok(useSupply('heal'));assert.equal(run.hp,run.max);
+ assert.equal(useSupply('heal'),false);assert.equal(supplyAmount(ki,60),3);
 });
 check(()=>{startNew();assert.equal(buyFromShop('heal'),null);begin(0);finish();assert.equal(progress.gold,16);assert.ok(rootMock.innerHTML.includes('<dd>16 G</dd>')&&rootMock.innerHTML.includes('result-amount-coin'));assert.equal(buyFromShop('heal'),'傷薬');assert.equal(progress.gold,0);assert.equal(progress.supplies.heal,1);
  progress.gold=110;assert.equal(buyFromShop('b12'),null);progress.dungeonClears.cave=1;assert.equal(buyFromShop('b12'),null);assert.equal(progress.gold,110);assert.ok(!eligibleBlade(12));assert.ok(monsterDropTable(wild[4]).some(x=>x.key==='b12'&&!x.locked));
@@ -98,6 +106,18 @@ check(()=>{startNew();assert.equal(buyFromShop('heal'),null);begin(0);finish();a
 });
 
 check(()=>{startNew();assert.ok(!canHunt(0));beginHunt(0);assert.equal(g,null);progress.best[0]=1;showRoam();assert.ok(!rootMock.innerHTML.includes('data-hunt'));assert.ok(rootMock.innerHTML.includes('ランダム探索'));begin(0,true);assert.ok(!canHunt(CORE_DUELS));progress.seen[4]=true;showRoam();assert.ok(!rootMock.innerHTML.includes('data-hunt'));progress.dungeonClears.underworld=1;progress.trailSeen[9]=true;showRoam();assert.ok(rootMock.innerHTML.includes('苔むす番人'));assert.ok(rootMock.innerHTML.includes('古苔の繊維'));assert.ok(!canHunt(CORE_DUELS+4));assert.ok(!canHunt(CORE_DUELS+wild.length+9));click({hunt:String(CORE_DUELS)});assert.equal(g.wild,true);assert.equal(g.targeted,true);assert.equal(g.hp,g.max);assert.equal(foeOf(g).name,'苔むす番人');finish();assert.ok(rootMock.innerHTML.includes('同じ敵を狙う'));assert.ok(rootMock.innerHTML.includes('遠征メニュー'));g.hp=1;click({hunt:String(CORE_DUELS)});assert.equal(g.hp,g.max);assert.equal(foeOf(g).name,'苔むす番人');assert.ok(catalogEntries('enemy')[3].desc.includes('出現：遠征'))});
+check(()=>{
+ startNew();progress.best[0]=1;progress.best[1]=1;progress.dungeonClears.forest=1;
+ assert.ok(!eligibleArmor(17)&&!forgeRecipes.some(r=>r.id==='a17'));
+ startTrail('cave');assert.ok(run.depthRules);run.round=4;run.options=[7];pickTrail();
+ assert.match(rootMock.innerHTML,/HP 38/);beginTrail(7);assert.equal(g.foe,38);assert.equal(foeOf(g).hp,34);
+ assert.equal(foeDamage(combatFoe(g),'heavy'),12);assert.equal(decodeCheckpoint(encodeCheckpoint()).g.depthZone,'cave');
+ const legacy={...g,depthZone:null,foe:34};assert.equal(combatFoe(legacy).hp,34);
+ finish();assert.ok(eligibleArmor(17));assert.match(dropResult(),/晶洞の穿槍.*晶鳴の胴鎧/);
+ progress.best[2]=1;startTrail('underworld');run.round=9;run.options=[18];pickTrail();beginTrail(18);
+ assert.equal(g.foe,57);assert.equal(foeDamage(combatFoe(g),'heavy'),15);assert.equal(foeOf(g).hp,48);
+ assert.ok(decodeCheckpoint(encodeCheckpoint()));progress.loot.a17=false;assert.ok(eligibleArmor(17));
+});
 check(()=>{startNew();progress.best[0]=1;assert.ok(!duelOpen(1)&&!dungeonOpen(dungeonById.cave));progress.dungeonClears.forest=1;assert.ok(duelOpen(1)&&!dungeonOpen(dungeonById.cave));progress.best[1]=1;assert.ok(dungeonOpen(dungeonById.cave)&&!duelOpen(2));progress.dungeonClears.cave=1;assert.ok(duelOpen(2)&&!dungeonOpen(dungeonById.underworld));progress.best[2]=1;assert.ok(dungeonOpen(dungeonById.underworld));assert.equal(campaignNext().key,'underworld')});
 check(()=>{
  startNew();begin(0);const start={...g,nextMove:'jab'};
@@ -114,6 +134,20 @@ check(()=>{
  assert.ok(rootMock.innerHTML.includes('森の連戦はここまで'));assert.ok(rootMock.innerHTML.includes('data-start="forest"'));
 });
 check(()=>{
+ startNew();showShop();assert.match(rootMock.innerHTML,/大きな盾.*merchant-rumors.*No. 002/);
+ showForge();assert.match(rootMock.innerHTML,/盾の修理.*merchant-rumors.*No. 002/);
+ progress.best[0]=1;showShop();assert.match(rootMock.innerHTML,/森の奥で火.*merchant-rumors.*No. 003/);
+ progress.heroUnlocks[2]=true;showForge();assert.doesNotMatch(rootMock.innerHTML,/merchant-rumors/);
+ progress.best[1]=1;progress.dungeonClears.forest=1;showForge();assert.match(rootMock.innerHTML,/剣の音がした.*merchant-rumors.*No. 004/);
+ progress.heroUnlocks[3]=true;progress.heroUnlocks[4]=true;showShop();assert.doesNotMatch(rootMock.innerHTML,/merchant-rumors/);
+ const state=fresh(4);assert.match(faceoff(state,foes[4]),/arena-faceoff.*boss-duelist.*foe-sprite/);
+ assert.match(faceoff({...state,e:2},foes[2]),/arena-faceoff arena-approach/);
+ assert.match(faceoff({...state,e:5},foes[5]),/arena-faceoff arena-threshold/);
+ assert.doesNotMatch(faceoff({...state,rift:true},foes[6]),/arena-faceoff/);
+ assert.doesNotMatch(faceoff({...state,wild:true},wild[0]),/arena-faceoff/);
+ assert.doesNotMatch(faceoff({...state,run:true},trail[9]),/arena-faceoff/);
+});
+check(()=>{
  startNew();assert.ok(rootMock.innerHTML.includes('assets/locations/shop.webp'));assert.ok(rootMock.innerHTML.includes('assets/locations/forge.webp'));
  showShop();assert.ok(rootMock.innerHTML.includes('class="merchant-backdrop" src="assets/locations/shop.webp"'));assert.ok(rootMock.innerHTML.includes('data-buy="heal"'));
  showForge();assert.ok(rootMock.innerHTML.includes('class="merchant-backdrop" src="assets/locations/forge-with-keeper.webp"'));assert.ok(rootMock.innerHTML.includes('素材袋'));assert.ok(!rootMock.innerHTML.includes('merchant-character'));
@@ -127,7 +161,19 @@ check(()=>{
 check(()=>{
  startNew();assert.ok(rootMock.innerHTML.includes('data-arena'));assert.ok(rootMock.innerHTML.includes('data-roam-open'));assert.ok(rootMock.innerHTML.includes('data-dungeons'));assert.ok(!rootMock.innerHTML.includes('data-enemy'));assert.ok(!rootMock.innerHTML.includes('data-start'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));
  click({},'data-arena');assert.ok(rootMock.innerHTML.includes('第一試合'));assert.ok(rootMock.innerHTML.includes('assets/locations/arena.webp'));assert.ok(!rootMock.innerHTML.includes(foes[0].name));assert.ok(rootMock.innerHTML.includes('data-enemy="1" class="challenge venue-choice" disabled'));
- click({enemy:'0'});assert.ok(rootMock.innerHTML.includes(foes[0].name));finish();assert.ok(rootMock.innerHTML.includes('闘技場へ'));
+ click({enemy:'0'});assert.ok(rootMock.innerHTML.includes(foes[0].name));finish();
+ globalThis.kijinStory={recruits:{盾守:'「門を閉めたのは俺だ」'},firstClear:{},normalize:(p)=>p};
+ const report=rootMock.innerHTML;
+ assert.match(report,/result-amounts.*ゴールド.*経験値.*result-level-up.*戦利品.*火紋の剣.*攻略報酬.*result-unlocks.*森・3連戦.*data-recruit-open/);
+ assert.ok(!report.includes(kijinStory.recruits['盾守'])&&!report.includes('data-retry'));
+ const win=slotRead(activeSlot).checkpoint;assert.deepEqual(win.g.unlocked,['盾守']);
+ const gold=progress.gold,xp=progress.xp;
+ click({},'data-recruit-open');assert.match(rootMock.innerHTML,/recruit-scene.*仲間になった.*盾守.*戦果に戻る/);
+ assert.ok(rootMock.innerHTML.includes(kijinStory.recruits['盾守']));
+ const query=rootMock.querySelector;rootMock.querySelector=sel=>sel==='.recruit-scene'?{}:null;
+ try{click({},'data-recruit-next')}finally{rootMock.querySelector=query}
+ assert.ok(rootMock.innerHTML.includes('闘技場へ')&&!rootMock.innerHTML.includes('data-recruit-open'));assert.equal(slotRead(activeSlot).checkpoint,null);
+ assert.equal(progress.gold,gold);assert.equal(progress.xp,xp);delete globalThis.kijinStory;
  click({},'data-roam-open');assert.ok(rootMock.innerHTML.includes('assets/locations/roam.webp'));assert.ok(rootMock.innerHTML.includes('ランダム探索'));
  click({},'data-dungeons');assert.ok(rootMock.innerHTML.includes('assets/locations/dungeons.webp'));assert.ok(rootMock.innerHTML.includes('晶石の洞窟'));assert.ok(!rootMock.innerHTML.includes(trail[0].name));
  click({start:'forest'},'data-start');assert.equal(run.def.id,'forest');assert.ok(rootMock.innerHTML.includes('どっちと戦う？'));
@@ -137,11 +183,11 @@ check(()=>{
  progress.best[0]=3;assert.deepEqual(equipmentChoices('hero'),[0,1]);assert.ok(recruitHints().includes('苔をまとった'));assert.ok(!recruitHints().includes('No. 002'));progress.clears=99;assert.equal(eligibleHero(2),false);
  const boss=(id,c,b,a)=>{startTrail(id);run.c=c;run.b=b;run.a=a;run.round=run.def.rounds-1;run.options=optionsFor(run.def,run.round,[]);beginTrail(run.options[0]);finish();};
  boss('forest',1,0,0);assert.equal(eligibleHero(2),false);
- boss('forest',1,0,5);assert.ok(eligibleHero(2));assert.ok(rootMock.innerHTML.includes('仲間になった')&&rootMock.innerHTML.includes('火術師')&&rootMock.innerHTML.includes('assets/characters/fire-mage.webp'));
+ boss('forest',1,0,5);assert.ok(eligibleHero(2));click({},'data-recruit-open');assert.ok(rootMock.innerHTML.includes('仲間になった')&&rootMock.innerHTML.includes('火術師')&&rootMock.innerHTML.includes('assets/characters/fire-mage.webp'));
  progress.best[1]=3;
  boss('cave',2,0,5);assert.ok(!eligibleHero(3));boss('cave',2,13,5);assert.ok(eligibleHero(3));
  progress.best[2]=3;
- boss('underworld',3,0,5);assert.ok(!eligibleHero(4));boss('underworld',3,14,5);assert.ok(eligibleHero(4));assert.ok(rootMock.innerHTML.includes(heroes[4].name));
+ boss('underworld',3,0,5);assert.ok(!eligibleHero(4));boss('underworld',3,14,5);assert.ok(eligibleHero(4));click({},'data-recruit-open');assert.ok(rootMock.innerHTML.includes(heroes[4].name));
  assert.equal(slotRead(activeSlot).progress.heroUnlocks[4],true);assert.ok(!recruitHints().includes('冥界の灯'));
  assert.equal(normalProgress({xp:0,clears:3}).heroUnlocks[3],true);assert.equal(normalProgress({xp:0,clears:100,heroUnlocks:{}}).heroUnlocks[3],undefined);
  assert.ok(catalogArt(catalogEntries('hero')[4],'x').includes('lantern-knight.webp'));
@@ -216,7 +262,7 @@ check(()=>{
  assert.ok(eligibleBlade(STARTER_BLADE));const b=gearStats('b',blades[16]);assert.ok(b.includes('通常攻撃')&&b.includes('>10<')&&b.includes('必殺攻撃')&&b.includes('>14<')&&b.includes('気力 3')&&b.includes('敵の攻撃を止める'));assert.ok(!b.includes('半減'));
  const a=gearStats('a',armors[5]);assert.ok(a.includes('最大HP')&&a.includes('防御力')&&a.includes('被弾')&&a.includes('毎ターン終了時 HP＋1'));
  assert.ok(gearStats('a',armors[2]).includes('気力 <b>＋1'));
- assert.ok(gearStats('b',blades[0]).includes('盾を貫通'));assert.ok(gearStats('b',blades[2]).includes('必殺でHP＋4'));
+ assert.ok(gearStats('b',blades[0]).includes('盾を貫通'));assert.ok(gearStats('b',blades[2]).includes('必殺でHP＋3'));
  shopTab='a';showShop();assert.ok(rootMock.innerHTML.includes('gear-stats-a'));shopTab='item';
 });
 check(()=>{
@@ -459,7 +505,7 @@ check(()=>{
  assert.ok(!catalogEntries('card').some(x=>x.name.includes('奇人')));
  assert.ok(!catalogEntries('weapon').some(x=>x.sprite===ODD_BLADE));assert.ok(!catalogEntries('armor').some(x=>x.sprite===ODD_ARMOR));
  assert.ok(!catalogDisplay('weapon').some(x=>x.label==='その他'));assert.ok(!catalogDisplay('armor').some(x=>x.label==='その他'));
- const sources=new Set([...forgeRecipes.map(e=>e.id),...goods.filter(x=>x.gear).map(x=>x.id),...Object.values(dungeonRewards),'b16',...bookMonsters().flatMap(f=>monsterDropTable(f).filter(x=>x.kind==='gear').map(x=>x.key))]);
+ const sources=new Set([...forgeRecipes.map(e=>e.id),...goods.filter(x=>x.gear).map(x=>x.id),...Object.values(dungeonRewards).flat(),'b16',...bookMonsters().flatMap(f=>monsterDropTable(f).filter(x=>x.kind==='gear').map(x=>x.key))]);
  for(const [type,items] of [['b',blades],['a',armors]])items.forEach((x,i)=>{if(x.drop&&!x.godReward)assert.ok(sources.has(type+i),x.name)});
 
  assert.equal(monsterDropTable(foes[5]).at(-1).key,31);assert.equal(monsterDropTable(foes[6]).at(-1).key,32);
@@ -601,6 +647,7 @@ check(()=>{
  progress.best[0]=1;assert.ok(!adventureHome().includes('lock-glyph'));
  showDungeons();assert.equal((rootMock.innerHTML.match(/lock-glyph/g)||[]).length,2);
  for(const i of [2,3,4]){
+  if(i>2){progress.best[i-2]=1;progress.dungeonClears[i===3?'forest':'cave']=1;}
   const hint=recruitHints();assert.ok(hint.includes('No. 00'+(i+1)));assert.equal((hint.match(/No\. /g)||[]).length,1);
   progress.heroUnlocks[i]=true;
  }
@@ -797,7 +844,7 @@ check(()=>{
  startNew();
  for(const [type,list] of [['b',blades],['a',armors]])for(const [i,item] of list.entries()){
   const id=type+i;
-  const fixed=id===('b'+STARTER_BLADE)||type==='a'&&!item.drop&&!item.godReward||['b0','b1','b2','b13','b14','b16','b18','a18'].includes(id);
+  const fixed=id===('b'+STARTER_BLADE)||type==='a'&&!item.drop&&!item.godReward||['b0','b1','b2','b13','b14','b16','b18','a17','a18'].includes(id);
   const drop=allMonsters.some(f=>monsterDropTable(f).some(x=>x.kind==='gear'&&x.key===id));
   assert.equal(Number(fixed)+Number(drop)+Number(goods.some(x=>x.gear&&x.id===id))+Number(forgeRecipes.some(x=>x.id===id)),1,id+' '+item.name);
  }

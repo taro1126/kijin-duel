@@ -41,6 +41,7 @@ globalThis.kijinStory=(()=>{
    '姉「迎えに来たの？ ……火が見えたから、こっちから帰ってきたよ」'
   ],action:'拠点へ戻る'}
  };
+ const beforeGod='「鬼神が門を開けたら、真っ先に姉さんの顔を見てこい。……積もる話は、そのあとだ」';
  const firstClear={
   cave:['消えた導灯','消えているのは、帰り道を照らす方だけだ。灯皿には、火を覆って消した痕が残っていた。'],
   underworld:['冥界の渡し場','ここは姉が渡った世界ではない。岸で拾った通行札には、闘技場の門と同じ紋章があった。裏の覚え書きには短く「帰りには、両岸の燈を」。']
@@ -51,5 +52,5 @@ globalThis.kijinStory=(()=>{
  function normalize(raw){
   return {introPending:raw?.introPending===true,ending:['pending','seen'].includes(raw?.ending)?raw.ending:null};
  }
- return Object.freeze({title,heroLore,recruits,heroChallenge,records,scenes,firstClear,riftLine,godLine,oddLine,normalize});
+ return Object.freeze({title,heroLore,recruits,heroChallenge,records,scenes,beforeGod,firstClear,riftLine,godLine,oddLine,normalize});
 })();

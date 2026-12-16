@@ -33,7 +33,7 @@
   'data-endless':'infinity','data-forge-limit':'forge','data-forge-slots':'forge',
   'data-next':'arrow','data-endless-next':'arrow','data-start':'replay',
   'data-dungeons':'gate','data-roam':'replay','data-roam-open':'gate','data-hunt':'gate',
-  'data-title':'scroll','data-suspend':'scroll','data-hunt-menu':'gate','data-invasion':'flare'
+  'data-recruit-open':'ally','data-recruit-next':'arrow','data-title':'scroll','data-suspend':'scroll','data-hunt-menu':'gate','data-invasion':'flare'
  };
  function button(row){
   if(!row||typeof row.target!=='string'||!row.label)return '';
@@ -55,7 +55,7 @@
   if(!urls.length)return {markup:'',count:0};
   return {count:urls.length,markup:'<span class="result-event-gallery" aria-hidden="true">'+urls.map(src=>'<span class="result-event-frame"><img src="'+escape(src)+'" alt="" decoding="async" width="52" height="52"></span>').join('')+'</span>'};
  }
- function render({dialogue, speaker, events, loot, actions:rows, won=true}={}){
+ function render({dialogue, speaker, events, loot, levelUp, levelDeferred, separated=false, actions:rows, won=true}={}){
   const line=typeof dialogue==='string'&&dialogue.trim()?'<div class="result-dialogue"><span class="result-dialogue-speaker">'+escape(speaker||'戦の余韻')+'</span><blockquote>'+escape(dialogue)+'</blockquote></div>':'';
   const records=(Array.isArray(events)?events:[]).map(event=>{
    if(!event||!String(event.text??'').trim())return '';
@@ -69,14 +69,22 @@
    const glyph=/経験|XP/i.test(label)?'experience':/レベル|Lv/i.test(label)?'level':/ゴールド|所持金|金貨|^G$/i.test(label)?'coin':'seal';
    return '<div class="result-amount result-amount-'+glyph+'"><dt>'+icon(glyph)+'<span>'+escape(label)+'</span></dt><dd>'+escape(reward.value)+'</dd></div>';
   }).filter(Boolean);
+  if(separated)return records.length?'<section class="result-unlocks" aria-labelledby="result-unlocks-title"><h3 id="result-unlocks-title">解放</h3><ul class="result-events">'+records.join('')+'</ul></section>':'';
   if(!(line||records.length||rewards.length))return actions(rows);
   const outcome=won?'<span class="result-crest">'+icon('laurel')+'</span><h3>戦果</h3>':'<span class="result-crest">'+icon('scroll')+'</span><h3>戦いの記録</h3>';
-  return '<section class="result-tablet'+(won?' result-victory':' result-defeat')+'" aria-label="'+(won?'戦果':'戦いの記録')+'">'+
-   '<header class="result-title-rail">'+outcome+'</header>'+line+
-   (records.length?'<ul class="result-events">'+records.join('')+'</ul>':'')+
+  return '<section class="result-tablet'+(won?' result-victory':' result-defeat')+'" tabindex="-1" aria-label="'+(won?'戦果':'戦いの記録')+'">'+
+   '<header class="result-title-rail">'+outcome+'</header>'+
    (rewards.length?'<dl class="result-amounts">'+rewards.join('')+'</dl>':'')+
+   (levelUp?'<div class="result-level-up">'+icon('level')+'<div><strong>レベルアップ <span>Lv. '+escape(levelUp)+'</span></strong>'+(levelDeferred?'<small>能力は次の連戦から反映される。</small>':'')+'</div></div>':'')+line+
+   (records.length?'<ul class="result-events">'+records.join('')+'</ul>':'')+
    '</section>'+actions(rows);
  }
- globalThis.kijinResultUI=Object.freeze({render,actions});
+ function recruit({name,art,line,more}){
+  return '<section data-music="" class="card recruit-scene" aria-labelledby="recruit-title"><header><p class="kicker">仲間になった</p><h2 id="recruit-title" tabindex="-1">'+escape(name)+'</h2></header>'+
+   '<div class="recruit-portrait">'+images(art).markup+'</div>'+
+   (line?'<div class="result-dialogue"><span class="result-dialogue-speaker">'+escape(name)+'</span><blockquote>'+escape(line)+'</blockquote></div>':'')+
+   actions([{target:'data-recruit-next',label:more?'次の仲間へ':'戦果に戻る',primary:true}])+'</section>';
+ }
+ globalThis.kijinResultUI=Object.freeze({render,actions,recruit});
 })();
 

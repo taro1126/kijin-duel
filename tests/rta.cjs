@@ -10,10 +10,12 @@ assert.equal(r.finish(p,'god',10000),null);
 assert.equal(r.start(p,10000),true);
 assert.equal(r.start(p,20000),false);
 assert.equal(r.guide(p,false),'');
-assert.match(r.guide(p,true),/宿の帳簿を見ればわかるさ/);assert.match(r.guide(p,true),/帳簿を見る/);assert.match(r.track(p),/宿の帳簿/);
+assert.match(r.guide(p,true),/宿の帳簿/);assert.match(r.guide(p,true),/この街で過ごした日数を見る/);assert.doesNotMatch(r.guide(p,true),/盾守|RTA|blockquote/);assert.match(r.track(p),/宿の帳簿/);
+assert.doesNotMatch(r.track(p,true,86401000),/RTA|rta-ledger-heading/);assert.equal(r.board([p]),'');
 assert.equal(r.finish(p,'odd',13000),null);
 assert.equal(r.finish(p,'god',15000),5000);
 assert.equal(r.finish(p,'god',19000),null);
+assert.match(r.track(p),/鬼神RTA/);assert.doesNotMatch(r.track(p),/奇人RTA/);assert.match(r.board([p]),/鬼神RTA/);
 const restored={rta:r.normalize(JSON.parse(JSON.stringify(p.rta)))};
 assert.equal(r.finish(restored,'odd',3610000),3600000);
 assert.equal(r.finish(restored,'odd',3620000),null);
@@ -40,6 +42,9 @@ assert.equal(r.setDisplay("days"),true);assert.equal(reload().displayVisible,tru
 assert.equal(r.setDisplay("off"),true);assert.equal(reload().displayVisible,false);assert.equal(reload().guide(p,true),'');
 const elapsed=90123000;
 assert.equal(r.formatElapsed(1,"days"),"1日未満");assert.equal(r.formatElapsed(elapsed,"days"),"1日");assert.equal(r.formatElapsed(elapsed,"hours"),"1日 1時間");assert.equal(r.formatElapsed(elapsed,"minutes"),"1日 1時間 2分");assert.equal(r.formatElapsed(elapsed,"seconds"),"25:02:03");
+r.setDisplay("days");assert.match(r.track(p,false,10000+3*86400000),/この街に来てから <strong data-rta-clock="10000">3日<\/strong>/);assert.match(r.track(p,false,11000),/この街に来てから <strong data-rta-clock="10000">1日未満<\/strong>/);
+const uncompleted={};r.start(uncompleted,10000);const before=r.track(uncompleted,false,10000+2*86400000);
+assert.match(before,/>この街に来てから <strong data-rta-clock="10000">2日<\/strong><\/p><\/section>/);assert.doesNotMatch(before,/鬼神|奇人|RTA/);
 assert.equal(p.rta.started,10000);assert.equal(p.rta.god,5000);
 console.log('PASS RTA wall clock, resumes, first victories, best persistence, clock rollback, guide and display preference');
 
