@@ -288,10 +288,13 @@ function godEngravingArt(kind){
 }
 function faceoff(g,f,animateGear=false){
  const flash=g.turnDamage&&(g.lastAction==='guard'&&g.a===GOD_ARMOR&&hasGodEngraving('a18')?'ward':(g.lastAction==='attack'||g.lastAction==='spell')&&g.b===GOD_BLADE&&hasGodEngraving('b18')?(g.lastAction==='spell'?'special':'slash'):'');
- const sprite=art('figures',enemySprites[f.name])||'<span class="badge" aria-hidden="true">'+f.symbol+'</span>';
+ const arena=!g.run&&!g.wild&&!g.rift&&!g.endless&&!g.targeted&&!g.flickFoe;
+ const backdrop=arena?' arena-faceoff'+(g.e===FINAL_DUEL?' arena-threshold':g.e>=2?' arena-approach':''):
+  g.run&&['forest','cave','underworld'].includes(run?.def.id)?' trail-faceoff':'';
+ const sprite=art('figures',enemySprites[f.name],'foe-sprite')||'<span class="badge" aria-hidden="true">'+f.symbol+'</span>';
  const proc=animateGear?g.gearProc:null,heroFx=heroWeaponProcs.has(proc)?gearProcArt(proc):'',foeFx=proc&&proc!=='frost'&&!heroFx?gearProcArt(proc):'';
- return '<div class="faceoff" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+'<div class="duelist-portrait">'+art('figures',heroSprite(g.c??0))+heroFx+'</div>'+
- godEngravingArt(flash)+damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist"><div class="duelist-portrait">'+sprite+
+ return '<div class="faceoff'+backdrop+'" aria-hidden="true"><figure class="duelist '+(g.end==='loss'?'is-defeated':'')+'">'+'<div class="duelist-portrait">'+art('figures',heroSprite(g.c??0))+heroFx+'</div>'+
+ godEngravingArt(flash)+damagePop(g.turnDamage?.received,'received')+'<figcaption>'+role(g).name+'</figcaption></figure><figure class="duelist foe-duelist'+(isBoss(f)?' boss-duelist':'')+'"><div class="duelist-portrait">'+sprite+
  (proc==='frost'?gearProcArt('frost'):proc==='echo'?'':foeFx)+'</div>'+(proc==='echo'?foeFx:'')+
  damagePop(g.turnDamage?.dealt,'dealt')+'<figcaption>'+f.name+'</figcaption></figure></div>';
 }

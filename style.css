@@ -1089,3 +1089,45 @@ html:not(.rta-display-on) :is(.rta-track,.rta-board),html.rta-guide-answered .rt
 .forest-card-event .merchant-scene-handover{grid-template-columns:minmax(0,46%) minmax(0,1fr);aspect-ratio:1.95;min-height:clamp(158px,41vw,188px)}
 .merchant-scene-handover .merchant-backdrop{object-position:47% 18%}
 @media(max-width:360px){.merchant-scene-forge .merchant-dialogue{padding:6px 7px}.merchant-scene-forge .merchant-dialogue blockquote{font-size:.78rem}}
+
+/* Readable combat sprites on different viewport heights. */
+.battle-screen .faceoff{align-items:end}
+.arena-faceoff figcaption{color:#fff1d9;text-shadow:0 1px 3px #18111c,0 1px 6px #18111c}
+.battle-screen .foe-duelist .foe-sprite{width:clamp(88px,24vw,132px);height:clamp(82px,22vw,128px);max-width:100%;object-position:center bottom}
+.battle-screen .boss-duelist .foe-sprite{width:clamp(103px,28vw,150px);height:clamp(94px,26vw,144px)}
+@media(min-width:521px){
+ .battle-screen .foe-duelist .foe-sprite{height:128px}
+ .battle-screen .boss-duelist .foe-sprite{height:145px}
+}
+@media(max-height:610px){
+ .battle-live .foe-duelist .foe-sprite{width:57px;height:54px}
+ .battle-live .boss-duelist .foe-sprite{width:67px;height:62px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .battle-live .foe-duelist .foe-sprite{width:47px;height:44px}
+ .battle-live .boss-duelist .foe-sprite{width:54px;height:48px}
+}
+
+/* A readable foreground over the existing location art. */
+.battle-screen .trail-faceoff,.battle-screen .arena-faceoff{position:relative;isolation:isolate;overflow:hidden;background:#202621}
+.battle-screen .trail-faceoff::before,.battle-screen .arena-faceoff::before,.battle-screen .trail-faceoff::after,.battle-screen .arena-faceoff::after{content:"";position:absolute;inset:0;pointer-events:none}
+.battle-screen .trail-faceoff::before,.battle-screen .arena-faceoff::before{z-index:-2;background:var(--fight-art) center var(--fight-y,57%) / cover no-repeat;transform:scale(var(--fight-zoom,1.04));transform-origin:50% 57%}
+.battle-screen .trail-faceoff::after,.battle-screen .arena-faceoff::after{z-index:-1}
+.theme-forest .trail-faceoff{--fight-art:url("assets/stages/forest.webp");--fight-shade:#10221d}
+.theme-cave .trail-faceoff{--fight-art:url("assets/stages/cave.webp");--fight-shade:#14212b}
+.theme-underworld .trail-faceoff{--fight-art:url("assets/stages/underworld.webp");--fight-shade:#222037}
+.battle-screen .trail-faceoff{border-color:#6e775e}
+.battle-screen .theme-cave .trail-faceoff,.theme-cave.battle-screen .trail-faceoff{border-color:#677789}
+.battle-screen .theme-underworld .trail-faceoff,.theme-underworld.battle-screen .trail-faceoff{border-color:#756987}
+.battle-screen .trail-faceoff::before{filter:blur(1.5px) saturate(.76) brightness(.84)}
+.battle-screen .trail-faceoff::after{background:
+ radial-gradient(ellipse 27% 64% at 25% 57%,var(--fight-shade) 0%,transparent 100%),
+ radial-gradient(ellipse 30% 67% at 75% 51%,var(--fight-shade) 0%,transparent 100%),
+ linear-gradient(180deg,#0e19124d 0%,#151c1926 47%,#151915b8 100%)}
+.battle-screen .arena-faceoff{--fight-art:url("assets/locations/arena.webp");border-color:#8b7457}
+.battle-screen .arena-faceoff.arena-approach{--fight-zoom:1.26;--fight-y:55%}
+.battle-screen .arena-faceoff.arena-threshold{--fight-zoom:1.62;--fight-y:51%}
+.battle-screen .arena-faceoff::before{filter:blur(.7px) saturate(.84)}
+.battle-screen .arena-faceoff::after{background:linear-gradient(180deg,#1616228c 0%,#15131d55 38%,#15131884 76%,#15131ce8 100%)}
+.battle-screen :is(.trail-faceoff,.arena-faceoff) .duelist:not(.is-defeated) img{filter:drop-shadow(0 0 .65px #eadcbd91) drop-shadow(0 3px 3px #080b0be0)}
+.battle-screen :is(.trail-faceoff,.arena-faceoff) figcaption{text-shadow:0 1px 4px #101813,0 1px 6px #101813}
